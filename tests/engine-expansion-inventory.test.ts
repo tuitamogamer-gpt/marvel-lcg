@@ -99,6 +99,7 @@ import { DAREDEVIL_SCRIPT_CODES } from "../src/game/daredevil";
 import { ECHO_SCRIPT_CODES } from "../src/game/echo";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "../src/game/fne-player-pack";
 import {
+  CAPTAIN_MARVEL_COMPETITIVE_CODES,
   CIVIL_WAR_CODES,
   IRON_MAN_COMPETITIVE_CODES,
 } from "../src/game/civil-war";
@@ -585,7 +586,7 @@ describe("complete expansion rules inventory", () => {
         installedCardClosure: true,
         installedUnsupportedDependencies: [],
       });
-    expect(MODULES).toHaveLength(106);
+    expect(MODULES).toHaveLength(110);
     expect(MODULES.map((module) => module.id)).toEqual(
       expect.arrayContaining([
         "temporal",
@@ -615,9 +616,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(3785);
-    expect(coverage.unsupportedFaces).toBe(766);
-    expect(coverage.dedicatedFaces).toBe(3347);
+    expect(coverage.executableFaces).toBe(3812);
+    expect(coverage.unsupportedFaces).toBe(739);
+    expect(coverage.dedicatedFaces).toBe(3374);
     expect(coverage.registeredHeroIds).toHaveLength(59);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -690,7 +691,8 @@ describe("complete expansion rules inventory", () => {
     );
     expect(civilWar).toMatchObject({
       faceCount: 234,
-      executableFaces: 51,
+      // Part one's 51 faces and part two's 27.
+      executableFaces: 78,
       installedCardClosure: false,
     });
     const sets = [
@@ -714,6 +716,35 @@ describe("complete expansion rules inventory", () => {
         (scenario: { id: string }) => scenario.id === "cw_iron_man",
       )?.registered ?? true,
     ).toBe(true);
+  });
+  it("closes Civil War part two: Captain Marvel and the Cape-Killer, Martial Law, Heroes for Hire and Paladin modular sets", () => {
+    const sets = [
+      "captain_marvel_leader",
+      "cape_killer",
+      "martial_law",
+      "heroes_for_hire",
+      "paladin",
+    ];
+    const faces = cards.filter((entry: { set_code?: string }) =>
+      sets.includes(entry.set_code || ""),
+    );
+    expect(faces).toHaveLength(31);
+    for (const entry of faces as { code: string }[])
+      expect(hasExecutableScript(entry.code), entry.code).toBe(
+        !CAPTAIN_MARVEL_COMPETITIVE_CODES.includes(entry.code),
+      );
+    expect(
+      inventory.scenarioSets.find(
+        (scenario: { id: string }) => scenario.id === "cw_captain_marvel",
+      )?.registered ?? true,
+    ).toBe(true);
+    for (const set of sets.slice(1))
+      expect(
+        inventory.installedRegistryCoverage.registeredModules.some(
+          (module: { id: string }) => module.id === set,
+        ),
+        set,
+      ).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
     const products = inventory.installedRegistryCoverage.products;
@@ -1205,6 +1236,9 @@ describe("complete expansion rules inventory", () => {
         // Civil War, part one: Iron Man, the Registration main schemes,
         // Mighty Avengers, The Initiative, Maria Hill and Dangerous Recruits.
         47 -
+        // Civil War, part two: Captain Marvel, Cape-Killer, Martial Law,
+        // Heroes for Hire and Paladin.
+        27 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1377,7 +1411,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.registeredModuleIds).toEqual(
       MODULES.map((module) => module.id).sort(),
     );
-    expect(coverage.registeredModules).toHaveLength(106);
+    expect(coverage.registeredModules).toHaveLength(110);
     for (const module of coverage.registeredModules) {
       const source = cards
         .filter(
@@ -1561,7 +1595,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(
       inventory.installedRegistryCoverage.registeredScenarioIds,
-    ).toHaveLength(60);
+    ).toHaveLength(61);
     expect(
       inventory.installedRegistryCoverage.registeredScenarios.find(
         (entry: { id: string }) => entry.id === "venom_goblin",

@@ -197801,8 +197801,8 @@
       },
       "installedRegistry": {
         "code": "56092",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -197849,8 +197849,8 @@
       },
       "installedRegistry": {
         "code": "56093",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -197891,8 +197891,8 @@
       },
       "installedRegistry": {
         "code": "56094",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -197939,8 +197939,8 @@
       },
       "installedRegistry": {
         "code": "56095",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198128,8 +198128,8 @@
       },
       "installedRegistry": {
         "code": "56098",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198172,8 +198172,8 @@
       },
       "installedRegistry": {
         "code": "56099",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198213,8 +198213,8 @@
       },
       "installedRegistry": {
         "code": "56100",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198251,8 +198251,8 @@
       },
       "installedRegistry": {
         "code": "56101",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198288,8 +198288,8 @@
       },
       "installedRegistry": {
         "code": "56102",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198327,8 +198327,8 @@
       },
       "installedRegistry": {
         "code": "56103",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198361,8 +198361,8 @@
       },
       "installedRegistry": {
         "code": "56104",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198402,8 +198402,8 @@
       },
       "installedRegistry": {
         "code": "56105",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198438,8 +198438,8 @@
       },
       "installedRegistry": {
         "code": "56106",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198478,8 +198478,8 @@
       },
       "installedRegistry": {
         "code": "56107",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198512,8 +198512,8 @@
       },
       "installedRegistry": {
         "code": "56108",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198549,8 +198549,8 @@
       },
       "installedRegistry": {
         "code": "56109",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198589,8 +198589,8 @@
       },
       "installedRegistry": {
         "code": "56110",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198628,8 +198628,8 @@
       },
       "installedRegistry": {
         "code": "56111",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198667,8 +198667,8 @@
       },
       "installedRegistry": {
         "code": "56112",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198706,8 +198706,8 @@
       },
       "installedRegistry": {
         "code": "56113",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198742,8 +198742,8 @@
       },
       "installedRegistry": {
         "code": "56114",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198780,8 +198780,8 @@
       },
       "installedRegistry": {
         "code": "56115",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198821,8 +198821,8 @@
       },
       "installedRegistry": {
         "code": "56116",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198863,8 +198863,8 @@
       },
       "installedRegistry": {
         "code": "56117",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198907,8 +198907,8 @@
       },
       "installedRegistry": {
         "code": "56118",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198945,8 +198945,8 @@
       },
       "installedRegistry": {
         "code": "56119",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -198983,8 +198983,8 @@
       },
       "installedRegistry": {
         "code": "56120",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -263370,7 +263370,7 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "4b28730cb132c4eaf281717de6136192e842958b64fb3c69efd369552a15c8aa",
+    "src/game/engine.ts": "935b1d9597a074f0c4da2381044997a0660abb1b00a0d25a95fa1c06173602f0",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
@@ -263378,7 +263378,7 @@
     "src/game/script-registry.ts": "6914c40870648556608434bd91e7ba4570f9f7c522037b97b082cd9bac33aeb3",
     "src/game/keywords.ts": "23c0b1b3ec10b57906f5412b8f5dc29039600a03c15d14c538a9246dfac2c4dc",
     "src/game/engine-support.ts": "54e87f1b5660433438e1006cf3f6a74e85bfd5585c3559b61f2ec4e96b296807",
-    "src/game/cards.ts": "b8a30e89b94b51028170bf3066dd610fc264bf0978f65f5d5f6d35c0e1394c6c",
+    "src/game/cards.ts": "9a97795b95f56f8cd4277e751a3ad80d1821b9acb291f139b90e359c1d6e1c30",
     "src/game/catalog.ts": "9d827d4680c8d61f3007e186d34b5c5ff783487ff8454d48404bff976e58f171",
     "src/game/combat.ts": "bb9c574ac2821ce2a7e0f111c03351d6557eed8e6e73b640a5a9e2b6227ad3e0",
     "src/game/presentation.ts": "3c07649cd1a30fe3983bfb6259bc5e906b601ed991ea01b4930a8a80b8f65f33",
@@ -263449,7 +263449,7 @@
     "src/game/daredevil.ts": "3f0fa2e16779756f6964921cb5731d1055453b83d6e96a9106a7fa26e66fe6a7",
     "src/game/echo.ts": "f3396d40106d285c1aacf3eff5d3617eca357e654c9460d43364d0256a4f6aa5",
     "src/game/fne-player-pack.ts": "b1c5a0a15883083d4f428f2209c8f86b761618cf8de7abf4876e580b48a3e251",
-    "src/game/civil-war.ts": "f78bdb57ea81f852447e2d7059ba44bd7d7a658b1fa94f5f3e2eb3e587dd3705",
+    "src/game/civil-war.ts": "6054ee0adb2de0821dc3e2a0a87279251524f03eb198c43fe55ecb0c62bdd7b4",
     "src/game/reveal-window.ts": "33941f948c63a1e17da531bfe8e2c291426a513556324d28f301455892ef7026",
     "src/game/black-widow.ts": "96238d58d465e37f13bb0c970ca96fc436f2bfc8aa52f1c379f2ea00c8570295",
     "src/game/doctor-strange.ts": "0a9dd6388c2a181429b99d967f29507cd07640f43d67c1a11c9d5621c43ce24e",
@@ -288167,9 +288167,9 @@
   },
   "installedRegistryCoverage": {
     "total": 4551,
-    "executableFaces": 3785,
-    "unsupportedFaces": 766,
-    "dedicatedFaces": 3347,
+    "executableFaces": 3812,
+    "unsupportedFaces": 739,
+    "dedicatedFaces": 3374,
     "dedicatedCodes": [
       "02001a",
       "02001b",
@@ -291278,10 +291278,37 @@
       "56089",
       "56090",
       "56091",
+      "56092",
+      "56093",
+      "56094",
+      "56095",
       "56096a",
       "56096b",
       "56097a",
       "56097b",
+      "56098",
+      "56099",
+      "56100",
+      "56101",
+      "56102",
+      "56103",
+      "56104",
+      "56105",
+      "56106",
+      "56107",
+      "56108",
+      "56109",
+      "56110",
+      "56111",
+      "56112",
+      "56113",
+      "56114",
+      "56115",
+      "56116",
+      "56117",
+      "56118",
+      "56119",
+      "56120",
       "56121a",
       "56121b",
       "56122a",
@@ -291588,6 +291615,7 @@
       "black_widow_villain",
       "brotherhood_of_badoon",
       "crossbones",
+      "cw_captain_marvel",
       "cw_iron_man",
       "dark_beast",
       "ebony_maw",
@@ -291660,6 +291688,7 @@
       "bomb_scare",
       "brotherhood",
       "brothers_grimm",
+      "cape_killer",
       "celestial_tech",
       "children_of_thanos",
       "city_in_chaos",
@@ -291691,6 +291720,7 @@
       "guerrilla_tactics",
       "hard_sound",
       "hellfire",
+      "heroes_for_hire",
       "horror",
       "hounds",
       "hydra_assault",
@@ -291704,6 +291734,7 @@
       "legions_of_hydra",
       "longshot",
       "maria_hill_modular",
+      "martial_law",
       "masters_of_evil",
       "menagerie_medley",
       "mighty_avengers",
@@ -291715,6 +291746,7 @@
       "mystique",
       "nasty_boys",
       "osborn_tech",
+      "paladin",
       "pale_little_spider",
       "personal_nightmare",
       "power_drain",
@@ -293318,6 +293350,62 @@
         "unsupportedFaceCodes": [],
         "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "cape_killer",
+        "name": "Cape-Killer",
+        "faceCodes": [
+          "56105",
+          "56106",
+          "56107",
+          "56108"
+        ],
+        "faceCount": 4,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "martial_law",
+        "name": "Martial Law",
+        "faceCodes": [
+          "56109",
+          "56110",
+          "56111"
+        ],
+        "faceCount": 3,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "heroes_for_hire",
+        "name": "Heroes for Hire",
+        "faceCodes": [
+          "56112",
+          "56113",
+          "56114",
+          "56115",
+          "56116"
+        ],
+        "faceCount": 5,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "paladin",
+        "name": "Paladin",
+        "faceCodes": [
+          "56117",
+          "56118",
+          "56119",
+          "56120"
+        ],
+        "faceCount": 4,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
       }
     ],
     "registeredHeroes": [
@@ -294829,6 +294917,30 @@
           "iron_man_leader"
         ],
         "reservedSets": []
+      },
+      {
+        "id": "cw_captain_marvel",
+        "codes": [
+          "56092",
+          "56093",
+          "56094",
+          "56095"
+        ],
+        "schemes": [
+          "56096b",
+          "56097b"
+        ],
+        "defaultModule": "cape_killer",
+        "moduleCount": 3,
+        "defaultModules": [
+          "cape_killer",
+          "martial_law",
+          "heroes_for_hire"
+        ],
+        "fixedSets": [
+          "captain_marvel_leader"
+        ],
+        "reservedSets": []
       }
     ],
     "campaignSupport": [],
@@ -295682,7 +295794,7 @@
         "code": "cw",
         "name": "Civil War",
         "faceCount": 234,
-        "executableFaces": 51,
+        "executableFaces": 78,
         "unsupportedFaceCodes": [
           "56001a",
           "56001b",
@@ -295740,33 +295852,6 @@
           "56056",
           "56057",
           "56058",
-          "56092",
-          "56093",
-          "56094",
-          "56095",
-          "56098",
-          "56099",
-          "56100",
-          "56101",
-          "56102",
-          "56103",
-          "56104",
-          "56105",
-          "56106",
-          "56107",
-          "56108",
-          "56109",
-          "56110",
-          "56111",
-          "56112",
-          "56113",
-          "56114",
-          "56115",
-          "56116",
-          "56117",
-          "56118",
-          "56119",
-          "56120",
           "56125",
           "56126",
           "56127",
@@ -319697,26 +319782,26 @@
       },
       {
         "code": "56092",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56093",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56094",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56095",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
@@ -319745,140 +319830,140 @@
       },
       {
         "code": "56098",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56099",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56100",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56101",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56102",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56103",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56104",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56105",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56106",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56107",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56108",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56109",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56110",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56111",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56112",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56113",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56114",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56115",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56116",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56117",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56118",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56119",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "56120",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {

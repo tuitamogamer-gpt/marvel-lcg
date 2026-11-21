@@ -6,12 +6,13 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
-// Civil War in cooperative mode (part one) through the public UI: the Iron
-// Man scenario's lobby with its main scheme choices, the table it sets up,
-// the Hero Response that strips Iron Man's armor after a basic attack, and a
-// board with the Registration schemes and the four modular sets, at four
-// widths, with accessibility and layout audits and exact reloads. Card rules
-// are covered by the engine tests.
+// Civil War in cooperative mode (parts one and two) through the public UI:
+// the Iron Man and Captain Marvel scenarios' lobbies with their main scheme
+// choices and the tables they set up, the Hero Responses that strip Iron
+// Man's armor and Captain Marvel's Helmet after a basic attack, Unregistered
+// Super's Alter-Ego Action, and boards with the Registration schemes and the
+// eight modular sets, at four widths, with accessibility and layout audits and
+// exact reloads. Card rules are covered by the engine tests.
 const output = process.env.OUTPUT_DIR || "output/civil-war/browser";
 const url = process.env.BASE_URL || "http://127.0.0.1:5174";
 const widths = (process.env.CIVIL_WAR_VIEWPORTS || "1280,768,390,320")
@@ -32,7 +33,8 @@ await build({
       "import {syncSeat} from './src/game/team.ts';",
       "export {cwMainNote} from './src/game/civil-war.ts';",
       "export function fixture(kind){",
-      " const config={heroId:'spider_man',aspect:'justice',villainId:'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:'56122b',cwStageTwo:'56064b'};",
+      " const cm=kind.startsWith('cm-');",
+      " const config={heroId:'spider_man',aspect:'justice',villainId:cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:cm?'56096b':'56122b',cwStageTwo:cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:{})};",
       " let s=newGame(config);",
       " function command(c){s=dispatch(s,c);if(s.error)throw Error(s.error);}",
       " for(let n=0;n<200;n++){",
@@ -51,6 +53,9 @@ await build({
       " const result={};",
       " if(kind==='armor'){result.gauntlets=attach('56065',s.villain.id).id;const energy=makePiece(s,'01088');const strength=makePiece(s,'01090');s.player.hand.push(energy,strength);result.cards=['Energy','Strength'];result.hp=s.villain.hp;}",
       " else if(kind==='board'){s.scheme={code:'56064b',threat:3,index:1};const ally=makePiece(s,'01002');s.civilWar.prison=[ally];for(const code of ['56067','56068','56065','56066'])attach(code,s.villain.id);const armor=attach('56069',s.villain.id);armor.damage=2;s.villain.toughCards=1;s.villain.tough=true;const maria=enemy('56083');attach('56084',maria.id);const wasp=enemy('56074');attach('56080',wasp.id);scheme('56077',2);}",
+      " else if(kind==='cm-helmet'){result.channel=attach('56098',s.villain.id).id;result.helmet=attach('56099',s.villain.id).id;for(const code of ['01002','01006','01007'])s.player.hand.push(makePiece(s,code));result.cards=['Black Cat','Aunt May','Spider-Tracer'];result.hp=s.villain.hp;}",
+      " else if(kind==='cm-unregistered'){s.player.form='alter';const obligation=take('56106');s.player.inPlay.push(obligation);result.obligation=obligation.id;const card=makePiece(s,'01003');s.player.hand.push(card);result.card=card.id;}",
+      " else if(kind==='cm-board'){s.scheme={code:'56097b',threat:3,index:1};const channel=attach('56098',s.villain.id);channel.counters=3;attach('56100',s.villain.id);attach('56099',s.villain.id);enemy('56105');const paladin=enemy('56117');attach('56118',paladin.id);scheme('56111',2);scheme('56120',3);s.player.inPlay.push(take('56106'));}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
       "}",
@@ -232,6 +237,63 @@ try {
       await resumeExact();
       checks.push(`${width}: the ${difficulty} lobby sets up Iron Man`);
     }
+    // Captain Marvel with her preconstructed schemes, or ones from the seed.
+    for (const [difficulty, one, two] of [
+      ["standard", "S.H.I.E.L.D. Recruits", "Hunting Rebel Heroes"],
+      ["expert", "Random", "Random"],
+    ]) {
+      await open(width);
+      await page
+        .locator(".villain-tabs")
+        .getByRole("button", { name: "Captain Marvel", exact: true })
+        .click();
+      await page
+        .getByText(/^Civil War in cooperative mode: Captain Marvel/)
+        .waitFor();
+      await line("Difficulty")
+        .getByRole("button", {
+          name: difficulty === "expert" ? "Expert" : "Standard",
+          exact: true,
+        })
+        .click();
+      await line("Stage 1 scheme")
+        .getByRole("button", { name: one, exact: true })
+        .click();
+      await line("Stage 2 scheme")
+        .getByRole("button", { name: two, exact: true })
+        .click();
+      await audit(`cm-lobby-${difficulty}`, width);
+      await page.locator("#mission-seed").fill("56092");
+      await page.locator("#start-btn").click();
+      let s = await settle();
+      await page
+        .getByRole("button", { name: "Keep hand & begin", exact: true })
+        .click();
+      s = await settle();
+      assert.equal(s.phase, "player");
+      assert.equal(s.villainId, "cw_captain_marvel");
+      assert.equal(
+        s.villain.code,
+        difficulty === "expert" ? "56094" : "56092",
+        "Captain Marvel I, or III in expert mode",
+      );
+      if (one !== "Random")
+        assert.deepEqual(s.civilWar.schemes, ["56096b", "56097b"]);
+      assert.ok(
+        s.sideSchemes.some((p) => p.code === "56104"),
+        "Alpha Flight Station is in play",
+      );
+      assert.ok(
+        s.attachments.some(
+          (p) => p.code === "56098" && p.attachedTo === s.villain.id,
+        ),
+        "Energy Channel is on Captain Marvel",
+      );
+      await onBoard("0 energy counters · at 4 she attacks");
+      await audit(`cm-table-${difficulty}`, width);
+      await resumeExact();
+      checks.push(`${width}: the ${difficulty} lobby sets up Captain Marvel`);
+    }
 
     // Iron Man's armor: after a basic attack against him, spend energy and
     // physical to discard Powered Gauntlets.
@@ -268,6 +330,98 @@ try {
     await audit("armor", width);
     await resumeExact();
     checks.push(`${width}: a basic attack strips Iron Man's armor`);
+
+    // Captain Marvel's Helmet: after a basic attack against her, Energy
+    // Channel gains a counter, then 3 energy discard the Helmet.
+    data = fixture("cm-helmet");
+    await open(width, data.state);
+    await page.getByRole("button", { name: /^Attack Deal damage/ }).click();
+    await page
+      .locator("[role=dialog]")
+      .last()
+      .getByRole("button", {
+        name: "Spend 3 energy · discard Captain Marvel's Helmet",
+        exact: true,
+      })
+      .click();
+    assert.equal((await saved()).prompt.kind, "payment");
+    for (const name of data.cards)
+      await page
+        .getByRole("button", {
+          name: new RegExp(
+            "^" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " ·",
+          ),
+        })
+        .first()
+        .click();
+    await page
+      .getByRole("button", { name: "Confirm payment", exact: true })
+      .click();
+    s = await settle();
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.helmet),
+      "Captain Marvel's Helmet is discarded",
+    );
+    assert.equal(s.villain.hp, data.hp - 2, "Peter's 2 ATK");
+    assert.equal(
+      s.attachments.find((p) => p.id === data.channel).counters,
+      1,
+      "Energy Channel gains a counter",
+    );
+    await onBoard("1 energy counter · at 4 she attacks");
+    await audit("cm-helmet", width);
+    await resumeExact();
+    checks.push(
+      `${width}: a basic attack charges Energy Channel and strips the Helmet`,
+    );
+
+    // Unregistered Super: its Alter-Ego Action discards an identity-specific
+    // card from hand.
+    data = fixture("cm-unregistered");
+    await open(width, data.state);
+    await page
+      .getByRole("button", {
+        name: "Alter-Ego Action · discard an identity-specific card: discard Unregistered Super",
+        exact: true,
+      })
+      .first()
+      .click();
+    s = await settle();
+    assert.ok(
+      !s.player.inPlay.some((p) => p.id === data.obligation),
+      "Unregistered Super is discarded",
+    );
+    assert.ok(
+      s.player.discard.some((p) => p.id === data.card),
+      "Backflip pays for it",
+    );
+    await audit("cm-unregistered", width);
+    await resumeExact();
+    checks.push(`${width}: Unregistered Super's Alter-Ego Action`);
+
+    // Captain Marvel's board: Energy Channel with 3 counters, Cosmic Flight,
+    // her Helmet, Cape-Killer, Paladin with his pistol, S.H.I.E.L.D. Patrol,
+    // Government Contractor and Unregistered Super under Hunting Rebel
+    // Heroes.
+    data = fixture("cm-board");
+    await open(width, data.state);
+    for (const name of [
+      "Hunting Rebel Heroes",
+      "Energy Channel",
+      "3 energy counters · at 4 she attacks",
+      "Cosmic Flight",
+      "Captain Marvel's Helmet",
+      "Cape-Killer",
+      "Paladin",
+      "Paladin's Pistol",
+      "S.H.I.E.L.D. Patrol",
+      "Government Contractor",
+      "Unregistered Super",
+    ])
+      await onBoard(name);
+    await audit("cm-board", width);
+    await resumeExact();
+    checks.push(`${width}: the Captain Marvel board passes its audits`);
 
     // The board: Negative Zone Prison with an ally under it, Iron Man's
     // armor, Maria Hill's decoy, a Drafted Wasp and Earth's Mightiest Heroes.

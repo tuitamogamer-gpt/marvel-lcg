@@ -1142,6 +1142,7 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           mdk.modokKeyword(s, p, "Overkill") > 0 ||
           tb.thunderboltsKeyword(s, p, "Overkill") > 0 ||
           ench.enchantressKeyword(s, p, "Overkill") > 0 ||
+          cw.cwKeyword(s, p, "Overkill") > 0 ||
           niPack.novaIronheartPackCharacterModifiers(s, p.id, niPackPorts)
             .overkill)
       ),
@@ -3810,6 +3811,9 @@ function dealDamage(
   // Titanium Exoskeleton: no more than 2 damage from a single attack.
   if (attack && !traits.noDamageInstance)
     n = morlock.morlockAttackCap(s, target, n);
+  // Cosmic Flight: Captain Marvel takes no more than 3 damage from an attack.
+  if (attack && !traits.noDamageInstance)
+    n = cw.cwAttackCap(s, target, n, cwPorts);
 
   const code = original?.code;
   const originalStage = target === s.villain.id ? s.villain.stage : undefined;
@@ -13156,6 +13160,7 @@ export function abilityOptions(
     ...ench.enchantressActions(s, p, enchantressPorts),
     ...gol.godOfLiesActions(s, p, golPorts),
     ...fne.fneActions(s, p, fnePorts),
+    ...cw.cwActions(s, p),
     ...taskmaster.taskmasterActions(s, p),
     ...redSkull.redSkullActions(s, p),
     ...goblinModuleAttachmentActions(s, p),
@@ -25094,6 +25099,14 @@ const cwPorts: cw.CivilWarPorts = {
   placeThreat: (s, target, amount) => threat(s, target, amount),
   schemeLimit: (s) => schemeLimit(s),
   endGame: (s, won, reason) => endGame(s, won, reason),
+  attackCharacter: (s, enemyId, playerId, targetId, after) =>
+    hoodModularPorts.attackCharacter(s, enemyId, playerId, targetId, 0, after),
+  healVillain: (s, amount) => {
+    heal(s, s.villain.id, amount, "encounter");
+  },
+  pick: (s, n) => Math.min(n - 1, Math.floor(random(s) * n)),
+  discardHandCard: (s, playerId, id) =>
+    kangPorts.discardHandCard(s, playerId, id),
 };
 const echoPorts: echo.EchoPorts = {
   queue: add,
@@ -27087,6 +27100,8 @@ function enemyATK(s: GameState, p: Piece, originalPlayerId: string): number {
       highestThwart: () => fneHighestThwart(s),
       hasTrait: (id, trait) => captainPackHasTrait(s, id, trait),
     }) +
+    // Cape-Killer: +2 ATK against an Unregistered identity.
+    cw.cwEnemyStat(s, p, "attack", originalPlayerId) +
     mansionAttack.mansionAttackModifiers(s, p, { isTextBlank }).attack;
   const attachments = enemyAttachmentModifier(s, p.id, "attack");
   const base =
@@ -29091,6 +29106,19 @@ function finishAttackAfterDamage(
             pursuit: a.fnePursuit,
             stakes: a.fneStakes,
           }),
+          ...cw.cwAfterAttack(s, {
+            token: a.id!,
+            attackerId: a.attacker,
+            defeated:
+              (target !== "hero" &&
+                !target.startsWith("hero:") &&
+                before > 0 &&
+                a.gmwReturnedDefender !== target &&
+                !find(s, target)) ||
+              ((a.damage || 0) + (a.identityDamage || 0) > 0 &&
+                (seatView(s, recipientId).player.hp <= 0 ||
+                  !!s.players.find((x) => x.id === recipientId)?.eliminated)),
+          }),
           ...wreckingCrew.wreckingCrewAttackResponses(
             s,
             {
@@ -30032,7 +30060,8 @@ function reveal(
           p.code,
         ) ||
         (zemo.ZEMO_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
-        (fne.FNE_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
+        (fne.FNE_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
+        (cw.CW_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
       if (!s.player.inPlay.some((x) => x.id === p.id)) {
@@ -30041,6 +30070,8 @@ function reveal(
         fne.fneObligationEntered(p);
       }
     }
+    // After the reveal window: Hunting Rebel Heroes' Forced Response.
+    add(s, ...cw.cwEntered(s, p));
     add(
       s,
       ...beginRevealWindow(
@@ -34079,6 +34110,7 @@ function resolve(s: GameState, e: Effect) {
         ...(e.draxBasicAttack
           ? thanos.thanosAfterBasicAttack(s, e.target, thanosPorts)
           : []),
+        ...cw.cwAfterHeroAttack(s, e.target),
         ...(e.draxBasicAttack
           ? cw.cwAfterBasicAttack(s, e.target, cwPorts)
           : []),
@@ -37563,6 +37595,7 @@ function resolve(s: GameState, e: Effect) {
         }),
         ...psylocke.psylockeAllyUsed(s, p),
         ...x23.x23AllyUsed(s, p, e.target, attack),
+        ...cw.cwAfterAllyAttack(s, p, e.target, attack),
         ...gambit.gambitAfterAlly(s, p, e.target, attack && !!minionTarget),
         ...angel.angelAllyUsed(s, p, attack),
         ...domino.dominoAfterAlly(s, p, attack),
@@ -42342,6 +42375,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...ench.enchantressActions(s, p, enchantressPorts),
               ...gol.godOfLiesActions(s, p, golPorts),
               ...fne.fneActions(s, p, fnePorts),
+              ...cw.cwActions(s, p),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),
@@ -42499,6 +42533,17 @@ export function dispatch(state: GameState, command: Command): GameState {
           ) {
             const selected = fne
               .fneActions(s, fne.fneActionSource(s, command.id)!, fnePorts)
+              .find((o) => !command.action || o.id === command.action);
+            need(selected, "This action needs its printed cost.");
+            add(s, ...selected!.effects);
+          } else if (
+            cw.cwActionSource(s, command.id) &&
+            cw
+              .cwActions(s, cw.cwActionSource(s, command.id)!)
+              .some((o) => !command.action || o.id === command.action)
+          ) {
+            const selected = cw
+              .cwActions(s, cw.cwActionSource(s, command.id)!)
               .find((o) => !command.action || o.id === command.action);
             need(selected, "This action needs its printed cost.");
             add(s, ...selected!.effects);

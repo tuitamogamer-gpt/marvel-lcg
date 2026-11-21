@@ -1,7 +1,9 @@
-/** Civil War in cooperative mode, part one: Iron Man's leader set, the
- * Registration main schemes and the Mighty Avengers, The Initiative, Maria
- * Hill and Dangerous Recruits modular sets, exercised with the original
- * physical cards. Every command crosses a JSON save/reload boundary. */
+/** Civil War in cooperative mode, parts one and two: Iron Man's and Captain
+ * Marvel's leader sets, the Registration main schemes and the Mighty
+ * Avengers, The Initiative, Maria Hill, Dangerous Recruits, Cape-Killer,
+ * Martial Law, Heroes for Hire and Paladin modular sets, exercised with the
+ * original physical cards. Every command crosses a JSON save/reload
+ * boundary. */
 import { describe, expect, it } from "vitest";
 import {
   CATALOG_CARDS,
@@ -15,9 +17,13 @@ import { enemyStats, newGame, schemeLimit } from "../src/game/engine";
 import { hasExecutableScript } from "../src/game/script-registry";
 import { seatView } from "../src/game/team";
 import {
+  CAPTAIN_MARVEL_COMPETITIVE_CODES,
   CIVIL_WAR_CODES,
+  CW_CAPTAIN_MARVEL_ID,
   CW_IRON_MAN_ID,
   CW_MODULAR_SETS,
+  CW_PART_ONE_MODULAR_SETS,
+  CW_PART_TWO_MODULAR_SETS,
   IRON_MAN_COMPETITIVE_CODES,
   REGISTRATION_STAGE_ONE,
   REGISTRATION_STAGE_TWO,
@@ -70,6 +76,28 @@ const BULLSEYE = "56088";
 const JUSTICE = "56089";
 const FORCE = "56090";
 const RECRUITS_SCHEME = "56091";
+const CM_STAGES = ["56092", "56093", "56094", "56095"];
+const CHANNEL = "56098";
+const CM_HELMET = "56099";
+const FLIGHT = "56100";
+const PHOTONIC = "56101";
+const INTERDICTION = "56102";
+const ABSORPTION = "56103";
+const ALPHA = "56104";
+const CAPE_KILLER = "56105";
+const UNREGISTERED = "56106";
+const BRING = "56107";
+const ARREST = "56108";
+const SOLDIER = "56109";
+const RAPID = "56110";
+const PATROL = "56111";
+const COLLEEN = "56112";
+const SHANG = "56113";
+const BOUNTY = "56115";
+const HIRE = "56116";
+const PALADIN = "56117";
+const PISTOL = "56118";
+const CONTRACTOR = "56120";
 const ADVANCE = "01186";
 const ENERGY = "01088";
 const GENIUS = "01089";
@@ -80,9 +108,10 @@ const players3 = [
   { heroId: "captain_marvel", aspect: "aggression" as const },
   { heroId: "iron_man", aspect: "leadership" as const },
 ];
-const ALL_MODULES = [...CW_MODULAR_SETS];
+const CM = CW_CAPTAIN_MARVEL_ID;
 function setup(
   options: {
+    villain?: string;
     difficulty?: "standard" | "expert";
     players?: number;
     one?: string;
@@ -92,17 +121,22 @@ function setup(
   } = {},
 ) {
   const players = options.players ?? 1;
+  // Each leader's own part pads the modular sets.
+  const padding: string[] =
+    options.villain === CM
+      ? [...CW_PART_TWO_MODULAR_SETS]
+      : [...CW_PART_ONE_MODULAR_SETS];
   return newGame({
     heroId: "spider_man",
     aspect: "justice",
-    villainId: CW_IRON_MAN_ID,
+    villainId: options.villain ?? CW_IRON_MAN_ID,
     difficulty: options.difficulty ?? "standard",
     seed: options.seed ?? 56059,
     pacing: "expert",
     // Three modular sets: the ones asked for first.
     modules: [
       ...(options.modules ?? []),
-      ...ALL_MODULES.filter((m) => !options.modules?.includes(m)),
+      ...padding.filter((m) => !options.modules?.includes(m)),
     ].slice(0, 3),
     heroes: players3.slice(0, players),
     cwStageOne: options.one ?? OUTRAGE,
@@ -191,9 +225,10 @@ function exact(s: GameState) {
   expect(new Set(all.map((p) => p.id)).size, "one zone per physical card").toBe(
     all.length,
   );
-  expect(
-    all.filter((p) => card(p).set_code === "iron_man_leader"),
-  ).toHaveLength(10);
+  const leaderSet =
+    s.civilWar?.leader === CM ? "captain_marvel_leader" : "iron_man_leader";
+  // Ten physical encounter cards besides the stages in each leader set.
+  expect(all.filter((p) => card(p).set_code === leaderSet)).toHaveLength(10);
   for (const set of s.modules || [])
     expect(
       all.filter((p) => card(p).set_code === set),
@@ -267,17 +302,34 @@ const option = (s: GameState, pattern: RegExp) =>
   s.prompt?.options.find((o) => pattern.test(o.label))?.id;
 
 describe("Civil War: registration and setup", () => {
-  it("registers every face of Iron Man, the Registration schemes and the four modular sets", () => {
-    const sets = ["iron_man_leader", "registration", ...CW_MODULAR_SETS];
+  it("registers every face of Iron Man, Captain Marvel, the Registration schemes and the eight modular sets", () => {
+    const sets = [
+      "iron_man_leader",
+      "captain_marvel_leader",
+      "registration",
+      ...CW_MODULAR_SETS,
+    ];
     const faces = CATALOG_CARDS.filter((c) => sets.includes(c.set_code || ""));
+    const competitive = [
+      ...IRON_MAN_COMPETITIVE_CODES,
+      ...CAPTAIN_MARVEL_COMPETITIVE_CODES,
+    ];
     expect(
       faces.map((c) => c.code).sort(),
-      "every face except Iron Man's competitive player cards",
-    ).toEqual([...CIVIL_WAR_CODES, ...IRON_MAN_COMPETITIVE_CODES].sort());
+      "every face except the leaders' competitive player cards",
+    ).toEqual([...CIVIL_WAR_CODES, ...competitive].sort());
+    expect(CIVIL_WAR_CODES).toHaveLength(74);
     for (const code of CIVIL_WAR_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
-    for (const code of IRON_MAN_COMPETITIVE_CODES)
+    for (const code of competitive)
       expect(hasExecutableScript(code), code).toBe(false);
+    expect(VILLAINS.find((v) => v.id === CM)).toMatchObject({
+      codes: CM_STAGES,
+      schemes: [RECRUITS, HUNTING],
+      fixedSets: ["captain_marvel_leader"],
+      moduleCount: 3,
+      defaultModules: ["cape_killer", "martial_law", "heroes_for_hire"],
+    });
     const scenario = VILLAINS.find((v) => v.id === CW_IRON_MAN_ID)!;
     expect(scenario).toMatchObject({
       codes: STAGES,
@@ -863,6 +915,468 @@ describe("Civil War: Dangerous Recruits", () => {
     expect(s.minions).toHaveLength(0);
     expect(stored(s)).toBe(1);
     expect(s.encounter.storedBoosts![0].id).toBe(bullseye.id);
+    exact(s);
+  });
+});
+
+const UNREGISTERED_COPIES = ["56106", "56114"];
+const counters = (s: GameState, id: string) =>
+  s.attachments.find((p) => p.id === id)!.counters;
+
+describe("Civil War: Captain Marvel", () => {
+  it("plays Captain Marvel I and II with Energy Channel, Alpha Flight Station and her preconstructed schemes", () => {
+    let s = settle(setup({ villain: CM, one: RECRUITS, two: HUNTING }));
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    expect(s.villain.code).toBe("56092");
+    expect(s.villain.hp).toBe(14);
+    expect(s.civilWar).toMatchObject({
+      leader: CM,
+      codes: ["56092", "56093"],
+      schemes: [RECRUITS, HUNTING],
+    });
+    expect(
+      s.attachments.filter((p) => p.code === CHANNEL).map((p) => p.attachedTo),
+    ).toEqual([s.villain.id]);
+    expect(s.sideSchemes.map((p) => p.code)).toContain(ALPHA);
+    // S.H.I.E.L.D. Recruits deals the player a minion facedown.
+    expect(
+      s.encounter.dealt.filter((p) => card(p).type_code === "minion"),
+    ).toHaveLength(1);
+    exact(s);
+    const expert = settle(
+      command(
+        settle(
+          setup({
+            villain: CM,
+            difficulty: "expert",
+            one: RECRUITS,
+            two: HUNTING,
+          }),
+        ),
+        { type: "MULLIGAN", ids: [] },
+      ),
+    );
+    expect(expert.villain.code).toBe("56094");
+    expect(expert.villain.hp).toBe(18);
+    expect(expert.civilWar!.codes).toEqual(["56092", "56094", "56095"]);
+    expect(
+      expert.attachments.some(
+        (p) => p.code === CHANNEL && p.attachedTo === expert.villain.id,
+      ),
+    ).toBe(true);
+    exact(expert);
+  });
+  it("Energy Channel gains a counter after each hero attack against her; at 4 she spends them to attack that hero", () => {
+    let s = started({ villain: CM });
+    const channel = attach(s, CHANNEL);
+    channel.counters = 2;
+    const hp = s.villain.hp;
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.villain.hp).toBe(hp - 2);
+    expect(counters(s, channel.id)).toBe(3);
+    s.player.exhausted = false;
+    // Her attack's boost card has no boost icons.
+    stack(s, ADVANCE);
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.villain.hp).toBe(hp - 4);
+    expect(counters(s, channel.id)).toBe(0);
+    expect(s.player.hp).toBe(10 - 2);
+    exact(s);
+  });
+  it("an ally's attack charges it too; her overkill attack defeats the ally and her stage adds a counter", () => {
+    let s = started({ villain: CM });
+    const channel = attach(s, CHANNEL);
+    channel.counters = 3;
+    const cat = playerCard(s, "01002");
+    cat.damage = 1;
+    s.player.inPlay.push(cat);
+    stack(s, ADVANCE);
+    const hp = s.villain.hp;
+    s = settle(command(s, { type: "ABILITY", id: cat.id, action: "attack" }));
+    expect(s.villain.hp).toBe(hp - 1);
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    // Black Cat had 1 hit point left: overkill sends 1 to the hero.
+    expect(s.player.hp).toBe(10 - 1);
+    // After Captain Marvel attacks and defeats a character: 1 counter.
+    expect(counters(s, channel.id)).toBe(1);
+    exact(s);
+  });
+  it("Cosmic Flight lets her take no more than 3 damage from an attack, then is discarded", () => {
+    let s = started({ villain: CM });
+    const flight = attach(s, FLIGHT);
+    const hp = s.villain.hp;
+    s = settle(
+      native(s, {
+        type: "damage",
+        target: s.villain.id,
+        amount: 5,
+        attack: true,
+      }),
+    );
+    expect(s.villain.hp).toBe(hp - 3);
+    expect(s.attachments.some((p) => p.id === flight.id)).toBe(false);
+    expect(s.encounter.discard.some((p) => p.id === flight.id)).toBe(true);
+    // Damage that is not from an attack is not reduced.
+    const second = attach(s, FLIGHT);
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 5 }));
+    expect(s.villain.hp).toBe(hp - 8);
+    expect(s.attachments.some((p) => p.id === second.id)).toBe(true);
+    exact(s);
+  });
+  it("Captain Marvel's Helmet gives stalwart; after a basic attack a hero discards it for 3 resources of one type", () => {
+    let s = started({ villain: CM });
+    const helmet = attach(s, CM_HELMET);
+    expect(cwKeyword(s, s.villain, "Stalwart")).toBe(1);
+    const cards = [
+      resource(s, "energy"),
+      resource(s, "energy"),
+      resource(s, "energy"),
+    ];
+    s.player.hand.push(...cards);
+    s = command(s, { type: "BASIC", action: "attack" });
+    s = settle(
+      s,
+      (v) =>
+        v.prompt?.title === "Captain Marvel's Helmet"
+          ? `${helmet.id}:energy`
+          : undefined,
+      true,
+    );
+    s = settle(pay(s, cards));
+    expect(s.attachments.some((p) => p.id === helmet.id)).toBe(false);
+    expect(s.encounter.discard.some((p) => p.id === helmet.id)).toBe(true);
+    exact(s);
+  });
+  it("stage II deals each player an encounter card and cannot take damage this phase", () => {
+    let s = started({ villain: CM, players: 2 });
+    s.villain.hp = 1;
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 3 }));
+    expect(s.villain.code).toBe("56093");
+    expect(s.villain.hp).toBe(36);
+    expect(s.encounter.dealt.map((p) => p.dealtTo).sort()).toEqual([
+      "p1",
+      "p2",
+    ]);
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 4 }));
+    expect(s.villain.hp).toBe(36);
+    exact(s);
+  });
+  it("Photonic Blast: she attacks you and gains an energy counter, or you discard an ally or support", () => {
+    let s = started({ villain: CM });
+    const channel = attach(s, CHANNEL);
+    stack(s, ADVANCE);
+    s = settle(reveal(s, PHOTONIC));
+    expect(s.player.hp).toBe(10 - 2);
+    expect(counters(s, channel.id)).toBe(1);
+    s.player.form = "alter";
+    const may = playerCard(s, "01006");
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(may, cat);
+    s = settle(reveal(s, PHOTONIC), (v) =>
+      v.prompt?.title === "Photonic Blast" ? may.id : undefined,
+    );
+    expect(s.player.discard.some((p) => p.id === may.id)).toBe(true);
+    expect(s.player.inPlay.some((p) => p.id === cat.id)).toBe(true);
+    exact(s);
+  });
+  it("Crisis Interdiction places 2 threat on each scheme, or she schemes and gains an energy counter", () => {
+    let s = started({ villain: CM });
+    const channel = attach(s, CHANNEL);
+    const alpha = scheme(s, ALPHA, 1);
+    s = settle(reveal(s, INTERDICTION));
+    expect(s.scheme.threat).toBe(2);
+    expect(s.sideSchemes.find((p) => p.id === alpha.id)!.counters).toBe(3);
+    expect(counters(s, channel.id)).toBe(0);
+    s.player.form = "alter";
+    stack(s, ADVANCE);
+    s = settle(reveal(s, INTERDICTION));
+    // Her 1 SCH and Alpha Flight Station's amplify icon, with no boost
+    // icons.
+    expect(s.scheme.threat).toBe(2 + 2);
+    expect(counters(s, channel.id)).toBe(1);
+    exact(s);
+  });
+  it("Energy Absorption adds a counter and heals 1 per counter; its boost adds a counter", () => {
+    let s = started({ villain: CM });
+    const channel = attach(s, CHANNEL);
+    channel.counters = 2;
+    s.villain.hp -= 5;
+    const hp = s.villain.hp;
+    s = settle(reveal(s, ABSORPTION));
+    expect(counters(s, channel.id)).toBe(3);
+    expect(s.villain.hp).toBe(hp + 3);
+    stack(s, ABSORPTION);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(counters(s, channel.id)).toBe(4);
+    exact(s);
+  });
+  it("Alpha Flight Station's When Defeated places 3 energy counters on Energy Channel", () => {
+    let s = started({ villain: CM });
+    const channel = attach(s, CHANNEL);
+    const alpha = scheme(s, ALPHA, 1);
+    s = settle(native(s, { type: "thwart", target: alpha.id, amount: 1 }));
+    expect(s.sideSchemes.some((p) => p.id === alpha.id)).toBe(false);
+    expect(counters(s, channel.id)).toBe(3);
+    exact(s);
+  });
+});
+
+describe("Civil War: Cape-Killer", () => {
+  it("Unregistered Super stays in play and makes you Unregistered; Cape-Killer gets +2 ATK against you", () => {
+    let s = started({ villain: CM });
+    // Quickstrike: Cape-Killer attacks as it enters play.
+    s = settle(reveal(s, CAPE_KILLER));
+    expect(s.player.hp).toBe(10 - 2);
+    expect(cwTrait(s, "hero:p1", "Unregistered")).toBe(false);
+    s = settle(reveal(s, UNREGISTERED));
+    expect(s.player.inPlay.some((p) => p.code === UNREGISTERED)).toBe(true);
+    expect(cwTrait(s, "hero:p1", "Unregistered")).toBe(true);
+    s = settle(reveal(s, CAPE_KILLER));
+    expect(s.player.hp).toBe(10 - 2 - 4);
+    exact(s);
+  });
+  it("Unregistered Super's Alter-Ego Action discards it for an identity-specific card", () => {
+    let s = started({ villain: CM });
+    s.player.form = "alter";
+    s = settle(reveal(s, UNREGISTERED));
+    const obligation = s.player.inPlay.find((p) => p.code === UNREGISTERED)!;
+    const backflip = playerCard(s, "01003");
+    const justice = playerCard(s, "01060");
+    s.player.hand.push(backflip, justice);
+    s = command(s, {
+      type: "ABILITY",
+      id: obligation.id,
+      action: "unregistered",
+    });
+    // Only identity-specific cards pay for it.
+    expect(s.prompt?.options.map((o) => o.id)).toEqual([backflip.id]);
+    s = settle(s);
+    expect(s.player.inPlay.some((p) => p.id === obligation.id)).toBe(false);
+    expect(s.encounter.discard.some((p) => p.id === obligation.id)).toBe(true);
+    expect(s.player.discard.some((p) => p.id === backflip.id)).toBe(true);
+    expect(s.player.hand.some((p) => p.id === justice.id)).toBe(true);
+    exact(s);
+  });
+  it("Hunting Rebel Heroes deals 2 damage to each hero that another revealed card makes Unregistered", () => {
+    let s = started({
+      villain: CM,
+      players: 2,
+      modules: ["paladin", "cape_killer", "martial_law"],
+    });
+    s.scheme = { code: HUNTING, threat: 0, index: 1 };
+    s = settle(reveal(s, UNREGISTERED));
+    expect(s.player.hp).toBe(10 - 2);
+    const second = seatView(s, "p2").player;
+    const hp2 = second.hp;
+    second.form = "alter";
+    s = settle(reveal(s, CONTRACTOR));
+    // Government Contractor makes each identity Unregistered: only heroes
+    // take the damage.
+    expect(s.player.hp).toBe(10 - 4);
+    expect(seatView(s, "p2").player.hp).toBe(hp2);
+    expect(cwTrait(s, "hero:p2", "Unregistered")).toBe(true);
+    exact(s);
+  });
+  it("Bring Them In exhausts each Unregistered identity, otherwise deals you Unregistered Super", () => {
+    let s = started({ villain: CM });
+    s = settle(reveal(s, BRING));
+    const dealt = s.encounter.dealt.filter(
+      (p) => UNREGISTERED_COPIES.includes(p.code) && p.dealtTo === "p1",
+    );
+    expect(dealt).toHaveLength(1);
+    expect(s.player.exhausted).toBe(false);
+    // In play, it makes the identity Unregistered.
+    s.encounter.dealt = s.encounter.dealt.filter((p) => p.id !== dealt[0].id);
+    delete dealt[0].dealtTo;
+    s.player.inPlay.push(dealt[0]);
+    s = settle(reveal(s, BRING));
+    expect(s.player.exhausted).toBe(true);
+    expect(
+      s.encounter.dealt.some((p) => UNREGISTERED_COPIES.includes(p.code)),
+    ).toBe(false);
+    exact(s);
+  });
+  it("Arrest Order deals the topmost S.H.I.E.L.D. minion in the encounter discard pile to the defeating player", () => {
+    let s = started({ villain: CM });
+    const soldier = take(s, SOLDIER);
+    const cape = take(s, CAPE_KILLER);
+    const colleen = take(s, COLLEEN);
+    s.encounter.discard.push(soldier, cape, colleen);
+    const order = scheme(s, ARREST, 1);
+    s = settle(native(s, { type: "thwart", target: order.id, amount: 1 }));
+    expect(s.encounter.dealt.find((p) => p.id === cape.id)?.dealtTo).toBe("p1");
+    expect(s.encounter.discard.some((p) => p.id === colleen.id)).toBe(true);
+    expect(s.encounter.discard.some((p) => p.id === soldier.id)).toBe(true);
+    exact(s);
+  });
+});
+
+describe("Civil War: Martial Law", () => {
+  it("S.H.I.E.L.D. Soldier puts the topmost S.H.I.E.L.D. minion of the discard pile into play; its boost puts it into play", () => {
+    let s = started({ villain: CM });
+    const cape = take(s, CAPE_KILLER);
+    s.encounter.discard.push(cape);
+    s = settle(reveal(s, SOLDIER));
+    expect(s.minions.map((p) => p.code).sort()).toEqual(
+      [CAPE_KILLER, SOLDIER].sort(),
+    );
+    expect(s.minions.every((p) => p.engagedWith === "p1")).toBe(true);
+    stack(s, SOLDIER);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.minions.filter((p) => p.code === SOLDIER)).toHaveLength(2);
+    exact(s);
+  });
+  it("Rapid Response discards until a minion: damage equal to its ATK as a hero, threat equal to its SCH in alter-ego", () => {
+    let s = started({ villain: CM });
+    stack(s, ADVANCE, CAPE_KILLER);
+    s = settle(reveal(s, RAPID));
+    expect(s.player.hp).toBe(10 - 2);
+    expect(s.encounter.discard.map((p) => p.code)).toEqual(
+      expect.arrayContaining([ADVANCE, CAPE_KILLER]),
+    );
+    s.player.form = "alter";
+    stack(s, SHANG);
+    s = settle(reveal(s, RAPID));
+    expect(s.scheme.threat).toBe(2);
+    exact(s);
+  });
+  it("S.H.I.E.L.D. Patrol enters with hinder 1 per hero and gives each minion guard", () => {
+    let s = started({ villain: CM, players: 2 });
+    const colleen = engage(s, COLLEEN);
+    expect(cwKeyword(s, colleen, "Guard")).toBe(0);
+    s = settle(reveal(s, PATROL));
+    expect(s.sideSchemes.find((p) => p.code === PATROL)!.counters).toBe(3 + 2);
+    expect(
+      cwKeyword(
+        s,
+        s.minions.find((p) => p.id === colleen.id)!,
+        "Guard",
+      ),
+    ).toBe(1);
+    exact(s);
+  });
+});
+
+describe("Civil War: Heroes for Hire", () => {
+  it("Colleen Wing and Shang-Chi discard the ally or upgrade you choose; the enemy team chooses for an Unregistered identity", () => {
+    let s = started({ villain: CM });
+    const cat = playerCard(s, "01002");
+    const daredevil = playerCard(s, "01058");
+    const shooter = playerCard(s, "01008");
+    const webbed = playerCard(s, "01009");
+    s.player.inPlay.push(cat, daredevil, shooter, webbed);
+    let text = "";
+    s = settle(reveal(s, COLLEEN), (v) => {
+      if (v.prompt?.title !== "Colleen Wing") return undefined;
+      text = v.prompt.text;
+      return daredevil.id;
+    });
+    expect(text).toBe("Choose an ally you control to discard.");
+    expect(s.player.discard.some((p) => p.id === daredevil.id)).toBe(true);
+    s.scheme = { code: HUNTING, threat: 0, index: 1 };
+    s = settle(reveal(s, SHANG), (v) => {
+      if (v.prompt?.title !== "Shang-Chi") return undefined;
+      text = v.prompt.text;
+      return shooter.id;
+    });
+    expect(text).toMatch(/enemy team chooses/);
+    expect(s.player.discard.some((p) => p.id === shooter.id)).toBe(true);
+    expect(s.player.inPlay.some((p) => p.id === webbed.id)).toBe(true);
+    exact(s);
+  });
+  it("Bounty Hunting discards the card you choose, at random if you are Unregistered, for 1 threat per resource icon", () => {
+    let s = started({ villain: CM });
+    const cat = playerCard(s, "01002");
+    const backflip = playerCard(s, "01003");
+    s.player.hand.push(cat, backflip);
+    s = settle(reveal(s, BOUNTY), (v) =>
+      v.prompt?.title === "Bounty Hunting" ? cat.id : undefined,
+    );
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    expect(s.scheme.threat).toBe(1);
+    const webbed = playerCard(s, "01009");
+    s.player.hand.push(webbed);
+    s.scheme.code = HUNTING;
+    s.scheme.index = 1;
+    s = settle(reveal(s, BOUNTY), (v) => {
+      expect(v.prompt?.title).not.toBe("Bounty Hunting");
+      return undefined;
+    });
+    // One of the two single-icon cards, at random.
+    expect(s.player.hand).toHaveLength(1);
+    expect(s.scheme.threat).toBe(2);
+    exact(s);
+  });
+  it("Heroes for Hire's When Defeated deals Unregistered Super to the defeating player", () => {
+    let s = started({ villain: CM });
+    const hire = scheme(s, HIRE, 1);
+    s = settle(native(s, { type: "thwart", target: hire.id, amount: 1 }));
+    expect(
+      s.encounter.dealt.filter(
+        (p) => UNREGISTERED_COPIES.includes(p.code) && p.dealtTo === "p1",
+      ),
+    ).toHaveLength(1);
+    exact(s);
+  });
+});
+
+describe("Civil War: Paladin", () => {
+  const modules = ["paladin", "cape_killer", "martial_law"];
+  it("Paladin discards a card from your hand; his pistol gives his attack ranged and overkill and is discarded after it", () => {
+    let s = started({ villain: CM, modules });
+    const tracer = playerCard(s, "01007");
+    s.player.hand.push(tracer);
+    // Quickstrike and toughness; When Revealed: discard a card.
+    s = settle(reveal(s, PALADIN));
+    expect(s.player.hp).toBe(10 - 2);
+    expect(s.player.discard.some((p) => p.id === tracer.id)).toBe(true);
+    const paladin = s.minions.find((p) => p.code === PALADIN)!;
+    expect(paladin.tough).toBe(true);
+    s = settle(reveal(s, PISTOL));
+    const pistol = s.attachments.find((p) => p.code === PISTOL)!;
+    expect(pistol.attachedTo).toBe(paladin.id);
+    expect(cwKeyword(s, paladin, "Ranged")).toBe(0);
+    s.attack = { attacker: paladin.id } as GameState["attack"];
+    expect(cwKeyword(s, paladin, "Ranged")).toBe(1);
+    expect(cwKeyword(s, paladin, "Overkill")).toBe(1);
+    s.attack = null;
+    const cat = playerCard(s, "01002");
+    cat.damage = 1;
+    s.player.inPlay.push(cat);
+    s = settle(
+      native(s, {
+        type: "enemyAttack",
+        id: paladin.id,
+        originalTarget: cat.id,
+        actorId: "p1",
+      }),
+    );
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    // The pistol's +2 ATK: 4 against Black Cat's last hit point, and
+    // overkill sends the other 3 to the hero.
+    expect(s.player.hp).toBe(10 - 2 - 3);
+    expect(s.attachments.some((p) => p.id === pistol.id)).toBe(false);
+    expect(s.encounter.discard.some((p) => p.id === pistol.id)).toBe(true);
+    exact(s);
+  });
+  it("Paladin's Pistol attaches to the villain when Paladin is not in play", () => {
+    let s = started({ villain: CM, modules });
+    s = settle(reveal(s, PISTOL));
+    expect(s.attachments.find((p) => p.code === PISTOL)?.attachedTo).toBe(
+      s.villain.id,
+    );
+    exact(s);
+  });
+  it("Government Contractor enters with hinder 1 per hero and makes each identity Unregistered", () => {
+    let s = started({ villain: CM, modules, players: 2 });
+    seatView(s, "p2").player.form = "alter";
+    s = settle(reveal(s, CONTRACTOR));
+    expect(s.sideSchemes.find((p) => p.code === CONTRACTOR)!.counters).toBe(
+      3 + 2,
+    );
+    expect(cwTrait(s, "hero:p1", "Unregistered")).toBe(true);
+    expect(cwTrait(s, "hero:p2", "Unregistered")).toBe(true);
     exact(s);
   });
 });

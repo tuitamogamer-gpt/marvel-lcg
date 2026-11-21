@@ -494,6 +494,7 @@ import {
   fneSideSchemeCaption,
 } from "./game/fear-no-evil";
 import {
+  cwAttachmentCaption,
   cwMainNote,
   cwPreviewCode,
   cwScenario,
@@ -3139,19 +3140,39 @@ export default function App() {
                           </div>
                         </div>
                       ))}
-                      <p className="setting-help">
-                        Civil War in cooperative mode: Iron Man is the villain,
-                        through stages I and II (III and IV in Expert). One of
-                        four stage 1 and one of four stage 2 Registration
-                        schemes is played; with more than one player stage 1
-                        starts with 2 threat per hero. Stark Tower and an Iron
-                        Man attachment start in play, and each Tech attachment
-                        gives him +1 SCH: after a basic attack against him,
-                        spend the resources an attachment shows to discard it.
-                        Stages II and IV deal each player an encounter card and
-                        cannot be damaged in the phase they arrive. Mighty
-                        Avengers, The Initiative and Maria Hill are preselected.
-                      </p>
+                      {villain.id === "cw_captain_marvel" ? (
+                        <p className="setting-help">
+                          Civil War in cooperative mode: Captain Marvel is the
+                          villain, through stages I and II (III and IV in
+                          Expert). One of four stage 1 and one of four stage 2
+                          Registration schemes is played; her preconstructed
+                          pair is S.H.I.E.L.D. Recruits and Hunting Rebel
+                          Heroes, and with more than one player stage 1 starts
+                          with 2 threat per hero. Alpha Flight Station starts in
+                          play and Energy Channel on her: each attack against
+                          her adds an energy counter, and at 4 she spends them
+                          to attack that character with overkill. Several of her
+                          cards punish Unregistered identities. Stages II and IV
+                          deal each player an encounter card and cannot be
+                          damaged in the phase they arrive. Cape-Killer, Martial
+                          Law and Heroes for Hire are preselected.
+                        </p>
+                      ) : (
+                        <p className="setting-help">
+                          Civil War in cooperative mode: Iron Man is the
+                          villain, through stages I and II (III and IV in
+                          Expert). One of four stage 1 and one of four stage 2
+                          Registration schemes is played; with more than one
+                          player stage 1 starts with 2 threat per hero. Stark
+                          Tower and an Iron Man attachment start in play, and
+                          each Tech attachment gives him +1 SCH: after a basic
+                          attack against him, spend the resources an attachment
+                          shows to discard it. Stages II and IV deal each player
+                          an encounter card and cannot be damaged in the phase
+                          they arrive. Mighty Avengers, The Initiative and Maria
+                          Hill are preselected.
+                        </p>
+                      )}
                     </>
                   )}
                   {villain.id === "fne_kingpin" && (
@@ -6821,6 +6842,13 @@ function AttachedCards({
                 aria-label={`${card(p).name}: ${fneAttachmentCaption(game, p)}`}
               >
                 {fneAttachmentCaption(game, p)}
+              </small>
+            )}
+            {!!cwAttachmentCaption(game, p) && (
+              <small
+                aria-label={`${card(p).name}: ${cwAttachmentCaption(game, p)}`}
+              >
+                {cwAttachmentCaption(game, p)}
               </small>
             )}
             {(!!HYPNOTIC_GAZES[p.code] ||

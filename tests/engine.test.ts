@@ -788,6 +788,8 @@ describe("complete seeded missions", () => {
             ...(s.deadpool?.poolSetAside || []),
             ...(s.environments || []),
             ...(s.collector?.collection || []),
+            // Civil War: allies facedown under Negative Zone Prison.
+            ...(s.civilWar?.prison || []),
           ]
             .flatMap(function walk(this: void, p: Piece): Piece[] {
               return [

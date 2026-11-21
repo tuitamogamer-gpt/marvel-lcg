@@ -280,8 +280,8 @@ describe("Crossbones executable setup and source acceptance", () => {
       defaultModules,
       reservedSets: ["exper_weapon"],
     });
-    expect(MODULES).toHaveLength(106);
-    expect(scenarioModules("crossbones")).toHaveLength(105);
+    expect(MODULES).toHaveLength(110);
+    expect(scenarioModules("crossbones")).toHaveLength(109);
     expect(
       scenarioModules("crossbones").some((m) => m.id === "exper_weapon"),
     ).toBe(false);

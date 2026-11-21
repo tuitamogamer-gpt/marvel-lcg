@@ -1961,6 +1961,25 @@ export const VILLAINS = [
       "Iron Man enforces registration with Stark tech. Every armor piece he wears powers his schemes, so spend your resources after a basic attack to strip it away before the Registration Act locks the heroes up.",
     color: "#a8342c",
   },
+  {
+    id: "cw_captain_marvel",
+    name: "Captain Marvel",
+    // Civil War in cooperative mode: Captain Marvel leads the Registration
+    // side with Energy Channel; S.H.I.E.L.D. Recruits and Hunting Rebel
+    // Heroes are her preconstructed main schemes.
+    codes: ["56092", "56093", "56094", "56095"],
+    schemes: ["56096b", "56097b"],
+    fixedSets: ["captain_marvel_leader"],
+    module: "cape_killer",
+    moduleCount: 3,
+    defaultModules: ["cape_killer", "martial_law", "heroes_for_hire"],
+    difficulty: 4,
+    title: "Superhero Registration Act",
+    location: "Alpha Flight Station",
+    description:
+      "Captain Marvel hunts the unregistered heroes. Every attack against her charges Energy Channel, and at four counters she strikes back with overkill, so pick your fights while S.H.I.E.L.D. closes in on anyone without a badge.",
+    color: "#2c4f8c",
+  },
 ];
 export const MODULES = [
   { id: "a_mess_of_things", name: "A Mess of Things", difficulty: 2 },
@@ -2081,6 +2100,10 @@ export const MODULES = [
   { id: "the_initiative", name: "The Initiative", difficulty: 3 },
   { id: "maria_hill_modular", name: "Maria Hill", difficulty: 2 },
   { id: "dangerous_recruits", name: "Dangerous Recruits", difficulty: 3 },
+  { id: "cape_killer", name: "Cape-Killer", difficulty: 3 },
+  { id: "martial_law", name: "Martial Law", difficulty: 2 },
+  { id: "heroes_for_hire", name: "Heroes for Hire", difficulty: 3 },
+  { id: "paladin", name: "Paladin", difficulty: 3 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(
