@@ -1,0 +1,868 @@
+/** Civil War in cooperative mode, part one: Iron Man's leader set, the
+ * Registration main schemes and the Mighty Avengers, The Initiative, Maria
+ * Hill and Dangerous Recruits modular sets, exercised with the original
+ * physical cards. Every command crosses a JSON save/reload boundary. */
+import { describe, expect, it } from "vitest";
+import {
+  CATALOG_CARDS,
+  MODULES,
+  VILLAINS,
+  card,
+  pieceHP,
+  scenarioModules,
+} from "../src/game/cards";
+import { enemyStats, newGame, schemeLimit } from "../src/game/engine";
+import { hasExecutableScript } from "../src/game/script-registry";
+import { seatView } from "../src/game/team";
+import {
+  CIVIL_WAR_CODES,
+  CW_IRON_MAN_ID,
+  CW_MODULAR_SETS,
+  IRON_MAN_COMPETITIVE_CODES,
+  REGISTRATION_STAGE_ONE,
+  REGISTRATION_STAGE_TWO,
+  cwKeyword,
+  cwPreviewCode,
+  cwTrait,
+} from "../src/game/civil-war";
+import type { GameState, Piece } from "../src/game/types";
+import {
+  choose,
+  command,
+  native,
+  passId,
+  pay,
+  reload,
+} from "./dv-test-helpers";
+
+const STAGES = ["56059", "56060", "56061", "56062"];
+const CUT_OFF = "56063b";
+const RECRUITS = "56096b";
+const HOMELAND = "56121b";
+const OUTRAGE = "56122b";
+const PRISON = "56064b";
+const HUNTING = "56097b";
+const INITIATIVE = "56123b";
+const NO_GOING_BACK = "56124b";
+const GAUNTLETS = "56065";
+const BOOTS = "56066";
+const HELMET = "56067";
+const REACTOR = "56068";
+const ARMOR = "56069";
+const REPULSOR = "56070";
+const PUNCH = "56071";
+const STARK = "56072";
+const YELLOW_JACKET = "56073";
+const WASP = "56074";
+const US_AGENT = "56075";
+const MIGHTY = "56076";
+const MIGHTIEST = "56077";
+const SAMSON = "56078";
+const HELLCAT = "56079";
+const DRAFTED = "56080";
+const FIFTY = "56082";
+const MARIA = "56083";
+const DECOY = "56084";
+const ORDER = "56085";
+const HELICARRIER = "56086";
+const VENOM = "56087";
+const BULLSEYE = "56088";
+const JUSTICE = "56089";
+const FORCE = "56090";
+const RECRUITS_SCHEME = "56091";
+const ADVANCE = "01186";
+const ENERGY = "01088";
+const GENIUS = "01089";
+const STRENGTH = "01090";
+
+const players3 = [
+  { heroId: "spider_man", aspect: "justice" as const },
+  { heroId: "captain_marvel", aspect: "aggression" as const },
+  { heroId: "iron_man", aspect: "leadership" as const },
+];
+const ALL_MODULES = [...CW_MODULAR_SETS];
+function setup(
+  options: {
+    difficulty?: "standard" | "expert";
+    players?: number;
+    one?: string;
+    two?: string;
+    modules?: string[];
+    seed?: number;
+  } = {},
+) {
+  const players = options.players ?? 1;
+  return newGame({
+    heroId: "spider_man",
+    aspect: "justice",
+    villainId: CW_IRON_MAN_ID,
+    difficulty: options.difficulty ?? "standard",
+    seed: options.seed ?? 56059,
+    pacing: "expert",
+    // Three modular sets: the ones asked for first.
+    modules: [
+      ...(options.modules ?? []),
+      ...ALL_MODULES.filter((m) => !options.modules?.includes(m)),
+    ].slice(0, 3),
+    heroes: players3.slice(0, players),
+    cwStageOne: options.one ?? OUTRAGE,
+    cwStageTwo: options.two ?? PRISON,
+  });
+}
+const noDefense = (s: GameState) =>
+  s.prompt?.options.find((o) => /take|no defender|undefended/i.test(o.label))
+    ?.id;
+function settle(
+  s: GameState,
+  prefer?: (s: GameState) => string | undefined,
+  untilPayment = false,
+) {
+  for (let n = 0; s.prompt && n < 150; n++) {
+    if (untilPayment && s.prompt.kind === "payment") return s;
+    expect(s.prompt.kind, JSON.stringify(s.prompt)).toBe("choice");
+    s = choose(
+      reload(s),
+      prefer?.(s) ||
+        noDefense(s) ||
+        passId(s) ||
+        s.prompt.options.find((o) =>
+          ["none", "hero", "damage", "allow", "resolve", "done"].includes(o.id),
+        )?.id ||
+        s.prompt.options[0].id,
+    );
+  }
+  expect(s.prompt, JSON.stringify(s.prompt)).toBeNull();
+  expect(s.error).toBeUndefined();
+  return s;
+}
+/** Every hand back in the deck, every identity a hero, Iron Man bare and
+ * Stark Tower gone: a clean table in the player phase. */
+function started(options: Parameters<typeof setup>[0] = {}) {
+  let s = settle(setup(options));
+  for (let i = 0; i < (options.players ?? 1); i++)
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+  for (const seat of s.players) {
+    const p = seatView(s, seat).player;
+    p.form = "hero";
+    p.deck.push(...p.hand.splice(0));
+  }
+  for (const p of [...s.attachments]) toDiscard(s, p);
+  for (const p of [...s.sideSchemes]) toDiscard(s, p);
+  for (const p of [...s.encounter.dealt]) toDiscard(s, p);
+  s.villain.tough = s.villain.stunned = s.villain.confused = false;
+  s.villain.toughCards = s.villain.stunCards = s.villain.confuseCards = 0;
+  s.scheme.threat = 0;
+  return reload(s);
+}
+function toDiscard(s: GameState, p: Piece) {
+  s.attachments = s.attachments.filter((q) => q.id !== p.id);
+  s.sideSchemes = s.sideSchemes.filter((q) => q.id !== p.id);
+  s.encounter.dealt = s.encounter.dealt.filter((q) => q.id !== p.id);
+  delete p.attachedTo;
+  delete p.dealtTo;
+  p.counters = p.damage = 0;
+  s.encounter.discard.push(p);
+}
+function zones(s: GameState): Piece[][] {
+  return [
+    s.encounter.deck,
+    s.encounter.discard,
+    s.encounter.dealt,
+    s.encounter.storedBoosts || [],
+    s.attack?.pendingBoosts || [],
+    s.scheming?.pendingBoosts || [],
+    s.resolving,
+    s.removed,
+    s.attachments,
+    s.sideSchemes,
+    s.minions,
+    s.victoryDisplay || [],
+    s.civilWar?.prison || [],
+    ...s.players.flatMap((seat) => {
+      const p = seatView(s, seat).player;
+      return [p.deck, p.hand, p.discard, p.inPlay, p.setAside || []];
+    }),
+  ];
+}
+/** Each original card of the leader set and the chosen modular sets stays
+ * in exactly one zone. */
+function exact(s: GameState) {
+  const all = zones(s).flat();
+  expect(new Set(all.map((p) => p.id)).size, "one zone per physical card").toBe(
+    all.length,
+  );
+  expect(
+    all.filter((p) => card(p).set_code === "iron_man_leader"),
+  ).toHaveLength(10);
+  for (const set of s.modules || [])
+    expect(
+      all.filter((p) => card(p).set_code === set),
+      set,
+    ).toHaveLength(
+      CATALOG_CARDS.filter((c) => c.set_code === set).reduce(
+        (n, c) => n + c.quantity,
+        0,
+      ),
+    );
+  return s;
+}
+function take(s: GameState, code: string) {
+  for (const zone of zones(s)) {
+    const i = zone.findIndex((p) => p.code === code);
+    if (i >= 0) return zone.splice(i, 1)[0];
+  }
+  throw Error(`Missing original card ${code}`);
+}
+function reveal(s: GameState, code: string, actorId = s.activePlayerId) {
+  return native(s, { type: "reveal", piece: take(s, code), actorId });
+}
+function stack(s: GameState, ...codes: string[]) {
+  s.encounter.deck.unshift(...codes.map((code) => take(s, code)));
+  delete s.encounter.knownTop;
+}
+function attach(s: GameState, code: string, to = s.villain.id) {
+  const p = take(s, code);
+  p.attachedTo = to;
+  s.attachments.push(p);
+  return p;
+}
+function engage(s: GameState, code: string, playerId = s.activePlayerId) {
+  const p = take(s, code);
+  p.engagedWith = playerId;
+  p.tough = false;
+  p.toughCards = 0;
+  s.minions.push(p);
+  return p;
+}
+function scheme(s: GameState, code: string, threat = 3) {
+  const p = take(s, code);
+  p.counters = threat;
+  s.sideSchemes.push(p);
+  return p;
+}
+function playerCard(s: GameState, code: string, playerId = s.activePlayerId) {
+  const p = seatView(s, playerId).player;
+  const i = p.deck.findIndex((q) => q.code === code);
+  expect(i, `deck card ${code}`).toBeGreaterThanOrEqual(0);
+  return p.deck.splice(i, 1)[0];
+}
+/** A deck card whose only printed resource is one of this type. */
+function resource(s: GameState, type: "energy" | "mental" | "physical") {
+  const p = s.player.deck.find((q) => {
+    const c = card(q);
+    const icons = ["energy", "mental", "physical", "wild"].map(
+      (r) => (c[`resource_${r}` as "resource_energy"] as number) || 0,
+    );
+    return (
+      icons.reduce((a, b) => a + b, 0) === 1 &&
+      (c[`resource_${type}` as "resource_energy"] || 0) === 1
+    );
+  });
+  expect(p, `a single ${type} resource`).toBeTruthy();
+  s.player.deck.splice(s.player.deck.indexOf(p!), 1);
+  return p!;
+}
+const stored = (s: GameState) => s.encounter.storedBoosts?.length || 0;
+const option = (s: GameState, pattern: RegExp) =>
+  s.prompt?.options.find((o) => pattern.test(o.label))?.id;
+
+describe("Civil War: registration and setup", () => {
+  it("registers every face of Iron Man, the Registration schemes and the four modular sets", () => {
+    const sets = ["iron_man_leader", "registration", ...CW_MODULAR_SETS];
+    const faces = CATALOG_CARDS.filter((c) => sets.includes(c.set_code || ""));
+    expect(
+      faces.map((c) => c.code).sort(),
+      "every face except Iron Man's competitive player cards",
+    ).toEqual([...CIVIL_WAR_CODES, ...IRON_MAN_COMPETITIVE_CODES].sort());
+    for (const code of CIVIL_WAR_CODES)
+      expect(hasExecutableScript(code), code).toBe(true);
+    for (const code of IRON_MAN_COMPETITIVE_CODES)
+      expect(hasExecutableScript(code), code).toBe(false);
+    const scenario = VILLAINS.find((v) => v.id === CW_IRON_MAN_ID)!;
+    expect(scenario).toMatchObject({
+      codes: STAGES,
+      fixedSets: ["iron_man_leader"],
+      moduleCount: 3,
+    });
+    for (const set of CW_MODULAR_SETS) {
+      expect(MODULES.some((m) => m.id === set)).toBe(true);
+      // The modular sets also join every other scenario.
+      expect(scenarioModules("rhino").some((m) => m.id === set)).toBe(true);
+    }
+  });
+  it("plays Iron Man I and II in Standard with the chosen main schemes and Stark Tower", () => {
+    let s = settle(setup({ one: CUT_OFF, two: PRISON }));
+    expect(s.villain.code).toBe("56059");
+    expect(s.villain.hp).toBe(12);
+    expect(s.civilWar).toMatchObject({
+      codes: ["56059", "56060"],
+      schemes: [CUT_OFF, PRISON],
+    });
+    expect(s.scheme).toMatchObject({ code: CUT_OFF, index: 0 });
+    // With one player the 1B stage gains no hinder.
+    expect(s.scheme.threat).toBe(0);
+    expect(schemeLimit(s)).toBe(7);
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    // Superhero Registration Act: the leader's side scheme is revealed.
+    const tower = s.sideSchemes.find((p) => p.code === STARK)!;
+    expect(tower.counters).toBe(3);
+    // Iron Man I: an Iron Man attachment is revealed and attached.
+    expect(
+      s.attachments.filter((p) => p.attachedTo === s.villain.id),
+    ).toHaveLength(1);
+    // Leaders and main schemes never join the encounter deck.
+    for (const p of [...s.encounter.deck, ...s.encounter.discard])
+      expect(["leader", "main_scheme"]).not.toContain(card(p).type_code);
+    exact(s);
+  });
+  it("gives stage 1B hinder 2 per hero and deals S.H.I.E.L.D. Recruits' minions facedown", () => {
+    let s = setup({ players: 2, one: RECRUITS });
+    expect(s.scheme.threat).toBe(4);
+    expect(s.villain.hp).toBe(24);
+    s = settle(s);
+    for (let i = 0; i < 2; i++)
+      s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    const dealt = s.encounter.dealt.filter(
+      (p) => card(p).type_code === "minion",
+    );
+    expect(dealt.map((p) => p.dealtTo).sort()).toEqual(["p1", "p2"]);
+    expect(s.sideSchemes.find((p) => p.code === STARK)!.counters).toBe(6);
+    exact(s);
+  });
+  it("plays Iron Man III and IV in Expert; III's When Revealed finds an attachment", () => {
+    let s = settle(setup({ difficulty: "expert" }));
+    expect(s.villain.code).toBe("56061");
+    expect(s.villain.hp).toBe(16);
+    expect(s.civilWar!.codes.slice(1)).toEqual(["56061", "56062"]);
+    expect(cwPreviewCode(CW_IRON_MAN_ID, true)).toBe("56061");
+    expect(cwPreviewCode(CW_IRON_MAN_ID, false)).toBe("56059");
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    expect(
+      s.attachments.filter((p) => p.attachedTo === s.villain.id),
+    ).toHaveLength(1);
+    exact(s);
+  });
+  it("picks each stage's main scheme from the seed unless one is chosen", () => {
+    const picks = new Set<string>();
+    for (let seed = 1; seed <= 24; seed++) {
+      const s = newGame({
+        heroId: "spider_man",
+        aspect: "justice",
+        villainId: CW_IRON_MAN_ID,
+        seed,
+        pacing: "expert",
+      });
+      const [one, two] = s.civilWar!.schemes;
+      expect(REGISTRATION_STAGE_ONE).toContain(one);
+      expect(REGISTRATION_STAGE_TWO).toContain(two);
+      expect(s.scheme.code).toBe(one);
+      picks.add(one).add(two);
+    }
+    expect(picks.size).toBe(8);
+    const fixed = setup({ one: OUTRAGE, two: NO_GOING_BACK });
+    expect(fixed.civilWar!.schemes).toEqual([OUTRAGE, NO_GOING_BACK]);
+    // A scheme from the wrong stage falls back to the seed.
+    const wrong = setup({ one: PRISON, two: CUT_OFF });
+    expect(REGISTRATION_STAGE_ONE).toContain(wrong.civilWar!.schemes[0]);
+    expect(REGISTRATION_STAGE_TWO).toContain(wrong.civilWar!.schemes[1]);
+  });
+});
+
+describe("Civil War: Iron Man", () => {
+  it("gets +1 SCH per Tech attachment (+3 at most), and his armor grants its keywords", () => {
+    const s = started();
+    expect(enemyStats(s, s.villain).scheme).toBe(1);
+    attach(s, GAUNTLETS);
+    attach(s, BOOTS);
+    expect(enemyStats(s, s.villain).scheme).toBe(3);
+    expect(enemyStats(s, s.villain).attack).toBe(1 + 2);
+    expect(cwKeyword(s, s.villain, "Ranged")).toBe(1);
+    expect(cwTrait(s, s.villain.id, "Aerial")).toBe(true);
+    attach(s, HELMET);
+    attach(s, REACTOR);
+    expect(enemyStats(s, s.villain).scheme).toBe(1 + 3);
+    expect(cwKeyword(s, s.villain, "Stalwart")).toBe(1);
+    expect(cwKeyword(s, s.villain, "Retaliate")).toBe(1);
+    exact(s);
+  });
+  it("lets a hero spend resources after a basic attack against him to discard his attachments", () => {
+    let s = started();
+    const gauntlets = attach(s, GAUNTLETS);
+    const helmet = attach(s, HELMET);
+    const energy = resource(s, "energy");
+    const strength = resource(s, "physical");
+    const genius = resource(s, "mental");
+    const strength2 = resource(s, "physical");
+    s.player.hand.push(energy, strength, genius, strength2);
+    s = command(s, { type: "BASIC", action: "attack" });
+    s = settle(
+      s,
+      (v) =>
+        v.prompt?.title === "Iron Man's armor" ? gauntlets.id : undefined,
+      true,
+    );
+    s = pay(s, [energy, strength]);
+    // The other attachment's Hero Response is offered again.
+    s = settle(
+      s,
+      (v) => (v.prompt?.title === "Iron Man's armor" ? helmet.id : undefined),
+      true,
+    );
+    s = settle(pay(s, [genius, strength2]));
+    expect(s.attachments.some((p) => p.id === gauntlets.id)).toBe(false);
+    expect(s.attachments.some((p) => p.id === helmet.id)).toBe(false);
+    expect(s.encounter.discard.map((p) => p.id)).toEqual(
+      expect.arrayContaining([gauntlets.id, helmet.id]),
+    );
+    exact(s);
+  });
+  it("Arc Reactor's retaliate answers a basic attack, and a Life Model Decoy on him cancels it", () => {
+    let s = started();
+    attach(s, REACTOR);
+    const hp = s.villain.hp;
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.player.hp).toBe(10 - 1);
+    expect(s.villain.hp).toBe(hp - 2);
+    const decoy = attach(s, DECOY);
+    s.player.exhausted = false;
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.villain.hp).toBe(hp - 2);
+    expect(s.attachments.some((p) => p.id === decoy.id)).toBe(false);
+    exact(s);
+  });
+  it("Mark V Armor takes his damage and is discarded with 5 on it", () => {
+    let s = started();
+    const armor = attach(s, ARMOR);
+    const hp = s.villain.hp;
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 3 }));
+    expect(s.villain.hp).toBe(hp);
+    expect(s.attachments.find((p) => p.id === armor.id)!.damage).toBe(3);
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 2 }));
+    expect(s.attachments.some((p) => p.id === armor.id)).toBe(false);
+    expect(s.villain.hp).toBe(hp);
+    exact(s);
+  });
+  it("stage II deals each player an encounter card and cannot take damage this phase", () => {
+    let s = started({ players: 2 });
+    s.villain.hp = 1;
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 3 }));
+    expect(s.villain.code).toBe("56060");
+    expect(s.villain.hp).toBe(32);
+    expect(s.encounter.dealt.map((p) => p.dealtTo).sort()).toEqual([
+      "p1",
+      "p2",
+    ]);
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 4 }));
+    expect(s.villain.hp).toBe(32);
+    // A later phase lifts it.
+    s.phase = "villain";
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 4 }));
+    expect(s.villain.hp).toBe(28);
+    exact(s);
+  });
+  it("Powered Gauntlets' boost reveals it, attaching it during his attack", () => {
+    let s = started();
+    stack(s, GAUNTLETS);
+    const hp = s.player.hp;
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(
+      s.attachments.some(
+        (p) => p.code === GAUNTLETS && p.attachedTo === s.villain.id,
+      ),
+    ).toBe(true);
+    // Iron Man's 1 ATK, +1 from the attached gauntlets, no boost icons.
+    expect(hp - s.player.hp).toBe(2);
+    exact(s);
+  });
+  it("Repulsor Blast deals 1 damage per printed energy and wild in the top 4 cards, or discards an upgrade or support", () => {
+    let s = started();
+    const top = s.player.deck.slice(0, 4);
+    const n = top.reduce(
+      (sum, p) =>
+        sum + (card(p).resource_energy || 0) + (card(p).resource_wild || 0),
+      0,
+    );
+    s = settle(reveal(s, REPULSOR));
+    expect(s.player.discard.map((p) => p.id)).toEqual(
+      expect.arrayContaining(top.map((p) => p.id)),
+    );
+    expect(s.player.hp).toBe(10 - n);
+    s.player.form = "alter";
+    const upgrade = playerCard(s, "01008");
+    s.player.inPlay.push(upgrade);
+    s = settle(reveal(s, REPULSOR), (v) =>
+      v.prompt?.title === "Repulsor Blast" ? upgrade.id : undefined,
+    );
+    expect(s.player.discard.some((p) => p.id === upgrade.id)).toBe(true);
+    exact(s);
+  });
+  it("Supersonic Punch: he schemes and confuses you with a Tech attachment, or attacks with piercing", () => {
+    let s = started();
+    s.player.form = "alter";
+    attach(s, BOOTS);
+    // Advance has no boost icons.
+    stack(s, ADVANCE);
+    s = settle(reveal(s, PUNCH));
+    expect(s.scheme.threat).toBe(2);
+    expect(s.player.confused).toBe(true);
+    s.player.confused = false;
+    s.player.confuseCards = 0;
+    s.player.form = "hero";
+    s.player.tough = true;
+    s.player.toughCards = 1;
+    const hp = s.player.hp;
+    stack(s, ADVANCE);
+    s = settle(reveal(s, PUNCH));
+    // Piercing discards the tough status: the 2 damage gets through.
+    expect(s.player.tough).toBe(false);
+    expect(hp - s.player.hp).toBe(2);
+    expect(s.civilWar!.piercing).toBeUndefined();
+    exact(s);
+  });
+  it("Stark Tower's When Defeated finds an Iron Man attachment in the deck or discard pile", () => {
+    let s = started();
+    for (const code of [GAUNTLETS, BOOTS, HELMET, REACTOR, ARMOR])
+      s.encounter.discard.push(take(s, code));
+    const tower = scheme(s, STARK, 1);
+    s = settle(
+      native(s, { type: "thwart", target: tower.id, amount: 1 }),
+      (v) =>
+        v.prompt?.title === "Iron Man attachment"
+          ? option(v, /Arc Reactor/)
+          : undefined,
+    );
+    expect(s.sideSchemes.some((p) => p.id === tower.id)).toBe(false);
+    expect(
+      s.attachments.some(
+        (p) => p.code === REACTOR && p.attachedTo === "villain",
+      ),
+    ).toBe(true);
+    expect(s.villain.tough).toBe(true);
+    exact(s);
+  });
+});
+
+describe("Civil War: the Registration main schemes", () => {
+  it("Cut Off Support takes 1 threat when a player reveals a treachery, once per phase per player", () => {
+    let s = started({ one: CUT_OFF });
+    s = settle(reveal(s, MIGHTY));
+    expect(s.scheme.threat).toBe(1);
+    s = settle(reveal(s, MIGHTY.replace("76", "81")));
+    expect(s.scheme.threat).toBe(1);
+    s.phase = "villain";
+    s = settle(reveal(s, REPULSOR));
+    expect(s.scheme.threat).toBe(2);
+    exact(s);
+  });
+  it("Homeland Security gives each minion guard", () => {
+    const s = started({ one: HOMELAND });
+    const m = engage(s, HELLCAT);
+    expect(cwKeyword(s, m, "Guard")).toBe(1);
+    const t = started({ one: CUT_OFF });
+    expect(cwKeyword(t, engage(t, HELLCAT), "Guard")).toBe(0);
+  });
+  it("Public Outrage makes each player discard their top 3 cards after step 1", () => {
+    let s = started({ one: OUTRAGE, players: 2 });
+    const before = s.players.map(
+      (seat) => seatView(s, seat).player.discard.length,
+    );
+    s = settle(native(s, { type: "villainStepOne", actorId: "p1" }));
+    expect(
+      s.players.map((seat) => seatView(s, seat).player.discard.length),
+    ).toEqual(before.map((n) => n + 3));
+    exact(s);
+  });
+  it("advances to stage 2B; The Initiative deals side schemes facedown and completing it loses", () => {
+    let s = started({ one: CUT_OFF, two: INITIATIVE, players: 2 });
+    s.encounter.discard.push(take(s, FIFTY));
+    s = settle(native(s, { type: "threat", target: "main", amount: 14 }));
+    expect(s.scheme).toMatchObject({ code: INITIATIVE, index: 1, threat: 0 });
+    expect(
+      s.encounter.dealt
+        .filter((p) => card(p).type_code === "side_scheme")
+        .map((p) => p.dealtTo)
+        .sort(),
+    ).toEqual(["p1", "p2"]);
+    s = settle(native(s, { type: "threat", target: "main", amount: 18 }));
+    expect(s.phase).toBe("lost");
+  });
+  it("Negative Zone Prison holds the allies defeated by enemy attacks and loses 1 threshold per card", () => {
+    let s = started({ one: CUT_OFF, two: PRISON });
+    s.scheme = { code: PRISON, threat: 0, index: 1 };
+    expect(schemeLimit(s)).toBe(9);
+    const ally = playerCard(s, "01002");
+    s.player.inPlay.push(ally);
+    ally.damage = card(ally).health! - 1;
+    s.player.form = "hero";
+    s = settle(
+      native(s, { type: "villainActivate", actorId: "p1" }),
+      (v) => v.prompt?.options.find((o) => o.id === ally.id)?.id,
+    );
+    expect(s.civilWar!.prison!.map((p) => p.id)).toEqual([ally.id]);
+    expect(s.player.discard.some((p) => p.id === ally.id)).toBe(false);
+    expect(schemeLimit(s)).toBe(8);
+    exact(s);
+  });
+  it("Hunting Rebel Heroes makes each hero Unregistered", () => {
+    const s = started({ two: HUNTING });
+    expect(cwTrait(s, "hero:p1", "Unregistered")).toBe(false);
+    s.scheme = { code: HUNTING, threat: 0, index: 1 };
+    expect(cwTrait(s, "hero:p1", "Unregistered")).toBe(true);
+    s.player.form = "alter";
+    expect(cwTrait(s, "hero:p1", "Unregistered")).toBe(false);
+  });
+  it("No Going Back: allies enter play exhausted", () => {
+    let s = started({ two: NO_GOING_BACK });
+    s.scheme = { code: NO_GOING_BACK, threat: 0, index: 1 };
+    const ally = playerCard(s, "01002");
+    s.player.hand.push(ally);
+    const resources = s.player.deck.splice(0, 4);
+    s.player.hand.push(...resources);
+    s = command(s, { type: "PLAY", id: ally.id });
+    s = settle(pay(s, resources.slice(0, card(ally).cost || 0)));
+    expect(s.player.inPlay.find((p) => p.id === ally.id)!.exhausted).toBe(true);
+    exact(s);
+  });
+});
+
+describe("Civil War: Mighty Avengers", () => {
+  it("Yellow Jacket, Wasp and U.S. Agent's When Revealed and boost abilities", () => {
+    let s = started({ modules: ["mighty_avengers"] });
+    s = settle(reveal(s, YELLOW_JACKET));
+    expect(s.villain.tough).toBe(true);
+    s = settle(reveal(s, US_AGENT));
+    expect(s.player.hp).toBe(9);
+    // Wasp's Teamwork (Avenger): she activates against you on entering.
+    const hp = s.player.hp;
+    s = settle(reveal(s, WASP));
+    expect(s.scheme.threat).toBe(1);
+    expect(hp - s.player.hp).toBe(2);
+    exact(s);
+  });
+  it("the Avenger minions' boost abilities resolve when they are boost cards", () => {
+    let s = started({ modules: ["mighty_avengers", "the_initiative"] });
+    stack(s, YELLOW_JACKET);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.villain.tough).toBe(true);
+    stack(s, WASP);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.scheme.threat).toBe(1);
+    stack(s, US_AGENT);
+    let hp = s.player.hp;
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    // 1 ATK, then 1 damage to your identity.
+    expect(hp - s.player.hp).toBe(2);
+    stack(s, SAMSON);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.confused).toBe(true);
+    stack(s, HELLCAT);
+    hp = s.player.hp;
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.stunned).toBe(true);
+    exact(s);
+  });
+  it("Mighty Avengers resolves each minion's When Revealed ability, or gains surge", () => {
+    let s = started({ modules: ["mighty_avengers"] });
+    stack(s, ADVANCE);
+    s = settle(reveal(s, MIGHTY));
+    // No minion: surge deals you the next encounter card.
+    expect(s.encounter.dealt.map((p) => p.code)).toEqual([ADVANCE]);
+    expect(s.scheme.threat).toBe(0);
+    toDiscard(s, s.encounter.dealt[0]);
+    engage(s, WASP);
+    engage(s, YELLOW_JACKET);
+    s.scheme.threat = 0;
+    s = settle(reveal(s, MIGHTY));
+    expect(s.scheme.threat).toBe(1);
+    expect(s.villain.tough).toBe(true);
+    exact(s);
+  });
+  it("Earth's Mightiest Heroes shares Wasp's Teamwork: an entering Avenger activates", () => {
+    let s = started({ modules: ["mighty_avengers", "the_initiative"] });
+    engage(s, WASP);
+    scheme(s, MIGHTIEST);
+    const hp = s.player.hp;
+    s = settle(reveal(s, SAMSON));
+    // Doc Samson confuses you, then activates: 2 ATK.
+    expect(s.player.confused).toBe(true);
+    expect(hp - s.player.hp).toBe(2);
+    exact(s);
+  });
+  it("Earth's Mightiest Heroes shares each Avenger minion's printed keywords", () => {
+    const s = started({ modules: ["mighty_avengers", "the_initiative"] });
+    const agent = engage(s, US_AGENT);
+    const samson = engage(s, SAMSON);
+    const hellcat = engage(s, HELLCAT);
+    expect(cwKeyword(s, agent, "Guard")).toBe(0);
+    scheme(s, MIGHTIEST);
+    expect(cwKeyword(s, agent, "Guard")).toBe(1);
+    expect(cwKeyword(s, agent, "Quickstrike")).toBe(1);
+    expect(cwKeyword(s, samson, "Retaliate")).toBe(1);
+    expect(cwKeyword(s, hellcat, "Toughness")).toBe(1);
+    expect(cwKeyword(s, agent, "Retaliate")).toBe(0);
+  });
+});
+
+describe("Civil War: The Initiative", () => {
+  it("Doc Samson and Hellcat confuse and stun, with a cost if you already were", () => {
+    let s = started({ modules: ["the_initiative"] });
+    s = settle(reveal(s, SAMSON));
+    expect(s.player.confused).toBe(true);
+    expect(s.scheme.threat).toBe(0);
+    toDiscard(s, s.minions.splice(0, 1)[0]);
+    s = settle(reveal(s, SAMSON));
+    expect(s.scheme.threat).toBe(2);
+    s = settle(reveal(s, HELLCAT));
+    expect(s.player.stunned).toBe(true);
+    exact(s);
+  });
+  it("Drafted discards until a minion, reveals it and attaches: +2 hit points and Avenger", () => {
+    let s = started({ modules: ["the_initiative", "dangerous_recruits"] });
+    stack(s, ADVANCE, BULLSEYE);
+    s = settle(reveal(s, DRAFTED));
+    const bullseye = s.minions.find((p) => p.code === BULLSEYE)!;
+    expect(bullseye).toBeTruthy();
+    expect(s.encounter.discard.some((p) => p.code === ADVANCE)).toBe(true);
+    expect(
+      s.attachments.some(
+        (p) => p.code === DRAFTED && p.attachedTo === bullseye.id,
+      ),
+    ).toBe(true);
+    expect(pieceHP(s, bullseye)).toBe(3 + 2);
+    expect(cwTrait(s, bullseye.id, "Avenger")).toBe(true);
+    exact(s);
+  });
+  it("The Fifty State Initiative shuffles the Avenger minions back when defeated", () => {
+    let s = started({ modules: ["the_initiative", "dangerous_recruits"] });
+    s.encounter.discard.push(take(s, HELLCAT), take(s, VENOM));
+    const fifty = scheme(s, FIFTY, 1);
+    s = settle(native(s, { type: "thwart", target: fifty.id, amount: 1 }));
+    expect(s.encounter.deck.some((p) => p.code === HELLCAT)).toBe(true);
+    expect(s.encounter.discard.some((p) => p.code === VENOM)).toBe(true);
+    exact(s);
+  });
+});
+
+describe("Civil War: Maria Hill", () => {
+  it("Maria Hill finds a Life Model Decoy; it gives stalwart and cancels an attack's damage", () => {
+    let s = started({ modules: ["maria_hill_modular"] });
+    s = settle(reveal(s, MARIA));
+    const maria = s.minions.find((p) => p.code === MARIA)!;
+    const decoy = s.attachments.find((p) => p.code === DECOY)!;
+    expect(decoy.attachedTo).toBe(maria.id);
+    expect(cwKeyword(s, maria, "Stalwart")).toBe(1);
+    s = settle(
+      native(s, {
+        type: "damage",
+        target: maria.id,
+        amount: 3,
+        attack: true,
+        source: "hero",
+      }),
+    );
+    expect(s.minions.find((p) => p.id === maria.id)!.damage).toBe(0);
+    expect(s.attachments.some((p) => p.id === decoy.id)).toBe(false);
+    exact(s);
+  });
+  it("a revealed Life Model Decoy attaches to the character the players choose, one per character", () => {
+    let s = started({ modules: ["maria_hill_modular"] });
+    s = settle(reveal(s, DECOY), (v) =>
+      v.prompt?.title === "Life Model Decoy" ? "villain" : undefined,
+    );
+    expect(
+      s.attachments.filter(
+        (p) => p.code === DECOY && p.attachedTo === "villain",
+      ),
+    ).toHaveLength(1);
+    // The second copy has no other character to go to.
+    s = settle(reveal(s, DECOY));
+    expect(s.attachments.filter((p) => p.code === DECOY)).toHaveLength(1);
+    exact(s);
+  });
+  it("Executive Order places 2 threat on each scheme, and surges and gains 3 boost icons with Maria Hill", () => {
+    let s = started({ modules: ["maria_hill_modular"] });
+    const heli = scheme(s, HELICARRIER, 3);
+    stack(s, ADVANCE);
+    s = settle(reveal(s, ORDER));
+    expect(s.scheme.threat).toBe(2);
+    expect(s.sideSchemes.find((p) => p.id === heli.id)!.counters).toBe(5);
+    expect(s.encounter.dealt).toHaveLength(0);
+    // With Maria Hill in play it gains surge.
+    engage(s, MARIA);
+    s = settle(reveal(s, ORDER));
+    expect(s.scheme.threat).toBe(4);
+    expect(s.encounter.dealt.map((p) => p.code)).toEqual([ADVANCE]);
+    toDiscard(s, s.encounter.dealt[0]);
+    // As a boost card it has 3 icons while she is in play.
+    stack(s, ORDER);
+    const hp = s.player.hp;
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    // Iron Man's 1 ATK and 3 boost icons, then Maria Hill's 2 ATK.
+    expect(hp - s.player.hp).toBe(1 + 3 + 2);
+    exact(s);
+  });
+  it("S.H.I.E.L.D. Helicarrier: the defeating player's characters and engaged minions take 1 damage", () => {
+    let s = started({ modules: ["maria_hill_modular", "the_initiative"] });
+    const ally = playerCard(s, "01002");
+    s.player.inPlay.push(ally);
+    const hellcat = engage(s, HELLCAT);
+    const heli = scheme(s, HELICARRIER, 1);
+    s = settle(native(s, { type: "thwart", target: heli.id, amount: 1 }));
+    expect(s.player.hp).toBe(9);
+    expect(s.player.inPlay.find((p) => p.id === ally.id)!.damage).toBe(1);
+    expect(s.minions.find((p) => p.id === hellcat.id)!.damage).toBe(1);
+    exact(s);
+  });
+});
+
+describe("Civil War: Dangerous Recruits", () => {
+  it("Venom activates against you with piercing; Bullseye discards an upgrade", () => {
+    let s = started({ modules: ["dangerous_recruits"] });
+    s.player.tough = true;
+    s.player.toughCards = 1;
+    s = settle(reveal(s, VENOM));
+    expect(s.player.tough).toBe(false);
+    expect(s.player.hp).toBe(10 - 3);
+    const upgrade = playerCard(s, "01008");
+    s.player.inPlay.push(upgrade);
+    s = settle(reveal(s, BULLSEYE));
+    expect(s.player.discard.some((p) => p.id === upgrade.id)).toBe(true);
+    exact(s);
+  });
+  it("Justice Like Lightning activates each minion, or the villain without a boost card", () => {
+    let s = started({ modules: ["dangerous_recruits"] });
+    stack(s, ADVANCE);
+    s = settle(reveal(s, JUSTICE));
+    // Iron Man attacks: 1 damage, and no boost card was dealt.
+    expect(s.player.hp).toBe(9);
+    expect(s.encounter.deck[0].code).toBe(ADVANCE);
+    engage(s, BULLSEYE);
+    s = settle(reveal(s, JUSTICE));
+    expect(s.player.hp).toBe(9 - 2);
+    exact(s);
+  });
+  it("Excessive Force places 1 threat per minion, or gains surge", () => {
+    let s = started({ modules: ["dangerous_recruits"] });
+    stack(s, ADVANCE);
+    s = settle(reveal(s, FORCE));
+    expect(s.encounter.dealt.map((p) => p.code)).toEqual([ADVANCE]);
+    expect(s.scheme.threat).toBe(0);
+    engage(s, BULLSEYE);
+    engage(s, VENOM);
+    s.scheme.threat = 0;
+    s = settle(reveal(s, FORCE));
+    expect(s.scheme.threat).toBe(2);
+    exact(s);
+  });
+  it("Dangerous Recruits gives each defeated minion to the villain as a facedown boost card", () => {
+    let s = started({ modules: ["dangerous_recruits"] });
+    scheme(s, RECRUITS_SCHEME, 3);
+    const bullseye = engage(s, BULLSEYE);
+    s = settle(native(s, { type: "damage", target: bullseye.id, amount: 5 }));
+    expect(s.minions).toHaveLength(0);
+    expect(stored(s)).toBe(1);
+    expect(s.encounter.storedBoosts![0].id).toBe(bullseye.id);
+    exact(s);
+  });
+});

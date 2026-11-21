@@ -90,7 +90,8 @@ export function uniqueConflict(
   excludeId?: string,
 ): boolean {
   c = printedCardMetadata(c);
-  if (!c.is_unique || c.type_code === "villain") return false;
+  // Civil War: a leader is the villain in cooperative mode.
+  if (!c.is_unique || ["villain", "leader"].includes(c.type_code)) return false;
   // Tower Defense: while Avengers Tower's Stronghold side is in play the
   // unique rule does not apply to Avengers Tower; its Damaged side reinforces
   // the unique rule (scenario rules).

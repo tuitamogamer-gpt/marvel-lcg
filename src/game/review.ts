@@ -71,6 +71,16 @@ function cardLocations(s: GameState) {
   }
   put(s.encounter.deck, "Deck", "Encounter", false);
   put(s.encounter.discard, "Discard");
+  // Negative Zone Prison: the allies facedown under it keep their owners.
+  for (const p of s.civilWar?.prison || []) {
+    const owner = s.players.find((seat) => seat.id === p.ownerId);
+    put(
+      [p],
+      "Under Negative Zone Prison",
+      owner ? HEROES.find((h) => h.id === owner.heroId)!.name : "Encounter",
+      false,
+    );
+  }
   put(s.attack?.pendingBoosts || [], "Facedown boost", "Encounter", false);
   put(s.scheming?.pendingBoosts || [], "Facedown boost", "Encounter", false);
   for (const p of s.resolving || []) {

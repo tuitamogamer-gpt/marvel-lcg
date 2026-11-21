@@ -98,6 +98,10 @@ import { FEAR_NO_EVIL_CODES } from "../src/game/fear-no-evil";
 import { DAREDEVIL_SCRIPT_CODES } from "../src/game/daredevil";
 import { ECHO_SCRIPT_CODES } from "../src/game/echo";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "../src/game/fne-player-pack";
+import {
+  CIVIL_WAR_CODES,
+  IRON_MAN_COMPETITIVE_CODES,
+} from "../src/game/civil-war";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -194,6 +198,8 @@ const badoonCodes = new Set<string>([
   "60025",
   "60051",
   "60056",
+  // Civil War in cooperative mode, part one.
+  ...CIVIL_WAR_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -579,7 +585,7 @@ describe("complete expansion rules inventory", () => {
         installedCardClosure: true,
         installedUnsupportedDependencies: [],
       });
-    expect(MODULES).toHaveLength(102);
+    expect(MODULES).toHaveLength(106);
     expect(MODULES.map((module) => module.id)).toEqual(
       expect.arrayContaining([
         "temporal",
@@ -609,9 +615,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(3738);
-    expect(coverage.unsupportedFaces).toBe(813);
-    expect(coverage.dedicatedFaces).toBe(3300);
+    expect(coverage.executableFaces).toBe(3785);
+    expect(coverage.unsupportedFaces).toBe(766);
+    expect(coverage.dedicatedFaces).toBe(3347);
     expect(coverage.registeredHeroIds).toHaveLength(59);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -675,6 +681,38 @@ describe("complete expansion rules inventory", () => {
       inventory.scenarioSets.find(
         (scenario: { id: string }) => scenario.id === "mutagen_formula",
       ).registered,
+    ).toBe(true);
+  });
+  it("closes Civil War part one: Iron Man, the Registration main schemes and four modular sets", () => {
+    const products = inventory.installedRegistryCoverage.products;
+    const civilWar = products.find(
+      (pack: { code: string }) => pack.code === "cw",
+    );
+    expect(civilWar).toMatchObject({
+      faceCount: 234,
+      executableFaces: 51,
+      installedCardClosure: false,
+    });
+    const sets = [
+      "iron_man_leader",
+      "registration",
+      "mighty_avengers",
+      "the_initiative",
+      "maria_hill_modular",
+      "dangerous_recruits",
+    ];
+    const faces = cards.filter((entry: { set_code?: string }) =>
+      sets.includes(entry.set_code || ""),
+    );
+    expect(faces).toHaveLength(51);
+    for (const entry of faces as { code: string }[])
+      expect(hasExecutableScript(entry.code), entry.code).toBe(
+        !IRON_MAN_COMPETITIVE_CODES.includes(entry.code),
+      );
+    expect(
+      inventory.scenarioSets.find(
+        (scenario: { id: string }) => scenario.id === "cw_iron_man",
+      )?.registered ?? true,
     ).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1164,6 +1202,9 @@ describe("complete expansion rules inventory", () => {
         // Echo, her protection and basic cards and the Powerful Punch and
         // Superpower Training reprints.
         28 -
+        // Civil War, part one: Iron Man, the Registration main schemes,
+        // Mighty Avengers, The Initiative, Maria Hill and Dangerous Recruits.
+        47 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1336,7 +1377,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.registeredModuleIds).toEqual(
       MODULES.map((module) => module.id).sort(),
     );
-    expect(coverage.registeredModules).toHaveLength(102);
+    expect(coverage.registeredModules).toHaveLength(106);
     for (const module of coverage.registeredModules) {
       const source = cards
         .filter(
@@ -1520,7 +1561,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(
       inventory.installedRegistryCoverage.registeredScenarioIds,
-    ).toHaveLength(59);
+    ).toHaveLength(60);
     expect(
       inventory.installedRegistryCoverage.registeredScenarios.find(
         (entry: { id: string }) => entry.id === "venom_goblin",
@@ -1767,7 +1808,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(180);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(181);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

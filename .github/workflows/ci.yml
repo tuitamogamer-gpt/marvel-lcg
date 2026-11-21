@@ -29,8 +29,8 @@ jobs:
   missions:
     name: Source missions (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Each shard now runs 39,663 configurations; the slowest took
-    # about 119 minutes at 34,450.
+    # Each shard now runs 41,910 or 41,911 configurations; the slowest
+    # took about 119 minutes at 34,450.
     timeout-minutes: 180
     strategy:
       fail-fast: false
@@ -197,6 +197,8 @@ jobs:
             scripts: test:daredevil
           - group: echo
             scripts: test:echo
+          - group: civil-war
+            scripts: test:civil-war
           - group: crossbones
             scripts: test:crossbones
           - group: red-skull-modules

@@ -1,0 +1,318 @@
+import { chromium } from "playwright";
+import { build } from "esbuild";
+import { mkdir, readFile, writeFile, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+
+// Civil War in cooperative mode (part one) through the public UI: the Iron
+// Man scenario's lobby with its main scheme choices, the table it sets up,
+// the Hero Response that strips Iron Man's armor after a basic attack, and a
+// board with the Registration schemes and the four modular sets, at four
+// widths, with accessibility and layout audits and exact reloads. Card rules
+// are covered by the engine tests.
+const output = process.env.OUTPUT_DIR || "output/civil-war/browser";
+const url = process.env.BASE_URL || "http://127.0.0.1:5174";
+const widths = (process.env.CIVIL_WAR_VIEWPORTS || "1280,768,390,320")
+  .split(",")
+  .map(Number);
+assert.ok(
+  widths.length && widths.every((w) => Number.isInteger(w) && w >= 320),
+);
+await mkdir(output, { recursive: true });
+for (const file of ["report.json", "failure.txt", "failure.png"])
+  await rm(resolve(output, file), { force: true });
+const fixturePath = resolve(output, "native-fixtures.mjs");
+await build({
+  stdin: {
+    resolveDir: process.cwd(),
+    contents: [
+      "import {newGame,dispatch,makePiece} from './src/game/engine.ts';",
+      "import {syncSeat} from './src/game/team.ts';",
+      "export {cwMainNote} from './src/game/civil-war.ts';",
+      "export function fixture(kind){",
+      " const config={heroId:'spider_man',aspect:'justice',villainId:'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:'56122b',cwStageTwo:'56064b'};",
+      " let s=newGame(config);",
+      " function command(c){s=dispatch(s,c);if(s.error)throw Error(s.error);}",
+      " for(let n=0;n<200;n++){",
+      "  if(s.review){command({type:'PROCEED'});continue;}",
+      "  if(s.prompt?.kind==='choice'){const o=s.prompt.options.find(o=>/^(pass|skip|continue|none|take|done|resolve)$/.test(o.id))||s.prompt.options[0];command({type:'CHOOSE',id:o.id});continue;}",
+      "  if(s.phase==='mulligan'&&!s.prompt){command({type:'MULLIGAN',ids:[]});continue;}break;",
+      " }",
+      " if(s.phase!=='player'||s.prompt||s.review)throw Error('Original setup incomplete');",
+      " s.player.form='hero';s.player.deck.push(...s.player.hand.splice(0));",
+      " const take=(code)=>{for(const zone of [s.encounter.deck,s.encounter.discard,s.attachments,s.sideSchemes]){const i=zone.findIndex(p=>p.code===code);if(i>=0){const p=zone.splice(i,1)[0];delete p.attachedTo;return p;}}throw Error('Missing '+code);};",
+      " for(const p of [...s.attachments]){s.attachments.splice(s.attachments.indexOf(p),1);delete p.attachedTo;s.encounter.discard.push(p);}",
+      " s.villain.tough=false;s.villain.toughCards=0;",
+      " const attach=(code,to)=>{const p=take(code);p.attachedTo=to;s.attachments.push(p);return p;};",
+      " const enemy=(code)=>{const p=take(code);p.tough=false;p.toughCards=0;p.engagedWith=s.activePlayerId;s.minions.push(p);return p;};",
+      " const scheme=(code,n)=>{const p=take(code);p.counters=n;s.sideSchemes.push(p);return p;};",
+      " const result={};",
+      " if(kind==='armor'){result.gauntlets=attach('56065',s.villain.id).id;const energy=makePiece(s,'01088');const strength=makePiece(s,'01090');s.player.hand.push(energy,strength);result.cards=['Energy','Strength'];result.hp=s.villain.hp;}",
+      " else if(kind==='board'){s.scheme={code:'56064b',threat:3,index:1};const ally=makePiece(s,'01002');s.civilWar.prison=[ally];for(const code of ['56067','56068','56065','56066'])attach(code,s.villain.id);const armor=attach('56069',s.villain.id);armor.damage=2;s.villain.toughCards=1;s.villain.tough=true;const maria=enemy('56083');attach('56084',maria.id);const wasp=enemy('56074');attach('56080',wasp.id);scheme('56077',2);}",
+      " else throw Error('Unknown fixture '+kind);",
+      " syncSeat(s);return{state:s,...result};",
+      "}",
+    ].join("\n"),
+  },
+  bundle: true,
+  platform: "node",
+  format: "esm",
+  outfile: fixturePath,
+  logLevel: "silent",
+});
+const { fixture, cwMainNote } = await import(pathToFileURL(fixturePath).href);
+const require = createRequire(import.meta.url);
+const axe = await readFile(require.resolve("axe-core/axe.min.js"), "utf8");
+const browser = await chromium.launch({ headless: true });
+const errors = [],
+  checks = [],
+  audits = [],
+  layouts = [];
+let context, page;
+const saved = () =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("champions.save.v1")));
+async function open(width, state) {
+  if (context) await context.close();
+  context = await browser.newContext({
+    viewport: { width, height: 900 },
+    reducedMotion: "reduce",
+  });
+  page = await context.newPage();
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript((state) => {
+    if (sessionStorage.getItem("civil-war-check")) return;
+    sessionStorage.setItem("civil-war-check", "1");
+    localStorage.setItem("champions.sound", "off");
+    localStorage.setItem("champions.pacing", "expert");
+    if (state) localStorage.setItem("champions.save.v1", JSON.stringify(state));
+  }, state);
+  await page.goto(url);
+  if (state) await page.getByRole("button", { name: /Resume mission/ }).click();
+}
+async function until(test, what) {
+  for (let n = 0; n < 100; n++) {
+    const s = await saved();
+    if (s && test(s)) return s;
+    await page.waitForTimeout(50);
+  }
+  throw Error("Timed out waiting for " + what);
+}
+/** Answer the setup's native prompts the way a player would. */
+async function settle() {
+  for (let n = 0; n < 100; n++) {
+    const s = await saved();
+    assert.ok(!s.error, s.error);
+    if (s.review) {
+      await page.locator("[role=dialog] [data-proceed]").last().click();
+      continue;
+    }
+    if (!s.prompt) return s;
+    assert.equal(s.prompt.kind, "choice", JSON.stringify(s.prompt));
+    const index = Math.max(
+      0,
+      s.prompt.options.findIndex((o) =>
+        /^(pass|skip|continue|none|resolve|take|allow|no|done)$/.test(o.id),
+      ),
+    );
+    await page.locator(".decision-option").nth(index).click();
+    await until(
+      (next) => JSON.stringify(next) !== JSON.stringify(s),
+      s.prompt.title,
+    );
+  }
+  throw Error("Setup prompts did not finish");
+}
+async function resumeExact() {
+  const before = await saved();
+  await page.reload();
+  await page.getByRole("button", { name: /Resume mission/ }).click();
+  assert.deepEqual(await saved(), before, "The mission survives reload");
+}
+async function audit(name, width) {
+  await page.mouse.move(0, 0);
+  await page.locator(".card-hover-preview").waitFor({ state: "hidden" });
+  await page.evaluate(axe);
+  const violations = await page.evaluate(async () =>
+    (
+      await window.axe.run(document, {
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+      })
+    ).violations.map((v) => ({
+      id: v.id,
+      nodes: v.nodes.map((n) => ({
+        target: n.target,
+        message: n.failureSummary,
+      })),
+    })),
+  );
+  audits.push({ name, width, violations });
+  assert.deepEqual(violations, [], name);
+  const layout = await page.evaluate(() => ({
+    width: innerWidth,
+    content: document.documentElement.scrollWidth,
+  }));
+  layouts.push({ name, ...layout });
+  assert.ok(layout.content <= layout.width + 1, name + ": horizontal overflow");
+  await page.screenshot({
+    path: resolve(output, name + "-" + width + ".png"),
+    fullPage: true,
+  });
+}
+async function onBoard(name) {
+  assert.ok(
+    (await page
+      .locator(`[aria-label*="${name}"], [alt*="${name}"], [title*="${name}"]`)
+      .count()) +
+      (await page.getByText(name).count()) >
+      0,
+    `${name} is shown on the board`,
+  );
+}
+const line = (label) =>
+  page.locator(".setting-line").filter({
+    has: page.locator("span", { hasText: new RegExp(`^${label}$`) }),
+  });
+
+try {
+  for (const width of widths) {
+    // The lobby: Iron Man with the chosen stage 1 and stage 2 schemes, or
+    // ones from the seed.
+    for (const [difficulty, one, two] of [
+      ["standard", "Public Outrage", "No Going Back"],
+      ["expert", "Random", "Random"],
+    ]) {
+      await open(width);
+      await page
+        .locator(".villain-tabs")
+        .getByRole("button", { name: "Iron Man", exact: true })
+        .click();
+      await page.getByText(/^Civil War in cooperative mode/).waitFor();
+      await line("Difficulty")
+        .getByRole("button", {
+          name: difficulty === "expert" ? "Expert" : "Standard",
+          exact: true,
+        })
+        .click();
+      await line("Stage 1 scheme")
+        .getByRole("button", { name: one, exact: true })
+        .click();
+      await line("Stage 2 scheme")
+        .getByRole("button", { name: two, exact: true })
+        .click();
+      await audit(`lobby-${difficulty}`, width);
+      await page.locator("#mission-seed").fill("56059");
+      await page.locator("#start-btn").click();
+      let s = await settle();
+      await page
+        .getByRole("button", { name: "Keep hand & begin", exact: true })
+        .click();
+      s = await settle();
+      assert.equal(s.phase, "player");
+      assert.equal(s.villainId, "cw_iron_man");
+      assert.equal(
+        s.villain.code,
+        difficulty === "expert" ? "56061" : "56059",
+        "Iron Man I, or III in expert mode",
+      );
+      if (one !== "Random")
+        assert.deepEqual(s.civilWar.schemes, ["56122b", "56124b"]);
+      assert.equal(s.scheme.code, s.civilWar.schemes[0]);
+      assert.ok(
+        s.sideSchemes.some((p) => p.code === "56072"),
+        "Stark Tower is in play",
+      );
+      assert.ok(
+        s.attachments.some((p) => p.attachedTo === s.villain.id),
+        "an Iron Man attachment is in play",
+      );
+      await page.getByText(cwMainNote(s), { exact: true }).first().waitFor();
+      await audit(`table-${difficulty}`, width);
+      await resumeExact();
+      checks.push(`${width}: the ${difficulty} lobby sets up Iron Man`);
+    }
+
+    // Iron Man's armor: after a basic attack against him, spend energy and
+    // physical to discard Powered Gauntlets.
+    let data = fixture("armor");
+    await open(width, data.state);
+    await page.getByRole("button", { name: /^Attack Deal damage/ }).click();
+    await page
+      .locator("[role=dialog]")
+      .last()
+      .getByRole("button", {
+        name: "Spend energy and physical · discard Powered Gauntlets",
+        exact: true,
+      })
+      .click();
+    assert.equal((await saved()).prompt.kind, "payment");
+    for (const name of data.cards)
+      await page
+        .getByRole("button", {
+          name: new RegExp(
+            "^" + name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + " ·",
+          ),
+        })
+        .first()
+        .click();
+    await page
+      .getByRole("button", { name: "Confirm payment", exact: true })
+      .click();
+    let s = await settle();
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.gauntlets),
+      "Powered Gauntlets is discarded",
+    );
+    assert.equal(s.villain.hp, data.hp - 2, "Peter's 2 ATK");
+    await audit("armor", width);
+    await resumeExact();
+    checks.push(`${width}: a basic attack strips Iron Man's armor`);
+
+    // The board: Negative Zone Prison with an ally under it, Iron Man's
+    // armor, Maria Hill's decoy, a Drafted Wasp and Earth's Mightiest Heroes.
+    data = fixture("board");
+    await open(width, data.state);
+    await page
+      .getByText(cwMainNote(data.state), { exact: true })
+      .first()
+      .waitFor();
+    for (const name of [
+      "Negative Zone Prison",
+      "Mark V Helmet",
+      "Arc Reactor",
+      "Mark V Armor",
+      "Maria Hill",
+      "Life Model Decoy",
+      "Wasp",
+      "Drafted",
+      "Earth's Mightiest Heroes",
+    ])
+      await onBoard(name);
+    await audit("board", width);
+    await resumeExact();
+    checks.push(`${width}: the Civil War board passes its audits`);
+  }
+  assert.deepEqual(errors, [], "No page errors");
+  await writeFile(
+    resolve(output, "report.json"),
+    JSON.stringify({ checks, audits, layouts }, null, 2),
+  );
+  console.log(
+    `Civil War browser check: ${checks.length} flows, ${audits.length} accessibility audits, ${layouts.length} layout checks.`,
+  );
+} catch (error) {
+  await writeFile(
+    resolve(output, "failure.txt"),
+    String(error?.stack || error),
+  );
+  if (page)
+    await page.screenshot({
+      path: resolve(output, "failure.png"),
+      fullPage: true,
+    });
+  console.error(error);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

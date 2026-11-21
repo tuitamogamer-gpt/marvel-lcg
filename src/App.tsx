@@ -494,6 +494,12 @@ import {
   fneSideSchemeCaption,
 } from "./game/fear-no-evil";
 import {
+  cwMainNote,
+  cwPreviewCode,
+  cwScenario,
+  cwSchemeChoices,
+} from "./game/civil-war";
+import {
   AERIAL_BOMBARDMENT,
   IMPERVIOUS,
   OUT_OF_REACH,
@@ -1323,6 +1329,9 @@ export default function App() {
   const [executiveBoard, setExecutiveBoard] = useState(false);
   // Fear No Evil missions: the chosen Underling, or "" for one from the seed.
   const [underling, setUnderling] = useState("");
+  // Civil War: the stage 1B and 2B main schemes, or "" for ones from the seed.
+  const [cwStageOne, setCwStageOne] = useState("");
+  const [cwStageTwo, setCwStageTwo] = useState("");
   const recommendedSenatorDamage =
     heroic > 0 ? 3 : difficulty === "expert" ? 2 : 1;
   const resolvedCaptureAllocation = team.map((_, index) =>
@@ -1683,6 +1692,8 @@ export default function App() {
                   executiveBoard:
                     !!game.executiveBoard && game.villainId !== "baron_zemo",
                   underling: game.fearNoEvil?.underling,
+                  cwStageOne: game.civilWar?.schemes[0],
+                  cwStageTwo: game.civilWar?.schemes[1],
                   seed: sameSeed ? game.startSeed || undefined : undefined,
                 }
               : {
@@ -1722,6 +1733,12 @@ export default function App() {
                     ? { executiveBoard: true }
                     : {}),
                   ...(fneMission(villain.id) && underling ? { underling } : {}),
+                  ...(cwScenario(villain.id) && cwStageOne
+                    ? { cwStageOne }
+                    : {}),
+                  ...(cwScenario(villain.id) && cwStageTwo
+                    ? { cwStageTwo }
+                    : {}),
                   seed: parseSeed(seedText),
                 },
         ),
@@ -3088,6 +3105,55 @@ export default function App() {
                       )}
                     </>
                   )}
+                  {cwScenario(villain.id) && (
+                    <>
+                      {(
+                        [
+                          [
+                            "Stage 1 scheme",
+                            cwSchemeChoices(villain.id)!.stageOne,
+                            cwStageOne,
+                            setCwStageOne,
+                          ],
+                          [
+                            "Stage 2 scheme",
+                            cwSchemeChoices(villain.id)!.stageTwo,
+                            cwStageTwo,
+                            setCwStageTwo,
+                          ],
+                        ] as const
+                      ).map(([label, codes, value, set]) => (
+                        <div className="setting-line" key={label}>
+                          <span>{label}</span>
+                          <div className="segmented segmented-wrap">
+                            {["", ...codes].map((code) => (
+                              <button
+                                key={code || "random"}
+                                className={value === code ? "selected" : ""}
+                                aria-pressed={value === code}
+                                onClick={() => set(code)}
+                              >
+                                {code ? card(code).name : "Random"}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                      <p className="setting-help">
+                        Civil War in cooperative mode: Iron Man is the villain,
+                        through stages I and II (III and IV in Expert). One of
+                        four stage 1 and one of four stage 2 Registration
+                        schemes is played; with more than one player stage 1
+                        starts with 2 threat per hero. Stark Tower and an Iron
+                        Man attachment start in play, and each Tech attachment
+                        gives him +1 SCH: after a basic attack against him,
+                        spend the resources an attachment shows to discard it.
+                        Stages II and IV deal each player an encounter card and
+                        cannot be damaged in the phase they arrive. Mighty
+                        Avengers, The Initiative and Maria Hill are preselected.
+                      </p>
+                    </>
+                  )}
                   {villain.id === "fne_kingpin" && (
                     <p className="setting-help">
                       Kingpin cannot be damaged until the heroes garner Public
@@ -3570,9 +3636,11 @@ export default function App() {
                       ? `${difficulty === "expert" ? 3 : 2} villains to defeat`
                       : villain.id === "god_of_lies"
                         ? `${(card("55029a").health! + (difficulty === "expert" ? 2 : 0)) * team.length} Avatar HP · Loki ${card(GOD_OF_LIES_LOKI).health! * team.length}`
-                        : fneMission(villain.id) && !underling
-                          ? "Underling HP varies"
-                          : `${card((fneMission(villain.id) && underling ? UNDERLINGS[underling as keyof typeof UNDERLINGS].codes : villain.codes)[difficulty === "expert" ? 1 : 0]).health! * team.length} villain HP`}
+                        : cwScenario(villain.id)
+                          ? `${card(cwPreviewCode(villain.id, difficulty === "expert")!).health! * team.length} villain HP`
+                          : fneMission(villain.id) && !underling
+                            ? "Underling HP varies"
+                            : `${card((fneMission(villain.id) && underling ? UNDERLINGS[underling as keyof typeof UNDERLINGS].codes : villain.codes)[difficulty === "expert" ? 1 : 0]).health! * team.length} villain HP`}
                   </span>
                   <span>
                     <Target size={16} />
@@ -7994,6 +8062,9 @@ function Tabletop({
                     )}
                     {!!s.fearNoEvil?.racket && fneRacketNote(s) && (
                       <p className="magog-scheme-note">{fneRacketNote(s)}</p>
+                    )}
+                    {!!s.civilWar && cwMainNote(s) && (
+                      <p className="magog-scheme-note">{cwMainNote(s)}</p>
                     )}
 
                     {batroc(s) && batrocMainNote(s) && (

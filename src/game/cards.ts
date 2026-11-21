@@ -74,6 +74,7 @@ import { apocalypseHealth } from "./apocalypse.js";
 import { darkBeastHealth } from "./dark-beast.js";
 import { enchantressHealth } from "./enchantress-villain.js";
 import { fneHealth } from "./fear-no-evil.js";
+import { cwHealth } from "./civil-war.js";
 import { venomGoblinHealth } from "./venom-goblin.js";
 import {
   mojoGenreGlobal,
@@ -1941,6 +1942,25 @@ export const VILLAINS = [
       "The Kingpin of crime is untouchable until the city turns against him. Bring down his minions to garner Public Support, then face Wilson Fisk himself before his gambit pays off.",
     color: "#5b4636",
   },
+  {
+    id: "cw_iron_man",
+    name: "Iron Man",
+    // Civil War in cooperative mode: Iron Man leads the Registration side
+    // through stages I and II (III and IV in Expert), with one of the four
+    // stage 1 and one of the four stage 2 Registration main schemes.
+    codes: ["56059", "56060", "56061", "56062"],
+    schemes: ["56063b", "56064b"],
+    fixedSets: ["iron_man_leader"],
+    module: "mighty_avengers",
+    moduleCount: 3,
+    defaultModules: ["mighty_avengers", "the_initiative", "maria_hill_modular"],
+    difficulty: 4,
+    title: "Superhero Registration Act",
+    location: "Stark Tower",
+    description:
+      "Iron Man enforces registration with Stark tech. Every armor piece he wears powers his schemes, so spend your resources after a basic attack to strip it away before the Registration Act locks the heroes up.",
+    color: "#a8342c",
+  },
 ];
 export const MODULES = [
   { id: "a_mess_of_things", name: "A Mess of Things", difficulty: 2 },
@@ -2057,6 +2077,10 @@ export const MODULES = [
   { id: "fne_tombstone", name: "Tombstone", difficulty: 3 },
   { id: "fne_tracksuit_mafia", name: "Tracksuit Mafia", difficulty: 3 },
   { id: "fne_disasters", name: "Disasters", difficulty: 2 },
+  { id: "mighty_avengers", name: "Mighty Avengers", difficulty: 3 },
+  { id: "the_initiative", name: "The Initiative", difficulty: 3 },
+  { id: "maria_hill_modular", name: "Maria Hill", difficulty: 2 },
+  { id: "dangerous_recruits", name: "Dangerous Recruits", difficulty: 3 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(
@@ -2759,6 +2783,7 @@ export function pieceHP(s: GameState, p: Piece) {
     apocalypseHealth(s, p) +
     darkBeastHealth(s, p) +
     enchantressHealth(s, p) +
-    fneHealth(s, p)
+    fneHealth(s, p) +
+    cwHealth(s, p)
   );
 }

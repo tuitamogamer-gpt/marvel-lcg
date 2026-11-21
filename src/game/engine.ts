@@ -44,6 +44,7 @@ import * as zemo from "./baron-zemo.js";
 import * as ench from "./enchantress-villain.js";
 import * as gol from "./god-of-lies.js";
 import * as fne from "./fear-no-evil.js";
+import * as cw from "./civil-war.js";
 import * as daredevil from "./daredevil.js";
 import * as echo from "./echo.js";
 import * as fnePack from "./fne-player-pack.js";
@@ -649,6 +650,7 @@ function keyword(p: Piece | string, name: string, s?: GameState) {
     !!(s && typeof p !== "string" && ench.enchantressKeyword(s, p, name) > 0) ||
     !!(s && typeof p !== "string" && gol.godOfLiesKeyword(s, p, name) > 0) ||
     !!(s && typeof p !== "string" && fne.fneKeyword(s, p, name) > 0) ||
+    !!(s && typeof p !== "string" && cw.cwKeyword(s, p, name) > 0) ||
     !!(
       s &&
       typeof p !== "string" &&
@@ -696,7 +698,8 @@ function nativeStatusModifiers(s: GameState, p: StatusState) {
     apoc.apocalypseKeyword(s, piece, "Stalwart") > 0 ||
     ench.enchantressKeyword(s, piece, "Stalwart") > 0 ||
     gol.godOfLiesKeyword(s, piece, "Stalwart") > 0 ||
-    fne.fneKeyword(s, piece, "Stalwart") > 0
+    fne.fneKeyword(s, piece, "Stalwart") > 0 ||
+    cw.cwKeyword(s, piece, "Stalwart") > 0
       ? { stalwart: true }
       : {}),
     ...(piece.code === "50060" && !isTextBlank(s, piece)
@@ -1042,7 +1045,8 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           magog.magogKeyword(s, p, "Stalwart") > 0 ||
           ench.enchantressKeyword(s, p, "Stalwart") > 0 ||
           gol.godOfLiesKeyword(s, p, "Stalwart") > 0 ||
-          fne.fneKeyword(s, p, "Stalwart") > 0),
+          fne.fneKeyword(s, p, "Stalwart") > 0 ||
+          cw.cwKeyword(s, p, "Stalwart") > 0),
     ),
     Number(
       name === "Quickstrike" &&
@@ -1070,6 +1074,7 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           mdk.modokKeyword(s, p, "Piercing") > 0 ||
           ench.enchantressKeyword(s, p, "Piercing") > 0 ||
           fne.fneKeyword(s, p, "Piercing") > 0 ||
+          cw.cwKeyword(s, p, "Piercing") > 0 ||
           daredevil.daredevilPiercing(s, p.id) ||
           storm.stormPiercing(s, p) ||
           redSkullModules.redSkullPiercing(s, p.id) ||
@@ -1105,6 +1110,7 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           mdk.modokKeyword(s, p, "Ranged") > 0 ||
           tb.thunderboltsKeyword(s, p, "Ranged") > 0 ||
           fne.fneKeyword(s, p, "Ranged") > 0 ||
+          cw.cwKeyword(s, p, "Ranged") > 0 ||
           granted.ranged ||
           (s.attack?.attacker === p.id && s.attack.experimentalWeaponsRanged) ||
           (s.attack?.attacker === p.id && s.attack.redSkullModulesRanged) ||
@@ -1177,7 +1183,8 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
         horsemen.horsemenKeyword(s, p, "Retaliate") +
         apoc.apocalypseKeyword(s, p, "Retaliate") +
         db.darkBeastKeyword(s, p, "Retaliate") +
-        bwv.blackWidowKeyword(s, p, "Retaliate")
+        bwv.blackWidowKeyword(s, p, "Retaliate") +
+        cw.cwKeyword(s, p, "Retaliate")
     : Math.max(intrinsic, grantedValue);
 }
 // A card that leaves play loses all memory of its previous instance (RRG 27).
@@ -3163,6 +3170,13 @@ function check(s: GameState) {
           }
       }
     }
+    // Negative Zone Prison: the eliminated player's allies are removed.
+    if (s.civilWar?.prison) {
+      const kept: Piece[] = [];
+      for (const piece of s.civilWar.prison)
+        (piece.ownerId === seat.id ? s.removed : kept).push(piece);
+      s.civilWar.prison = kept;
+    }
     for (const scheme of playerSideSchemes(s).filter(
       (p) => p.ownerId === seat.id,
     ))
@@ -3204,6 +3218,9 @@ export function schemeLimit(s: GameState) {
   if (value) return value.threshold + surveillance;
   const racketLimit = fne.fneMainLimit(s);
   if (racketLimit !== undefined) return racketLimit + surveillance;
+  // Negative Zone Prison: 1 less for each facedown card under it.
+  const prisonLimit = cw.cwMainLimit(s);
+  if (prisonLimit !== undefined) return prisonLimit + surveillance;
   return (
     (card(s.scheme.code).threat || 0) *
       (card(s.scheme.code).threat_fixed ? 1 : s.playerCount) +
@@ -3821,6 +3838,7 @@ function dealDamage(
         loki.lokiDamageProhibited(s, target) ??
         kang.kangDamageProhibited(s, target) ??
         fne.fneDamageProhibited(s, target) ??
+        cw.cwDamageProhibited(s, target, damageFromAttack, cwPorts) ??
         fne.fneDamageRedirected(s, target, dealt, source, attack, fnePorts))
       : undefined;
   if (prohibition) {
@@ -3835,7 +3853,8 @@ function dealDamage(
     replaced = { actualDamage: 0, excessDamage: 0, damageDealt: 0 };
   } else if (dealt > 0 && target === s.villain.id) {
     const reflex = taskmaster.taskmasterReflect(s, target, attack, source);
-    const armor = villainAt(s, "01098")[0];
+    // Armored Rhino Suit and Mark V Armor take the villain's damage.
+    const armor = villainAt(s, "01098")[0] ?? cw.cwArmor(s);
     if (reflex) {
       if (s.attachments.some((p) => p.id === reflex)) discardPiece(s, reflex);
       add(s, E("damage", { target: "hero", amount: dealt, source: reflex }));
@@ -3843,7 +3862,7 @@ function dealDamage(
     } else if (armor) {
       armor.damage += dealt;
       track(s, "damageDealt", dealt);
-      log(s, `Armored Rhino Suit absorbs ${dealt} damage.`);
+      log(s, `${card(armor).name} absorbs ${dealt} damage.`);
       if (armor.damage >= 5) discardPiece(s, armor.id);
       replaced = { actualDamage: 0, excessDamage: 0, damageDealt: 0 };
     }
@@ -4246,6 +4265,8 @@ function dealDamage(
           apoc.apocalypseKeyword(s, retaliationTarget, "Retaliate") +
           db.darkBeastKeyword(s, retaliationTarget, "Retaliate") +
           bwv.blackWidowKeyword(s, retaliationTarget, "Retaliate") +
+          // Arc Reactor; Earth's Mightiest Heroes shares Retaliate.
+          cw.cwKeyword(s, retaliationTarget, "Retaliate") +
           (retaliationTarget.id === s.villain.id
             ? villainAt(s, "01119").length + villainAt(s, "01153").length
             : 0);
@@ -5120,6 +5141,9 @@ function defeatCharacter(
   // Gene Pool and Prelate Sidearm: after an ally is defeated.
   if (!minion && card(m).type_code === "ally")
     add(s, ...unus.unusAllyDefeated(s, source, enemyAttack));
+  // Negative Zone Prison: after an ally is defeated by an enemy attack.
+  if (!minion && card(m).type_code === "ally")
+    add(s, ...cw.cwAllyDefeated(s, m, enemyAttack));
   // Alert Level: after a character is defeated, except by consequential
   // damage.
   add(s, ...btc.batrocCharacterDefeated(s, source));
@@ -5214,6 +5238,8 @@ function defeatCharacter(
             source,
           )
         : []),
+      // Dangerous Recruits: the minion becomes a facedown boost card.
+      ...(minion ? cw.cwMinionDefeated(s, m) : []),
     );
     add(
       s,
@@ -5862,7 +5888,7 @@ function advanceVillain(
   const config = VILLAINS.find((v) => v.id === s.villainId)!;
   wideawake.projectWideawakeEnemyLeftPlay(s, s.villain.id);
   s.villain.stage++;
-  const stageCodes = fne.fneVillainCodes(s, config.codes);
+  const stageCodes = cw.cwVillainCodes(s, fne.fneVillainCodes(s, config.codes));
   s.villain.code =
     riskyNextVillainFace(s, stageCodes[s.villain.stage - 1]) ||
     stageCodes[s.villain.stage - 1];
@@ -5929,6 +5955,7 @@ function villainSetup(s: GameState) {
     ...bwv.blackWidowVillainRevealed(s),
     ...ench.enchantressVillainRevealed(s),
     ...fne.fneVillainRevealed(s),
+    ...cw.cwVillainRevealed(s),
   );
   add(s, ...(magneto.magnetoReveal(s, s.villain, { isTextBlank }) || []));
   add(
@@ -6513,7 +6540,9 @@ function threat(
         return;
       }
       const v = VILLAINS.find((v) => v.id === s.villainId)!;
-      if (s.scheme.index >= v.schemes.length - 1) {
+      // Civil War: the chosen stage 1B and 2B main schemes.
+      const mainCodes = cw.cwSchemeCodes(s) ?? v.schemes;
+      if (s.scheme.index >= mainCodes.length - 1) {
         endGame(
           s,
           false,
@@ -6523,7 +6552,7 @@ function threat(
       }
       discardMainAttachments(s);
       s.scheme.index++;
-      s.scheme.code = v.schemes[s.scheme.index];
+      s.scheme.code = mainCodes[s.scheme.index];
       s.scheme.threat =
         (card(s.scheme.code).base_threat || 0) *
         (card(s.scheme.code).base_threat_fixed ? 1 : s.playerCount);
@@ -6546,7 +6575,9 @@ function threat(
                   ? ench.enchantressMainAdvanced(s)
                   : s.villainId === "en_sabah_nur"
                     ? esn.esnMainAdvanced(s)
-                    : eachPlayer(s, E("drone"))),
+                    : s.civilWar
+                      ? cw.cwMainAdvanced(s)
+                      : eachPlayer(s, E("drone"))),
       );
     }
   } else {
@@ -6846,6 +6877,13 @@ function defeatScheme(
         ...zemo.zemoSchemeDefeated(s, p),
         ...gol.godOfLiesSchemeDefeated(s, p),
         ...fne.fneSchemeDefeated(s, p, source),
+        ...cw.cwSchemeDefeated(
+          s,
+          p,
+          source.startsWith("hero:")
+            ? source.slice(5)
+            : controller(s, source)?.id || s.activePlayerId,
+        ),
         ...mdk.modokSchemeDefeated(
           s,
           p,
@@ -7473,6 +7511,7 @@ function captainPackHasTrait(
   if (mdk.modokTrait(s, target, trait)) return true;
   if (ench.enchantressTrait(s, target, trait.replace(/\.$/, ""))) return true;
   if (fne.fneTrait(s, target, trait.replace(/\.$/, ""))) return true;
+  if (cw.cwTrait(s, target, trait.replace(/\.$/, ""))) return true;
   if (jubilee.jubileeEnemyTrait(s, target, trait)) return true;
   if (
     (target === "hero" || target === `hero:${s.activePlayerId}`) &&
@@ -9496,6 +9535,9 @@ export function newGame(config: {
   /** Fear No Evil missions: the Underling villain (bullseye, electro or
    * hammerhead); otherwise one is picked from the seed. */
   underling?: string;
+  /** Civil War: the stage 1B and 2B main schemes; otherwise random. */
+  cwStageOne?: string;
+  cwStageTwo?: string;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -9663,6 +9705,9 @@ export function newGame(config: {
   if (fneUnderling) fne.fneInitVillain(s, fneUnderling);
   // Kingpin's scenario uses Fear No Evil's rules without an Underling.
   else if (fne.fneKingpinScenario(v.id)) fne.fneInitKingpin(s);
+  // Civil War: the leader's stages and the chosen main schemes.
+  if (cw.cwScenario(v.id))
+    cw.cwInit(s, { stageOne: config.cwStageOne, stageTwo: config.cwStageTwo });
   for (const seat of players) {
     activateSeat(s, seat.id);
     const codes =
@@ -9800,53 +9845,57 @@ export function newGame(config: {
                                           fne.FNE_MODULAR_SETS as readonly string[]
                                         ).includes(c.set_code || "")
                                       ? "fne"
-                                      : [
-                                            "temporal",
-                                            "anachronauts",
-                                            "mot",
-                                          ].includes(c.set_code || "")
-                                        ? "toafk"
-                                        : c.set_code === "exodus"
-                                          ? "gambit"
-                                          : c.set_code === "sauron"
-                                            ? "iceman"
-                                            : c.set_code === "crazy_gang"
-                                              ? "ncrawler"
-                                              : c.set_code === "hellfire"
-                                                ? "magneto"
-                                                : c.set_code === "arcade"
-                                                  ? "jubilee"
-                                                  : c.set_code === "reavers"
-                                                    ? "rogue"
-                                                    : c.set_code ===
-                                                        "deathstrike"
-                                                      ? "wolv"
+                                      : (
+                                            cw.CW_MODULAR_SETS as readonly string[]
+                                          ).includes(c.set_code || "")
+                                        ? "cw"
+                                        : [
+                                              "temporal",
+                                              "anachronauts",
+                                              "mot",
+                                            ].includes(c.set_code || "")
+                                          ? "toafk"
+                                          : c.set_code === "exodus"
+                                            ? "gambit"
+                                            : c.set_code === "sauron"
+                                              ? "iceman"
+                                              : c.set_code === "crazy_gang"
+                                                ? "ncrawler"
+                                                : c.set_code === "hellfire"
+                                                  ? "magneto"
+                                                  : c.set_code === "arcade"
+                                                    ? "jubilee"
+                                                    : c.set_code === "reavers"
+                                                      ? "rogue"
                                                       : c.set_code ===
-                                                          "shadow_king"
-                                                        ? "storm"
+                                                          "deathstrike"
+                                                        ? "wolv"
                                                         : c.set_code ===
-                                                            "ironspider_sinister"
-                                                          ? "spdr"
+                                                            "shadow_king"
+                                                          ? "storm"
                                                           : c.set_code ===
-                                                              "inheritors"
-                                                            ? "spiderham"
+                                                              "ironspider_sinister"
+                                                            ? "spdr"
                                                             : c.set_code ===
-                                                                "zzzax"
-                                                              ? "ironheart"
+                                                                "inheritors"
+                                                              ? "spiderham"
                                                               : c.set_code ===
-                                                                  "armadillo"
-                                                                ? "nova"
-                                                                : [
-                                                                      "goblin_gimmicks",
-                                                                      "a_mess_of_things",
-                                                                      "power_drain",
-                                                                      "running_interference",
-                                                                    ].includes(
-                                                                      c.set_code ||
-                                                                        "",
-                                                                    )
-                                                                  ? "gob"
-                                                                  : "core")) ||
+                                                                  "zzzax"
+                                                                ? "ironheart"
+                                                                : c.set_code ===
+                                                                    "armadillo"
+                                                                  ? "nova"
+                                                                  : [
+                                                                        "goblin_gimmicks",
+                                                                        "a_mess_of_things",
+                                                                        "power_drain",
+                                                                        "running_interference",
+                                                                      ].includes(
+                                                                        c.set_code ||
+                                                                          "",
+                                                                      )
+                                                                    ? "gob"
+                                                                    : "core")) ||
           (c.set_code ===
             (v.id === "magneto"
               ? "magneto_villain"
@@ -9883,7 +9932,7 @@ export function newGame(config: {
             c.set_code === "expert_ii" &&
             c.pack_code === "hood" &&
             !!config.expertII)) &&
-          !["villain", "main_scheme"].includes(c.type_code) &&
+          !["villain", "leader", "main_scheme"].includes(c.type_code) &&
           c.code !== "32088b" &&
           c.code !== badoon.MILANO &&
           !fne.fneSetupCard(c.code) &&
@@ -10957,6 +11006,7 @@ function initialSetup(s: GameState) {
   setup.push(...bwv.blackWidowSetupEffects(s));
   setup.push(...mdk.modokSetupEffects(s));
   setup.push(...tb.thunderboltsSetupEffects(s));
+  setup.push(...cw.cwSetupEffects(s));
   // Queue stage setup after scenario setup and before the first turn.
   add(
     s,
@@ -11928,6 +11978,9 @@ function play(
     s.player.inPlay.push(p);
     // Stryfe: Mind Trap and Extreme Measures after a card enters play.
     add(s, ...sty.stryfeEnteredPlay(s, p, s.activePlayerId));
+    // No Going Back: allies enter play exhausted.
+    if (card(p).type_code === "ally" && cw.cwAlliesEnterExhausted(s))
+      p.exhausted = true;
     // Pawn Shop Showdown: an upgrade played into its play area.
     add(s, ...fne.fneCardPlayed(s, p, s.activePlayerId));
     cyclops.cyclopsEffectiveLeadership(s, p);
@@ -12143,6 +12196,8 @@ function allyEnter(
   paidForCard: Resource[] = [],
   syncPaid = 0,
 ) {
+  // No Going Back: allies enter play exhausted.
+  if (cw.cwAlliesEnterExhausted(s)) p.exhausted = true;
   add(
     s,
     ...cable.cableCardEntered(
@@ -14711,7 +14766,8 @@ function countActivationBoost(s: GameState, id: string, after: Effect[]): void {
             esn.esnBoostIcons(s, p) +
             btc.batrocBoostIcons(s, p) +
             mdk.modokBoostIcons(s, p) +
-            fne.fneBoostIcons(s, p),
+            fne.fneBoostIcons(s, p) +
+            cw.cwBoostIcons(s, p),
         ],
       },
     ),
@@ -14778,6 +14834,7 @@ const bwPorts: BlackWidowPorts = {
             btc.batrocBoostIcons(s, p) +
             mdk.modokBoostIcons(s, p) +
             fne.fneBoostIcons(s, p) +
+            cw.cwBoostIcons(s, p) +
             scarletWitch.scarletWitchBoostIconBonus(textActiveState(s)) +
             activationAmplify(s));
   },
@@ -21729,6 +21786,7 @@ function minionEntered(s: GameState, p: Piece) {
     ...otr.otrEngaged(s, p),
     ...apoc.apocalypseEngaged(s, p),
     ...fne.fneEngaged(s, p),
+    ...cw.cwEngaged(s, p),
     ...db.darkBeastEngaged(s, p),
     ...ironspider.ironspiderSinisterEngagementResponses(s, p),
     ...spiderHam.spiderHamMinionEngaged(s, p),
@@ -24466,6 +24524,7 @@ const nightcrawlerEncounterPorts: nightcrawlerEncounter.NightcrawlerEncounterPor
           ...otr.otrEngaged(s, p),
           ...apoc.apocalypseEngaged(s, p),
           ...fne.fneEngaged(s, p),
+          ...cw.cwEngaged(s, p),
           ...db.darkBeastEngaged(s, p),
           ...ironspider.ironspiderSinisterEngagementResponses(s, p),
           ...spiderHam.spiderHamMinionEngaged(s, p),
@@ -25004,6 +25063,37 @@ const fnePackPorts: fnePack.FnePackPorts = {
     revealHidden(s);
     s.player.deck = shuffle(s, s.player.deck);
   },
+};
+const cwPorts: cw.CivilWarPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  dealCard: (s, p, playerId) => {
+    removeEncounterInstance(s, p.id);
+    p.dealtTo = playerId;
+    s.encounter.dealt.push(p);
+    add(s, ...nickFury.nickFuryDealt(s));
+    add(s, ...fne.fneDealt(s, playerId, p.id));
+  },
+  giveTough: (s, p) => giveCharacterStatus(s, p, "tough"),
+  giveStatus: (s, playerId, kind) => {
+    const view = seatView(s, playerId);
+    giveCharacterStatus(view, view.player, kind);
+  },
+  hasStatus: (s, playerId, kind) => {
+    const identity = seatView(s, playerId).player;
+    return kind === "stunned" ? !!identity.stunned : !!identity.confused;
+  },
+  indirect: (s, playerId, amount, sourceId, title) =>
+    hoodModularPorts.indirect(s, playerId, amount, sourceId, title),
+  mill: (s, playerId, count) =>
+    thanosPorts.discardPlayerTop(s, playerId, count),
+  resources: (p) => resources(card(p)),
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  placeThreat: (s, target, amount) => threat(s, target, amount),
+  schemeLimit: (s) => schemeLimit(s),
+  endGame: (s, won, reason) => endGame(s, won, reason),
 };
 const echoPorts: echo.EchoPorts = {
   queue: add,
@@ -27157,7 +27247,7 @@ function attackTargetsEnemy(
     [...s.encounter.discard, ...s.resolving, ...s.removed].find(
       (p) => p.id === id,
     );
-  return !!p && ["minion", "villain"].includes(card(p).type_code);
+  return !!p && ["minion", "villain", "leader"].includes(card(p).type_code);
 }
 function declareDefense(s: GameState) {
   const a = s.attack;
@@ -27442,6 +27532,7 @@ function boostEffects(s: GameState, p: Piece) {
     ench.enchantressBoost(s, p) ??
     gol.godOfLiesBoost(s, p) ??
     fne.fneBoost(s, p) ??
+    cw.cwBoost(s, p) ??
     daredevil.daredevilBoost(s, p) ??
     echo.echoBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
@@ -27838,7 +27929,8 @@ function enemySCH(s: GameState, p: Piece, playerId: string): number {
       highestThwart: () => fneHighestThwart(s),
       hasTrait: (id, trait) => captainPackHasTrait(s, id, trait),
     }) +
-    fnePack.fnePackEnemyStat(s, p, "scheme")
+    fnePack.fnePackEnemyStat(s, p, "scheme") +
+    cw.cwEnemyStat(s, p, "scheme")
   );
 }
 /** The highest THW among characters in play (Chameleon). */
@@ -29574,6 +29666,8 @@ function reveal(
   }
   const c = card(p);
   if (!repeat && !whenRevealedOnly) gol.godOfLiesTreacheryRevealed(s, p);
+  // Cut Off Support: when a player reveals a treachery.
+  if (!repeat && !whenRevealedOnly) cw.cwTreacheryRevealed(s, p, cwPorts);
   const moduleSurge = ironspider.ironspiderSinisterCriminalSurge(
     s,
     p,
@@ -29603,12 +29697,16 @@ function reveal(
               fne.fneRevealCard(
                 s,
                 p,
-                gol.godOfLiesRevealCard(
+                cw.cwRevealCard(
                   s,
                   p,
-                  knifeSurge || moduleSurge
-                    ? { ...c, text: `Surge.\n${c.text || ""}` }
-                    : c,
+                  gol.godOfLiesRevealCard(
+                    s,
+                    p,
+                    knifeSurge || moduleSurge
+                      ? { ...c, text: `Surge.\n${c.text || ""}` }
+                      : c,
+                  ),
                 ),
               ),
             ),
@@ -29856,6 +29954,7 @@ function reveal(
         ...ench.ENCHANTRESS_SCRIPT_CODES,
         ...gol.GOD_OF_LIES_SCRIPT_CODES,
         ...fne.FNE_SCRIPT_CODES,
+        ...cw.CIVIL_WAR_SCRIPT_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -30139,6 +30238,7 @@ function reveal(
       ...ench.ENCHANTRESS_SCRIPT_CODES,
       ...gol.GOD_OF_LIES_SCRIPT_CODES,
       ...fne.FNE_SCRIPT_CODES,
+      ...cw.CIVIL_WAR_SCRIPT_CODES,
       ...daredevil.DAREDEVIL_ENCOUNTER_CODES,
       ...zzzax.ZZZAX_SCRIPT_CODES,
       ...inheritors.INHERITORS_SCRIPT_CODES,
@@ -30160,19 +30260,23 @@ function reveal(
     const window = beginRevealWindow(
       s,
       p,
-      fne.fneRevealCard(
+      cw.cwRevealCard(
         s,
         p,
-        unus.unusRevealCard(
+        fne.fneRevealCard(
           s,
           p,
-          jug.jugRevealCard(
+          unus.unusRevealCard(
             s,
             p,
-            venomGoblin.venomGoblinGainsSurge(s, p) &&
-              !printedKeyword(c, "Surge")
-              ? { ...c, text: `Surge.\n${c.text || ""}` }
-              : c,
+            jug.jugRevealCard(
+              s,
+              p,
+              venomGoblin.venomGoblinGainsSurge(s, p) &&
+                !printedKeyword(c, "Surge")
+                ? { ...c, text: `Surge.\n${c.text || ""}` }
+                : c,
+            ),
           ),
         ),
       ),
@@ -30226,6 +30330,7 @@ function reveal(
       ench.enchantressReveal(s, p) ??
       gol.godOfLiesReveal(s, p) ??
       fne.fneReveal(s, p) ??
+      cw.cwReveal(s, p) ??
       collector.collectorReveal(s, p) ??
       badoon.badoonReveal(s, p) ??
       redSkull.redSkullReveal(s, p) ??
@@ -30348,6 +30453,7 @@ function reveal(
     ench.enchantressReveal(s, p) ??
     gol.godOfLiesReveal(s, p) ??
     fne.fneReveal(s, p) ??
+    cw.cwReveal(s, p) ??
     collector.collectorReveal(s, p) ??
     badoon.badoonReveal(s, p) ??
     redSkull.redSkullReveal(s, p) ??
@@ -31856,6 +31962,7 @@ function resolve(s: GameState, e: Effect) {
           ench.enchantressReveal(state, piece) ??
           gol.godOfLiesReveal(state, piece) ??
           fne.fneReveal(state, piece) ??
+          cw.cwReveal(state, piece) ??
           collector.collectorReveal(state, piece) ??
           badoon.badoonReveal(state, piece) ??
           redSkull.redSkullReveal(state, piece) ??
@@ -32028,6 +32135,7 @@ function resolve(s: GameState, e: Effect) {
   if (ench.resolveEnchantressEffect(s, e, enchantressPorts)) return;
   if (gol.resolveGodOfLiesEffect(s, e, golPorts)) return;
   if (fne.resolveFearNoEvilEffect(s, e, fnePorts)) return;
+  if (cw.resolveCivilWarEffect(s, e, cwPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -33970,6 +34078,9 @@ function resolve(s: GameState, e: Effect) {
         ...(e.draxBasicAttack ? drax.draxAfterBasicAttack(s, draxPorts) : []),
         ...(e.draxBasicAttack
           ? thanos.thanosAfterBasicAttack(s, e.target, thanosPorts)
+          : []),
+        ...(e.draxBasicAttack
+          ? cw.cwAfterBasicAttack(s, e.target, cwPorts)
           : []),
         ...(e.draxBasicAttack
           ? unus.unusAfterBasicAttack(s, e.target, unusPorts)
@@ -40881,7 +40992,9 @@ function resolve(s: GameState, e: Effect) {
           "mansion_attack",
           "magneto",
           "the_hood",
-        ].includes(s.villainId)
+        ].includes(s.villainId) &&
+        // Civil War: the leader's first stage resolves with the setup.
+        !cw.cwScenario(s.villainId)
       )
         villainSetup(s);
       // Juggernaut (I) also resolves its When Revealed ability at setup.
@@ -41201,6 +41314,7 @@ function resolve(s: GameState, e: Effect) {
         ...sty.stryfeStepOne(s),
         ...unus.unusStepOne(s),
         ...esn.esnStepOne(s),
+        ...cw.cwStepOne(s),
       );
       break;
     case "villainActivate": {

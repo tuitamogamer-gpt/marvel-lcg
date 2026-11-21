@@ -85,6 +85,7 @@ import {
 } from "./enchantress-villain.js";
 import { GOD_OF_LIES_CODES } from "./god-of-lies.js";
 import { FEAR_NO_EVIL_CODES } from "./fear-no-evil.js";
+import { CIVIL_WAR_CODES } from "./civil-war.js";
 import { DAREDEVIL_SCRIPT_CODES } from "./daredevil.js";
 import { ECHO_SCRIPT_CODES } from "./echo.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
@@ -408,6 +409,9 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...TRICKSTER_MAGIC_CODES,
   ...GOD_OF_LIES_CODES,
   ...FEAR_NO_EVIL_CODES,
+  // Civil War, cooperative mode: Iron Man, the Registration main schemes
+  // and four modular sets.
+  ...CIVIL_WAR_CODES,
   // Fear No Evil's heroes: Daredevil and Echo, and their starter decks'
   // aspect and basic cards. Chance Encounter, Powerful Punch and Superpower
   // Training reprint 26034, 32014 and 40059.

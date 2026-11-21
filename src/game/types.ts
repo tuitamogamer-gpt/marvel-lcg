@@ -360,6 +360,9 @@ export interface GameState {
   godOfLies?: import("./god-of-lies.js").GodOfLiesState;
   /** Fear No Evil: the mission, the chosen Underling and its counters. */
   fearNoEvil?: import("./fear-no-evil.js").FearNoEvilState;
+  /** Civil War in cooperative mode: the leader, its stage cards, the chosen
+   * main schemes and the allies under Negative Zone Prison. */
+  civilWar?: import("./civil-war.js").CivilWarState;
   venomGoblin?: import("./venom-goblin.js").VenomGoblinState;
   /** Across the Mojoverse: the show deck. */
   spiral?: import("./spiral.js").SpiralState;
