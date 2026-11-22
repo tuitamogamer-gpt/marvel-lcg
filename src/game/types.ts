@@ -204,6 +204,8 @@ export interface Prompt {
   selectAction?: Effect;
 }
 export interface Attack {
+  /** Civil War: boost icons that boost cards gained by their abilities. */
+  cwExtraIcons?: Record<string, number>;
   /** Badoon Assassin's boost grants these keywords to this actual attack. */
   badoonKeywords?: string[];
   /** Laser Rifle grants Ranged to the actual attack at initiation. */
@@ -525,6 +527,8 @@ export interface GameState {
   removed: Piece[];
   resolving: Piece[];
   scheming?: {
+    /** Civil War: boost icons that boost cards gained by their abilities. */
+    cwExtraIcons?: Record<string, number>;
     noNewBoostCards?: boolean;
     nickStealthSuit?: string;
     nickInformant?: boolean;

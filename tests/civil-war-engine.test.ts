@@ -19,10 +19,13 @@ import { seatView } from "../src/game/team";
 import {
   CAPTAIN_MARVEL_COMPETITIVE_CODES,
   CIVIL_WAR_CODES,
+  CAPTAIN_AMERICA_COMPETITIVE_CODES,
+  CW_CAPTAIN_AMERICA_ID,
   CW_CAPTAIN_MARVEL_ID,
   CW_IRON_MAN_ID,
   CW_MODULAR_SETS,
   CW_PART_ONE_MODULAR_SETS,
+  CW_PART_THREE_MODULAR_SETS,
   CW_PART_TWO_MODULAR_SETS,
   IRON_MAN_COMPETITIVE_CODES,
   REGISTRATION_STAGE_ONE,
@@ -98,6 +101,39 @@ const HIRE = "56116";
 const PALADIN = "56117";
 const PISTOL = "56118";
 const CONTRACTOR = "56120";
+const CA_STAGES = ["56137", "56138", "56139", "56140"];
+const GATHERING = "56141b";
+const REBELLION = "56172b";
+const RALLYING = "56199b";
+const UNDERGROUND = "56200b";
+const SECRET_STAGE = "56142b";
+const PROTECTORS = "56173b";
+const GUERILLA = "56201b";
+const JAILBREAK = "56202b";
+const SHIELD = "56143";
+const CAP_HELMET = "56144";
+const SERUM = "56145";
+const BLOCK = "56146";
+const TOSS = "56147";
+const STRIKE = "56148";
+const FEARLESS = "56149";
+const FALCON = "56150";
+const HERCULES = "56151";
+const GOLIATH = "56152";
+const FREEDOM = "56153";
+const NEW_AVENGERS = "56154";
+const PANTHER = "56155";
+const SPECTRUM = "56156";
+const SWITCHING = "56158";
+const SECRET_SCHEME = "56159";
+const NAMOR = "56160";
+const TRIDENT = "56161";
+const HORN = "56162";
+const IMPERIUS = "56163";
+const RULER = "56164";
+const GUARD = "56165";
+const ATLANTEANS = "56166";
+const ATLANTIS_ATTACKS = "56167";
 const ADVANCE = "01186";
 const ENERGY = "01088";
 const GENIUS = "01089";
@@ -109,6 +145,7 @@ const players3 = [
   { heroId: "iron_man", aspect: "leadership" as const },
 ];
 const CM = CW_CAPTAIN_MARVEL_ID;
+const CA = CW_CAPTAIN_AMERICA_ID;
 function setup(
   options: {
     villain?: string;
@@ -125,7 +162,10 @@ function setup(
   const padding: string[] =
     options.villain === CM
       ? [...CW_PART_TWO_MODULAR_SETS]
-      : [...CW_PART_ONE_MODULAR_SETS];
+      : options.villain === CA
+        ? [...CW_PART_THREE_MODULAR_SETS]
+        : [...CW_PART_ONE_MODULAR_SETS];
+  const resistance = options.villain === CA;
   return newGame({
     heroId: "spider_man",
     aspect: "justice",
@@ -139,8 +179,8 @@ function setup(
       ...padding.filter((m) => !options.modules?.includes(m)),
     ].slice(0, 3),
     heroes: players3.slice(0, players),
-    cwStageOne: options.one ?? OUTRAGE,
-    cwStageTwo: options.two ?? PRISON,
+    cwStageOne: options.one ?? (resistance ? GATHERING : OUTRAGE),
+    cwStageTwo: options.two ?? (resistance ? PROTECTORS : PRISON),
   });
 }
 const noDefense = (s: GameState) =>
@@ -226,7 +266,11 @@ function exact(s: GameState) {
     all.length,
   );
   const leaderSet =
-    s.civilWar?.leader === CM ? "captain_marvel_leader" : "iron_man_leader";
+    s.civilWar?.leader === CM
+      ? "captain_marvel_leader"
+      : s.civilWar?.leader === CA
+        ? "captain_america_leader"
+        : "iron_man_leader";
   // Ten physical encounter cards besides the stages in each leader set.
   expect(all.filter((p) => card(p).set_code === leaderSet)).toHaveLength(10);
   for (const set of s.modules || [])
@@ -302,23 +346,26 @@ const option = (s: GameState, pattern: RegExp) =>
   s.prompt?.options.find((o) => pattern.test(o.label))?.id;
 
 describe("Civil War: registration and setup", () => {
-  it("registers every face of Iron Man, Captain Marvel, the Registration schemes and the eight modular sets", () => {
+  it("registers every face of Iron Man, Captain Marvel, Captain America, both sides' schemes and the twelve modular sets", () => {
     const sets = [
       "iron_man_leader",
       "captain_marvel_leader",
+      "captain_america_leader",
       "registration",
+      "resistance",
       ...CW_MODULAR_SETS,
     ];
     const faces = CATALOG_CARDS.filter((c) => sets.includes(c.set_code || ""));
     const competitive = [
       ...IRON_MAN_COMPETITIVE_CODES,
       ...CAPTAIN_MARVEL_COMPETITIVE_CODES,
+      ...CAPTAIN_AMERICA_COMPETITIVE_CODES,
     ];
     expect(
       faces.map((c) => c.code).sort(),
       "every face except the leaders' competitive player cards",
     ).toEqual([...CIVIL_WAR_CODES, ...competitive].sort());
-    expect(CIVIL_WAR_CODES).toHaveLength(74);
+    expect(CIVIL_WAR_CODES).toHaveLength(119);
     for (const code of CIVIL_WAR_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
     for (const code of competitive)
@@ -1377,6 +1424,479 @@ describe("Civil War: Paladin", () => {
     );
     expect(cwTrait(s, "hero:p1", "Unregistered")).toBe(true);
     expect(cwTrait(s, "hero:p2", "Unregistered")).toBe(true);
+    exact(s);
+  });
+});
+
+const shieldOf = (s: GameState) => s.attachments.find((p) => p.code === SHIELD);
+
+describe("Civil War: Captain America", () => {
+  it("plays Captain America I and II with Cap's Shield, Fearless Determination and his preconstructed schemes", () => {
+    let s = settle(setup({ villain: CA, one: GATHERING, two: SECRET_STAGE }));
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    expect(s.villain.code).toBe("56137");
+    expect(s.villain.hp).toBe(14);
+    expect(s.civilWar).toMatchObject({
+      leader: CA,
+      codes: ["56137", "56138"],
+      schemes: [GATHERING, SECRET_STAGE],
+    });
+    // Setup attaches Cap's Shield, and his Forced Response makes him tough.
+    expect(shieldOf(s)?.attachedTo).toBe(s.villain.id);
+    expect(s.villain.tough).toBe(true);
+    expect(s.sideSchemes.map((p) => p.code)).toContain(FEARLESS);
+    // Gathering Support deals the player a minion facedown.
+    expect(
+      s.encounter.dealt.filter((p) => card(p).type_code === "minion"),
+    ).toHaveLength(1);
+    exact(s);
+    const expert = settle(
+      command(
+        settle(
+          setup({
+            villain: CA,
+            difficulty: "expert",
+            one: GATHERING,
+            two: SECRET_STAGE,
+          }),
+        ),
+        { type: "MULLIGAN", ids: [] },
+      ),
+    );
+    expect(expert.villain.code).toBe("56139");
+    expect(expert.villain.hp).toBe(18);
+    expect(expert.civilWar!.codes).toEqual(["56137", "56139", "56140"]);
+    expect(shieldOf(expert)?.attachedTo).toBe(expert.villain.id);
+    exact(expert);
+  });
+  it("Cap's Shield: retaliate 1; a basic attack that damages him takes it, and his attack that damages that hero brings it back", () => {
+    let s = started({ villain: CA });
+    const shield = attach(s, SHIELD);
+    expect(cwKeyword(s, s.villain, "Retaliate")).toBe(1);
+    const hp = s.villain.hp;
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.villain.hp).toBe(hp - 2);
+    // His retaliate 1 answered Spider-Man's attack.
+    expect(s.player.hp).toBe(10 - 1);
+    expect(shieldOf(s)!.attachedTo).toBe("hero:p1");
+    expect(cwKeyword(s, s.villain, "Retaliate")).toBe(0);
+    stack(s, ADVANCE);
+    // The first player orders the Forced Responses: retaliate first.
+    s = settle(
+      native(s, { type: "villainActivate", actorId: "p1" }),
+      (v) => v.prompt?.options.find((o) => o.id === "retaliate")?.id,
+    );
+    // His 2 ATK hit Spider-Man, whose shield retaliated for 1.
+    expect(s.player.hp).toBe(10 - 1 - 2);
+    expect(s.villain.hp).toBe(hp - 3);
+    expect(shieldOf(s)!.id).toBe(shield.id);
+    expect(shieldOf(s)!.attachedTo).toBe(s.villain.id);
+    expect(s.villain.tough).toBe(true);
+    exact(s);
+  });
+  it("attacks against the shield's character lose piercing", () => {
+    let s = started({
+      villain: CA,
+      modules: ["namor_modular", "new_avengers", "secret_avengers"],
+    });
+    attach(s, SHIELD, "hero:p1");
+    const namor = engage(s, NAMOR);
+    attach(s, TRIDENT, namor.id);
+    expect(cwKeyword(s, namor, "Piercing")).toBe(0);
+    s.player.tough = true;
+    s.player.toughCards = 1;
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "enemyAttack", id: namor.id, actorId: "p1" }));
+    // Tough prevents the Trident's 2 ATK: no piercing against the shield.
+    expect(s.player.hp).toBe(10);
+    expect(s.player.tough).toBe(false);
+    // The shield's retaliate 1.
+    expect(s.minions.find((p) => p.id === namor.id)!.damage).toBe(1);
+    exact(s);
+  });
+  it("Captain America's Helmet gives stalwart; after a basic attack a hero discards it for 3 resources of one type", () => {
+    let s = started({ villain: CA });
+    const helmet = attach(s, CAP_HELMET);
+    expect(cwKeyword(s, s.villain, "Stalwart")).toBe(1);
+    expect(enemyStats(s, s.villain).scheme).toBe(1 + 1);
+    const cards = [
+      resource(s, "energy"),
+      resource(s, "energy"),
+      resource(s, "energy"),
+    ];
+    s.player.hand.push(...cards);
+    s = command(s, { type: "BASIC", action: "attack" });
+    s = settle(
+      s,
+      (v) =>
+        v.prompt?.title === "Captain America's Helmet"
+          ? `${helmet.id}:energy`
+          : undefined,
+      true,
+    );
+    s = settle(pay(s, cards));
+    expect(s.attachments.some((p) => p.id === helmet.id)).toBe(false);
+    exact(s);
+  });
+  it("Super-Soldier Serum: +2 ATK, his attack gains overkill, and it is discarded after the attack", () => {
+    let s = started({ villain: CA });
+    const serum = attach(s, SERUM);
+    const cat = playerCard(s, "01002");
+    cat.damage = 1;
+    s.player.inPlay.push(cat);
+    stack(s, ADVANCE);
+    s = settle(
+      native(s, {
+        type: "enemyAttack",
+        id: s.villain.id,
+        originalTarget: cat.id,
+        actorId: "p1",
+      }),
+    );
+    // 4 ATK against Black Cat's last hit point: 3 overkill damage.
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    expect(s.player.hp).toBe(10 - 3);
+    expect(s.attachments.some((p) => p.id === serum.id)).toBe(false);
+    exact(s);
+  });
+  it("Shield Block: a tough status card with the shield on him, otherwise the shield; and a facedown boost card", () => {
+    let s = started({ villain: CA });
+    attach(s, SHIELD);
+    s = settle(reveal(s, BLOCK));
+    expect(s.villain.tough).toBe(true);
+    expect(stored(s)).toBe(1);
+    s.villain.tough = false;
+    s.villain.toughCards = 0;
+    shieldOf(s)!.attachedTo = "hero:p1";
+    s = settle(reveal(s, BLOCK));
+    expect(shieldOf(s)!.attachedTo).toBe(s.villain.id);
+    expect(s.villain.tough).toBe(true);
+    expect(stored(s)).toBe(2);
+    exact(s);
+  });
+  it("Shield Toss: 2 damage to each character you control with the shield on him, otherwise the shield; he schemes against an alter-ego", () => {
+    let s = started({ villain: CA });
+    attach(s, SHIELD);
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(cat);
+    s = settle(reveal(s, TOSS));
+    expect(s.player.hp).toBe(10 - 2);
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    shieldOf(s)!.attachedTo = "hero:p1";
+    s = settle(reveal(s, TOSS));
+    expect(shieldOf(s)!.attachedTo).toBe(s.villain.id);
+    expect(s.villain.tough).toBe(true);
+    s.player.form = "alter";
+    stack(s, ADVANCE);
+    s = settle(reveal(s, TOSS));
+    expect(s.scheme.threat).toBe(1);
+    exact(s);
+  });
+  it("Heroic Strike: his attack stuns the character it damages, or an alter-ego discards an ally or upgrade", () => {
+    let s = started({ villain: CA });
+    stack(s, ADVANCE);
+    s = settle(reveal(s, STRIKE));
+    expect(s.player.hp).toBe(10 - 2);
+    expect(s.player.stunned).toBe(true);
+    s.player.stunned = false;
+    s.player.stunCards = 0;
+    s.player.form = "alter";
+    const cat = playerCard(s, "01002");
+    const shooter = playerCard(s, "01008");
+    s.player.inPlay.push(cat, shooter);
+    s = settle(reveal(s, STRIKE), (v) =>
+      v.prompt?.title === "Heroic Strike" ? shooter.id : undefined,
+    );
+    expect(s.player.discard.some((p) => p.id === shooter.id)).toBe(true);
+    expect(s.player.inPlay.some((p) => p.id === cat.id)).toBe(true);
+    exact(s);
+  });
+  it("Fearless Determination's When Defeated returns the shield, and he activates against the defeating player", () => {
+    let s = started({ villain: CA });
+    attach(s, SHIELD, "hero:p1");
+    const scheme = take(s, FEARLESS);
+    scheme.counters = 1;
+    s.sideSchemes.push(scheme);
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "thwart", target: scheme.id, amount: 1 }));
+    expect(shieldOf(s)!.attachedTo).toBe(s.villain.id);
+    expect(s.villain.tough).toBe(true);
+    expect(s.player.hp).toBe(10 - 2);
+    exact(s);
+  });
+});
+
+describe("Civil War: the Resistance main schemes", () => {
+  it("Open Rebellion takes 1 threat when a player reveals a treachery, once per phase per player", () => {
+    let s = started({ villain: CA, one: REBELLION });
+    s.scheme = { code: REBELLION, threat: 0, index: 0 };
+    s.player.form = "alter";
+    s = settle(reveal(s, STRIKE));
+    expect(s.scheme.threat).toBe(1);
+    s = settle(reveal(s, STRIKE));
+    expect(s.scheme.threat).toBe(1);
+    exact(s);
+  });
+  it("Rallying Call gives each minion guard; Going Underground makes the enemy leader steady", () => {
+    let s = started({ villain: CA, one: RALLYING });
+    s.scheme = { code: RALLYING, threat: 0, index: 0 };
+    const falcon = engage(s, FALCON);
+    expect(cwKeyword(s, falcon, "Guard")).toBe(1);
+    s.scheme = { code: UNDERGROUND, threat: 0, index: 0 };
+    expect(cwKeyword(s, falcon, "Guard")).toBe(0);
+    expect(cwKeyword(s, s.villain, "Steady")).toBe(1);
+    s = settle(
+      native(s, { type: "status", target: s.villain.id, status: "stunned" }),
+    );
+    s = settle(
+      native(s, { type: "status", target: s.villain.id, status: "stunned" }),
+    );
+    expect(s.villain.stunCards).toBe(2);
+    exact(s);
+  });
+  it("Secret Avengers: the enemy leader gets +1 ATK while attacking, +2 if undefended", () => {
+    let s = started({ villain: CA, two: SECRET_STAGE });
+    s.scheme = { code: SECRET_STAGE, threat: 0, index: 1 };
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.hp).toBe(10 - 4);
+    s.player.exhausted = false;
+    stack(s, ADVANCE);
+    // Defended by Spider-Man's 3 DEF: 2 + 1 ATK.
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }), (v) =>
+      v.prompt?.options.some((o) => o.id === "hero") ? "hero" : undefined,
+    );
+    expect(s.player.hp).toBe(10 - 4);
+    exact(s);
+  });
+  it("advances to Neighborhood Protectors, which deals side schemes facedown", () => {
+    let s = started({ villain: CA, players: 2 });
+    s = settle(native(s, { type: "threat", target: "main", amount: 14 }));
+    expect(s.scheme).toMatchObject({ code: PROTECTORS, index: 1 });
+    expect(
+      s.encounter.dealt
+        .filter((p) => card(p).type_code === "side_scheme")
+        .map((p) => p.dealtTo)
+        .sort(),
+    ).toEqual(["p1", "p2"]);
+    exact(s);
+  });
+  it("Guerilla Warfare: 1 threat after each status card placed on the enemy leader", () => {
+    let s = started({ villain: CA, two: GUERILLA });
+    s.scheme = { code: GUERILLA, threat: 0, index: 1 };
+    s = settle(
+      native(s, { type: "status", target: s.villain.id, status: "stunned" }),
+    );
+    expect(s.scheme.threat).toBe(1);
+    s = settle(
+      native(s, { type: "status", target: s.villain.id, status: "confused" }),
+    );
+    expect(s.scheme.threat).toBe(2);
+    exact(s);
+  });
+  it("Superhero Jailbreak: after step 1 each player discards the top encounter card, and a minion enters play", () => {
+    let s = started({ villain: CA, two: JAILBREAK, players: 2 });
+    s.scheme = { code: JAILBREAK, threat: 0, index: 1 };
+    stack(s, FALCON, ADVANCE);
+    s = settle(native(s, { type: "villainStepOne", actorId: "p1" }));
+    expect(s.minions.find((p) => p.code === FALCON)?.engagedWith).toBe("p1");
+    expect(s.encounter.discard.some((p) => p.code === ADVANCE)).toBe(true);
+    exact(s);
+  });
+});
+
+describe("Civil War: New Avengers and Secret Avengers", () => {
+  it("Falcon, Hercules and Goliath's boosts: a status, or 2 more boost icons when it was already there", () => {
+    let s = started({ villain: CA });
+    stack(s, FALCON);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.confused).toBe(true);
+    expect(s.player.hp).toBe(10 - 2);
+    stack(s, FALCON);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    // Already confused: Falcon gains 2 boost icons.
+    expect(s.player.hp).toBe(10 - 2 - 4);
+    stack(s, GOLIATH);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.villain.tough).toBe(true);
+    stack(s, HERCULES);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.stunned).toBe(true);
+    exact(s);
+  });
+  it("a defeated Resistance Avenger becomes the villain's facedown boost card", () => {
+    let s = started({ villain: CA });
+    const falcon = engage(s, FALCON);
+    s = settle(native(s, { type: "damage", target: falcon.id, amount: 3 }));
+    expect(s.encounter.storedBoosts?.map((p) => p.id)).toEqual([falcon.id]);
+    exact(s);
+  });
+  it("Freedom Fighters resolves the Boost ability of each minion in play, or gains surge", () => {
+    let s = started({ villain: CA });
+    engage(s, HERCULES);
+    engage(s, FALCON);
+    s = settle(reveal(s, FREEDOM));
+    expect(s.player.stunned).toBe(true);
+    expect(s.player.confused).toBe(true);
+    exact(s);
+    let t = started({ villain: CA });
+    t = settle(reveal(t, FREEDOM));
+    // No minion: it gains surge, and the next card is dealt facedown.
+    expect(t.encounter.dealt).toHaveLength(1);
+    exact(t);
+  });
+  it("Freedom Fighters skips a Boost ability written for the boost card itself and resolves self-contained ones", () => {
+    let s = started({
+      villain: CA,
+      modules: ["masters_of_evil", "band_of_badoon", "new_avengers"],
+    });
+    // Tiger Shark: give the villain a tough status card.
+    const shark = engage(s, "01131");
+    const falcon = engage(s, FALCON);
+    // Badoon Grunt: "Put Badoon Grunt into play engaged with you."
+    const grunt = engage(s, "16118");
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    s.villain.tough = false;
+    s.villain.toughCards = 0;
+    s.player.confused = false;
+    s.player.confuseCards = 0;
+    s = settle(reveal(s, FREEDOM));
+    expect(s.villain.tough).toBe(true);
+    expect(s.player.confused).toBe(true);
+    // Each minion stays in play exactly once.
+    expect(s.minions.filter((p) => p.id === shark.id)).toHaveLength(1);
+    expect(s.minions.filter((p) => p.id === falcon.id)).toHaveLength(1);
+    expect(s.minions.filter((p) => p.id === grunt.id)).toHaveLength(1);
+    exact(s);
+  });
+  it("Black Panther's boost exhausts each upgrade; Spectrum's exhausts a character you choose", () => {
+    let s = started({ villain: CA });
+    const shooter = playerCard(s, "01008");
+    const webbed = playerCard(s, "01009");
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(shooter, webbed, cat);
+    stack(s, PANTHER);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(
+      s.player.inPlay
+        .filter((p) => card(p).type_code === "upgrade")
+        .every((p) => p.exhausted),
+    ).toBe(true);
+    expect(s.player.inPlay.find((p) => p.id === cat.id)!.exhausted).toBe(false);
+    stack(s, SPECTRUM);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }), (v) =>
+      v.prompt?.title === "Spectrum" ? cat.id : undefined,
+    );
+    expect(s.player.inPlay.find((p) => p.id === cat.id)!.exhausted).toBe(true);
+    exact(s);
+  });
+  it("Switching Sides discards an ally you control, or gains surge", () => {
+    let s = started({ villain: CA });
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(cat);
+    s = settle(reveal(s, SWITCHING));
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    expect(s.encounter.dealt).toHaveLength(0);
+    s = settle(reveal(s, SWITCHING));
+    expect(s.encounter.dealt).toHaveLength(1);
+    exact(s);
+  });
+  it("New Avengers shuffles the minions of the discard pile back; Secret Avengers gives the villain a card of the top 5", () => {
+    let s = started({ villain: CA });
+    const falcon = take(s, FALCON);
+    s.encounter.discard.push(falcon);
+    const scheme = take(s, NEW_AVENGERS);
+    scheme.counters = 1;
+    s.sideSchemes.push(scheme);
+    s = settle(native(s, { type: "thwart", target: scheme.id, amount: 1 }));
+    expect(s.encounter.deck.some((p) => p.id === falcon.id)).toBe(true);
+    const secret = take(s, SECRET_SCHEME);
+    secret.counters = 1;
+    s.sideSchemes.push(secret);
+    const second = s.encounter.deck[1];
+    s = settle(
+      native(s, { type: "thwart", target: secret.id, amount: 1 }),
+      (v) =>
+        v.prompt?.title === "Secret Avengers"
+          ? v.prompt.options[1].id
+          : undefined,
+    );
+    expect(s.encounter.storedBoosts?.map((p) => p.id)).toEqual([second.id]);
+    exact(s);
+  });
+});
+
+describe("Civil War: Namor and the Atlanteans", () => {
+  const modules = ["namor_modular", "atlanteans", "new_avengers"];
+  it("Namor activates against you as he arrives; Ruler of Atlantis keeps the Atlantis minions from taking damage", () => {
+    let s = started({ villain: CA, modules });
+    stack(s, ADVANCE);
+    s = settle(reveal(s, NAMOR));
+    const namor = s.minions.find((p) => p.code === NAMOR)!;
+    expect(namor.tough).toBe(true);
+    expect(s.player.hp).toBe(10 - 1);
+    const ruler = take(s, RULER);
+    ruler.counters = 3;
+    s.sideSchemes.push(ruler);
+    const guard = engage(s, GUARD);
+    s = settle(native(s, { type: "damage", target: guard.id, amount: 2 }));
+    expect(s.minions.find((p) => p.id === guard.id)!.damage).toBe(0);
+    exact(s);
+  });
+  it("Neptune's Trident and Horn of Proteus attach to Namor, otherwise the villain, and leave for their Hero Actions", () => {
+    let s = started({ villain: CA, modules });
+    s = settle(reveal(s, TRIDENT));
+    expect(s.attachments.find((p) => p.code === TRIDENT)?.attachedTo).toBe(
+      s.villain.id,
+    );
+    const namor = engage(s, NAMOR);
+    s = settle(reveal(s, HORN));
+    const horn = s.attachments.find((p) => p.code === HORN)!;
+    expect(horn.attachedTo).toBe(namor.id);
+    // Horn of Proteus: when Namor schemes, he gets a tough status card.
+    s.player.form = "alter";
+    s = settle(native(s, { type: "enemyScheme", id: namor.id, actorId: "p1" }));
+    expect(s.minions.find((p) => p.id === namor.id)!.tough).toBe(true);
+    s.player.form = "hero";
+    const mental = resource(s, "mental");
+    const physical = resource(s, "physical");
+    s.player.hand.push(mental, physical);
+    s = command(s, { type: "ABILITY", id: horn.id, action: "discard" });
+    s = settle(pay(s, [mental, physical]));
+    expect(s.attachments.some((p) => p.id === horn.id)).toBe(false);
+    exact(s);
+  });
+  it("Imperius Rex! has Namor activate, otherwise the villain; its boost adds a boost card", () => {
+    let s = started({ villain: CA, modules });
+    stack(s, ADVANCE);
+    s = settle(reveal(s, IMPERIUS));
+    expect(s.player.hp).toBe(10 - 2);
+    stack(s, IMPERIUS, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    // Imperius Rex!'s 1 boost icon and an Advance as the additional card.
+    expect(s.player.hp).toBe(10 - 2 - 3);
+    exact(s);
+  });
+  it("Atlantean Guard, Atlanteans and Atlantis Attacks discard your top cards", () => {
+    let s = started({ villain: CA, modules, players: 2 });
+    const top3 = s.player.deck.slice(0, 3);
+    s = settle(reveal(s, GUARD));
+    expect(s.player.discard.map((p) => p.id)).toEqual(
+      expect.arrayContaining(top3.map((p) => p.id)),
+    );
+    const next3 = s.player.deck.slice(0, 3);
+    const types = new Set(next3.map((p) => card(p).type_code)).size;
+    s.player.form = "alter";
+    s = settle(reveal(s, ATLANTEANS));
+    expect(s.scheme.threat).toBe(types);
+    const top2 = s.player.deck.slice(0, 2);
+    const accel = new Set(top2.map((p) => card(p).type_code)).size;
+    s = settle(reveal(s, ATLANTIS_ATTACKS));
+    expect(
+      s.sideSchemes.find((p) => p.code === ATLANTIS_ATTACKS)!
+        .accelerationTokens,
+    ).toBe(accel);
     exact(s);
   });
 });

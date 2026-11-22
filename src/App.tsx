@@ -494,6 +494,8 @@ import {
   fneSideSchemeCaption,
 } from "./game/fear-no-evil";
 import {
+  HORN_OF_PROTEUS,
+  NEPTUNES_TRIDENT,
   cwAttachmentCaption,
   cwMainNote,
   cwPreviewCode,
@@ -3140,7 +3142,23 @@ export default function App() {
                           </div>
                         </div>
                       ))}
-                      {villain.id === "cw_captain_marvel" ? (
+                      {villain.id === "cw_captain_america" ? (
+                        <p className="setting-help">
+                          Civil War in cooperative mode: Captain America is the
+                          villain, through stages I and II (III and IV in
+                          Expert). One of four stage 1 and one of four stage 2
+                          Resistance schemes is played; his preconstructed pair
+                          is Gathering Support and Secret Avengers, and with
+                          more than one player stage 1 starts with 2 threat per
+                          hero. Fearless Determination starts in play and
+                          Cap&apos;s Shield on him: it gives him a tough status
+                          card and retaliate 1 whenever it attaches to him, and
+                          a hero whose basic attack damages him takes it. Stages
+                          II and IV deal each player an encounter card and
+                          cannot be damaged in the phase they arrive. New
+                          Avengers, Secret Avengers and Namor are preselected.
+                        </p>
+                      ) : villain.id === "cw_captain_marvel" ? (
                         <p className="setting-help">
                           Civil War in cooperative mode: Captain Marvel is the
                           villain, through stages I and II (III and IV in
@@ -7015,6 +7033,9 @@ function AttachedCards({
                 // Fear No Evil: the Art pieces, Electric Charge, Hardheaded
                 // and Flight Serum.
                 ...FNE_ACTION_CODES,
+                // Civil War: Neptune's Trident and Horn of Proteus.
+                NEPTUNES_TRIDENT,
+                HORN_OF_PROTEUS,
               ].includes(p.code)
                 ? abilityOptions(game, p)
                 : []),

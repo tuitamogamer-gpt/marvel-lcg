@@ -1,8 +1,8 @@
-# Civil War, cooperative mode: parts one and two
+# Civil War, cooperative mode: parts one to three
 
 `src/game/civil-war.ts` adds Marvel Champions: Civil War's cooperative mode
-with its first two leaders. It covers 74 printed faces, 47 in part one and 27
-in part two.
+with its first three leaders. It covers 119 printed faces: 47 in part one, 27
+in part two and 45 in part three.
 
 Part one:
 
@@ -39,30 +39,53 @@ Part two:
   Bounty Hunting, Heroes for Hire) and Paladin (Paladin, Paladin's Pistol ×2,
   Bounty Hunting, Government Contractor).
 
+Part three:
+
+- **Captain America's leader set:** Captain America I–IV, Cap's Shield, Cap's
+  Helmet, Super-Soldier Serum (×2), Shield Block, Shield Toss (×2), Heroic
+  Strike (×2) and Fearless Determination. His four player cards (No, You
+  Move!, Fighting Dirty, Recruited by Cap and The People's Hero) belong to
+  competitive mode and stay unsupported.
+- **The Resistance main schemes:** the four Superhero Resistance (1A) faces
+  with Gathering Support, Open Rebellion, Rallying Call and Going Underground
+  (1B), and the four Resistance Tactics (2A) faces with Secret Avengers,
+  Neighborhood Protectors, Guerilla Warfare and Superhero Jailbreak (2B).
+- **Four more modular sets**, selectable in every scenario with modular sets:
+  New Avengers (Falcon, Hercules, Goliath, Freedom Fighters, New Avengers),
+  Secret Avengers (Black Panther, Spectrum, Freedom Fighters, Switching Sides,
+  Secret Avengers), Namor (Namor, Neptune's Trident, Horn of Proteus,
+  Imperius Rex!, Ruler of Atlantis) and Atlanteans (Atlantean Guard ×3,
+  Atlanteans, Atlantis Attacks).
+
 ## The scenarios
 
-The Iron Man (`cw_iron_man`) and Captain Marvel (`cw_captain_marvel`)
-scenarios play the leader as the villain: stages I and II in Standard, III and
+The Iron Man (`cw_iron_man`), Captain Marvel (`cw_captain_marvel`) and Captain
+America (`cw_captain_america`) scenarios play the leader as the villain: stages I and II in Standard, III and
 IV in Expert, as the 1A face lists. The encounter deck is the leader's set,
 the core Standard set (or Standard II/III), the Expert set in Expert, and three
 modular sets. Mighty Avengers, The Initiative and Maria Hill are preselected
-for Iron Man; Cape-Killer, Martial Law and Heroes for Hire for Captain Marvel.
+for Iron Man; Cape-Killer, Martial Law and Heroes for Hire for Captain Marvel;
+New Avengers, Secret Avengers and Namor for Captain America, who plays the
+Resistance main schemes.
 
 Each side's four stage 1 and four stage 2 main schemes share the same A
 faces. The lobby offers each stage's four B faces; **Random** (the default)
 picks them from the seed, so consecutive seeds cover all sixteen pairs, and a
-rematch with the same seed keeps them. Captain Marvel's lobby help names her
-preconstructed pair, S.H.I.E.L.D. Recruits and Hunting Rebel Heroes. The
+rematch with the same seed keeps them. The lobby help names the preconstructed
+pairs: S.H.I.E.L.D. Recruits and Hunting Rebel Heroes for Captain Marvel,
+Gathering Support and Secret Avengers for Captain America. The
 chosen stage 1B starts with no threat, plus hinder 2 per hero with more than
 one player.
 
 Setup runs after the opening hands, as every scenario's setup does here:
-Superhero Registration Act's cooperative Setup reveals the leader's side
-scheme (Stark Tower or Alpha Flight Station). Iron Man I's Setup (III's When
+Superhero Registration Act's (or Superhero Resistance's) cooperative Setup
+reveals the leader's side scheme (Stark Tower, Alpha Flight Station or Fearless
+Determination). Iron Man I's Setup (III's When
 Revealed in Expert) reveals the Iron Man attachment the players choose from
 the encounter deck; Captain Marvel I's and III's Setup attaches Energy
-Channel to her. S.H.I.E.L.D. Recruits deals the minions the players choose
-facedown, one to each player.
+Channel to her, and Captain America I's and III's attaches Cap's Shield to
+him. S.H.I.E.L.D. Recruits and Gathering Support deal the minions the players
+choose facedown, one to each player.
 
 ## Cooperative mode readings
 
@@ -181,26 +204,88 @@ facedown, one to each player.
   The attached character's attack gains ranged and overkill, and the pistol is
   discarded after that attack.
 
+## Rules notes: Captain America and the Resistance schemes
+
+- Cap's Shield is permanent. Its character gains retaliate 1, and attacks
+  against that character lose piercing. After a hero's basic attack (one that
+  uses their ATK) damages Captain America, the shield attaches to that hero;
+  after his attack damages the hero holding it, it attaches to him again. Each
+  time it attaches to him, his stages give him a tough status card. Its
+  Forced Response and retaliate both follow an attack: the first player orders
+  them.
+- Shield Block gives him a tough status card if the shield is on him, and
+  otherwise the shield; either way he gets a facedown boost card. Shield Toss
+  deals 2 damage to each character a hero controls while the shield is on him,
+  and otherwise attaches it; against an alter-ego he schemes. Heroic Strike
+  has him attack a hero and stuns a character the attack damages, or makes an
+  alter-ego discard an ally or upgrade. Fearless Determination (amplify icon)
+  attaches the shield when defeated and has him activate against the
+  defeating player.
+- Cap's Helmet (+1 SCH) gives him stalwart and comes off for 3 resources of
+  one type after a basic attack, like Captain Marvel's. Super-Soldier Serum
+  (+2 ATK) gives his attack overkill and is discarded after it.
+- Open Rebellion places 1 threat when a player reveals a treachery, once per
+  phase for each player, like Cut Off Support. Rallying Call gives each minion
+  guard, and Going Underground gives the enemy leader steady. Secret Avengers
+  gives him +1 ATK while attacking, +2 against an undefended attack.
+  Neighborhood Protectors deals side schemes facedown as it is revealed, like
+  The Initiative. Guerilla Warfare places 1 threat after each status card on
+  the enemy leader. Superhero Jailbreak has each player discard the top
+  encounter card after step 1 of the villain phase; a minion enters play
+  engaged with them.
+
+## Rules notes: New Avengers, Secret Avengers, Namor and Atlanteans
+
+- Falcon, Hercules, Goliath, Black Panther and Spectrum have Teamwork
+  (Avenger) and become the villain's facedown boost cards when defeated. As
+  boost cards, Falcon confuses you, Hercules stuns you and Goliath gives the
+  villain a tough status card, each gaining 2 boost icons when that status was
+  already there; Black Panther exhausts each upgrade you control and Spectrum
+  a character you choose.
+- Freedom Fighters resolves the Boost ability of each minion in play, and
+  gains surge when none has one; as a boost card it resolves those of the
+  minions engaged with you. Switching Sides discards an ally you control, or
+  gains surge.
+- New Avengers (hinder 1 per hero) shuffles the minions of the encounter
+  discard pile back into the deck when defeated. Secret Avengers (hinder 1 per
+  hero) gives the villain one of the top 5 encounter cards as a facedown boost
+  card, chosen by the grim rule.
+- Namor activates against you as he is revealed. Neptune's Trident (+1 ATK)
+  gives its character's attacks piercing and Horn of Proteus (+1 SCH) gives
+  its character a tough status card as it schemes; both attach to Namor,
+  otherwise the villain, and leave for their Hero Actions. Imperius Rex! has
+  Namor activate, otherwise the villain; its boost adds a boost card. Ruler of
+  Atlantis keeps the Atlantis minions from taking damage.
+- Atlantean Guard and Atlanteans discard the top 3 cards of your deck;
+  Atlanteans places 1 threat (against an alter-ego) or 1 indirect damage (a
+  hero) for each card type among them. Atlantis Attacks discards 1 card per
+  player and holds 1 acceleration token for each card type.
+
 ## The table
 
-Energy Channel shows its counters and Mark V Armor its damage, and Unregistered
-Super offers its Alter-Ego Action as a button on the card.
+Energy Channel shows its counters, Mark V Armor its damage and Cap's Shield
+its effect on the character holding it. Unregistered Super, Neptune's Trident
+and Horn of Proteus offer their actions as buttons on the cards.
 
 ## Verification
 
-`tests/civil-war-engine.test.ts` exercises every card in 61 cases with the
+`tests/civil-war-engine.test.ts` exercises every card in 86 cases with the
 original physical cards across JSON save/reload boundaries, conserving every
 leader and modular card in exactly one zone. `scripts/civil-war-check.mjs`
-(`npm run test:civil-war`) drives both lobbies, both tables, the Hero
-Responses against Iron Man's armor and Captain Marvel's Helmet, Unregistered
-Super's Alter-Ego Action and two crowded boards at four widths: 36 flows, 52
-accessibility audits and 52 layout checks against the production build.
+(`npm run test:civil-war`) drives the three lobbies and tables, the Hero
+Responses against Iron Man's armor and Captain Marvel's Helmet, Cap's Shield
+changing hands, Unregistered Super's and Neptune's Trident's actions and three
+crowded boards at four widths: 56 flows, 80 accessibility audits and 80 layout
+checks against the production build.
 
-The source matrix adds the Captain Marvel scenario with every modular set and
-the four part-two modular sets to every other scenario: 707,400
-configurations in twenty shards of 35,370 (the CI matrix grows from sixteen
-shards to keep each well inside its time limit). All 670,572 earlier names and
-seeds hash identically to the complete grid of `8f2f56b`, and those of part
-one to the complete grid of `f83e060`. All 36,828 new cases (12,204 for the
-Captain Marvel scenario and 24,624 for the part-two sets elsewhere) pass on
-the first run.
+The source matrix adds the Captain America scenario with every modular set
+and the four part-three modular sets to every other scenario: 745,092
+configurations in twenty shards of 37,254 or 37,255. All 707,400 earlier names
+and seeds hash identically to the complete grid of `bb3218f`, those of part
+two to the complete grid of `8f2f56b` and those of part one to the complete
+grid of `f83e060`. All 37,692 new cases (12,636 for the Captain America
+scenario and 25,056 for the part-three sets elsewhere) pass. The first run
+caught Freedom Fighters resolving Boost abilities written for the boost card
+itself on minions in play: Hellfire Pawn's "put into play" stopped a mission
+and Zola's Mutate was shuffled into the encounter deck while still in play.
+Such abilities now have no effect when Freedom Fighters resolves them.

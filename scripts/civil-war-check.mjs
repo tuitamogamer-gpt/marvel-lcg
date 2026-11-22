@@ -6,12 +6,13 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
-// Civil War in cooperative mode (parts one and two) through the public UI:
-// the Iron Man and Captain Marvel scenarios' lobbies with their main scheme
-// choices and the tables they set up, the Hero Responses that strip Iron
-// Man's armor and Captain Marvel's Helmet after a basic attack, Unregistered
-// Super's Alter-Ego Action, and boards with the Registration schemes and the
-// eight modular sets, at four widths, with accessibility and layout audits and
+// Civil War in cooperative mode (parts one to three) through the public UI:
+// the Iron Man, Captain Marvel and Captain America scenarios' lobbies with
+// their main scheme choices and the tables they set up, the Hero Responses
+// that strip Iron Man's armor and Captain Marvel's Helmet, Cap's Shield
+// changing hands after a basic attack, Unregistered Super's and Neptune's
+// Trident's actions, and boards with both sides' schemes and the twelve
+// modular sets, at four widths, with accessibility and layout audits and
 // exact reloads. Card rules are covered by the engine tests.
 const output = process.env.OUTPUT_DIR || "output/civil-war/browser";
 const url = process.env.BASE_URL || "http://127.0.0.1:5174";
@@ -33,8 +34,8 @@ await build({
       "import {syncSeat} from './src/game/team.ts';",
       "export {cwMainNote} from './src/game/civil-war.ts';",
       "export function fixture(kind){",
-      " const cm=kind.startsWith('cm-');",
-      " const config={heroId:'spider_man',aspect:'justice',villainId:cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:cm?'56096b':'56122b',cwStageTwo:cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:{})};",
+      " const cm=kind.startsWith('cm-');const ca=kind.startsWith('ca-');",
+      " const config={heroId:'spider_man',aspect:'justice',villainId:ca?'cw_captain_america':cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:ca?'56141b':cm?'56096b':'56122b',cwStageTwo:ca?'56142b':cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:ca?{modules:['new_avengers','namor_modular','atlanteans']}:{})};",
       " let s=newGame(config);",
       " function command(c){s=dispatch(s,c);if(s.error)throw Error(s.error);}",
       " for(let n=0;n<200;n++){",
@@ -44,7 +45,7 @@ await build({
       " }",
       " if(s.phase!=='player'||s.prompt||s.review)throw Error('Original setup incomplete');",
       " s.player.form='hero';s.player.deck.push(...s.player.hand.splice(0));",
-      " const take=(code)=>{for(const zone of [s.encounter.deck,s.encounter.discard,s.attachments,s.sideSchemes]){const i=zone.findIndex(p=>p.code===code);if(i>=0){const p=zone.splice(i,1)[0];delete p.attachedTo;return p;}}throw Error('Missing '+code);};",
+      " const take=(code)=>{for(const zone of [s.encounter.deck,s.encounter.discard,s.encounter.dealt,s.attachments,s.sideSchemes]){const i=zone.findIndex(p=>p.code===code);if(i>=0){const p=zone.splice(i,1)[0];delete p.attachedTo;delete p.dealtTo;return p;}}throw Error('Missing '+code);};",
       " for(const p of [...s.attachments]){s.attachments.splice(s.attachments.indexOf(p),1);delete p.attachedTo;s.encounter.discard.push(p);}",
       " s.villain.tough=false;s.villain.toughCards=0;",
       " const attach=(code,to)=>{const p=take(code);p.attachedTo=to;s.attachments.push(p);return p;};",
@@ -56,6 +57,9 @@ await build({
       " else if(kind==='cm-helmet'){result.channel=attach('56098',s.villain.id).id;result.helmet=attach('56099',s.villain.id).id;for(const code of ['01002','01006','01007'])s.player.hand.push(makePiece(s,code));result.cards=['Black Cat','Aunt May','Spider-Tracer'];result.hp=s.villain.hp;}",
       " else if(kind==='cm-unregistered'){s.player.form='alter';const obligation=take('56106');s.player.inPlay.push(obligation);result.obligation=obligation.id;const card=makePiece(s,'01003');s.player.hand.push(card);result.card=card.id;}",
       " else if(kind==='cm-board'){s.scheme={code:'56097b',threat:3,index:1};const channel=attach('56098',s.villain.id);channel.counters=3;attach('56100',s.villain.id);attach('56099',s.villain.id);enemy('56105');const paladin=enemy('56117');attach('56118',paladin.id);scheme('56111',2);scheme('56120',3);s.player.inPlay.push(take('56106'));}",
+      " else if(kind==='ca-shield'){result.shield=attach('56143',s.villain.id).id;result.hp=s.villain.hp;}",
+      " else if(kind==='ca-trident'){result.trident=attach('56161',s.villain.id).id;const energy=makePiece(s,'01088');const strength=makePiece(s,'01090');s.player.hand.push(energy,strength);result.cards=['Energy','Strength'];}",
+      " else if(kind==='ca-board'){s.scheme={code:'56142b',threat:3,index:1};attach('56143','hero:'+s.activePlayerId);attach('56144',s.villain.id);attach('56145',s.villain.id);const namor=enemy('56160');attach('56161',namor.id);attach('56162',namor.id);enemy('56150');scheme('56164',3);const atlantis=scheme('56167',3);atlantis.accelerationTokens=2;}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
       "}",
@@ -330,6 +334,130 @@ try {
     await audit("armor", width);
     await resumeExact();
     checks.push(`${width}: a basic attack strips Iron Man's armor`);
+
+    // Captain America with his preconstructed schemes, or ones from the seed.
+    for (const [difficulty, one, two] of [
+      ["standard", "Gathering Support", "Secret Avengers"],
+      ["expert", "Random", "Random"],
+    ]) {
+      await open(width);
+      await page
+        .locator(".villain-tabs")
+        .getByRole("button", { name: "Captain America", exact: true })
+        .click();
+      await page
+        .getByText(/^Civil War in cooperative mode: Captain America/)
+        .waitFor();
+      await line("Difficulty")
+        .getByRole("button", {
+          name: difficulty === "expert" ? "Expert" : "Standard",
+          exact: true,
+        })
+        .click();
+      await line("Stage 1 scheme")
+        .getByRole("button", { name: one, exact: true })
+        .click();
+      await line("Stage 2 scheme")
+        .getByRole("button", { name: two, exact: true })
+        .click();
+      await audit(`ca-lobby-${difficulty}`, width);
+      await page.locator("#mission-seed").fill("56137");
+      await page.locator("#start-btn").click();
+      let s = await settle();
+      await page
+        .getByRole("button", { name: "Keep hand & begin", exact: true })
+        .click();
+      s = await settle();
+      assert.equal(s.phase, "player");
+      assert.equal(s.villainId, "cw_captain_america");
+      assert.equal(
+        s.villain.code,
+        difficulty === "expert" ? "56139" : "56137",
+        "Captain America I, or III in expert mode",
+      );
+      if (one !== "Random")
+        assert.deepEqual(s.civilWar.schemes, ["56141b", "56142b"]);
+      assert.ok(
+        s.sideSchemes.some((p) => p.code === "56149"),
+        "Fearless Determination is in play",
+      );
+      assert.ok(
+        s.attachments.some(
+          (p) => p.code === "56143" && p.attachedTo === s.villain.id,
+        ),
+        "Cap's Shield is on Captain America",
+      );
+      assert.ok(s.villain.tough, "the shield made him tough");
+      await audit(`ca-table-${difficulty}`, width);
+      await resumeExact();
+      checks.push(`${width}: the ${difficulty} lobby sets up Captain America`);
+    }
+
+    // Cap's Shield: a basic attack that damages Captain America takes it.
+    data = fixture("ca-shield");
+    await open(width, data.state);
+    await page.getByRole("button", { name: /^Attack Deal damage/ }).click();
+    s = await settle();
+    assert.equal(s.villain.hp, data.hp - 2, "Peter's 2 ATK");
+    assert.equal(
+      s.attachments.find((p) => p.id === data.shield).attachedTo,
+      "hero:" + s.activePlayerId,
+      "Spider-Man takes Cap's Shield",
+    );
+    await onBoard("Retaliate 1 · attacks against its character lose piercing");
+    await audit("ca-shield", width);
+    await resumeExact();
+    checks.push(`${width}: a basic attack takes Cap's Shield`);
+
+    // Neptune's Trident: its Hero Action spends energy and physical.
+    data = fixture("ca-trident");
+    await open(width, data.state);
+    await page
+      .getByRole("button", {
+        name: "Hero Action · spend energy and physical: discard Neptune's Trident",
+        exact: true,
+      })
+      .first()
+      .click();
+    assert.equal((await saved()).prompt.kind, "payment");
+    for (const name of data.cards)
+      await page
+        .getByRole("button", { name: new RegExp("^" + name + " ·") })
+        .first()
+        .click();
+    await page
+      .getByRole("button", { name: "Confirm payment", exact: true })
+      .click();
+    s = await settle();
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.trident),
+      "Neptune's Trident is discarded",
+    );
+    await audit("ca-trident", width);
+    await resumeExact();
+    checks.push(`${width}: Neptune's Trident's Hero Action`);
+
+    // Captain America's board: Secret Avengers, the shield on Spider-Man,
+    // his Helmet and Serum, Namor with his Trident and Horn, Falcon, Ruler
+    // of Atlantis and Atlantis Attacks with acceleration tokens.
+    data = fixture("ca-board");
+    await open(width, data.state);
+    for (const name of [
+      "Secret Avengers",
+      "Cap's Shield",
+      "Cap's Helmet",
+      "Super-Soldier Serum",
+      "Namor",
+      "Neptune's Trident",
+      "Horn of Proteus",
+      "Falcon",
+      "Ruler of Atlantis",
+      "Atlantis Attacks",
+    ])
+      await onBoard(name);
+    await audit("ca-board", width);
+    await resumeExact();
+    checks.push(`${width}: the Captain America board passes its audits`);
 
     // Captain Marvel's Helmet: after a basic attack against her, Energy
     // Channel gains a counter, then 3 energy discard the Helmet.

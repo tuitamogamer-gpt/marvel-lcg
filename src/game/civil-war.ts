@@ -173,6 +173,95 @@ export const PALADIN = "56117";
 export const PALADINS_PISTOL = "56118";
 export const GOVERNMENT_CONTRACTOR = "56120";
 
+// Captain America's leader set: the Resistance side.
+export const CW_CAPTAIN_AMERICA_ID = "cw_captain_america";
+export const CAPTAIN_AMERICA_STAGES: readonly string[] = [
+  "56137",
+  "56138",
+  "56139",
+  "56140",
+];
+/** The four identical A faces of each Resistance stage. */
+export const SUPERHERO_RESISTANCE: readonly string[] = [
+  "56141a",
+  "56172a",
+  "56199a",
+  "56200a",
+];
+export const RESISTANCE_TACTICS: readonly string[] = [
+  "56142a",
+  "56173a",
+  "56201a",
+  "56202a",
+];
+export const GATHERING_SUPPORT = "56141b";
+export const OPEN_REBELLION = "56172b";
+export const RALLYING_CALL = "56199b";
+export const GOING_UNDERGROUND = "56200b";
+export const SECRET_AVENGERS_STAGE = "56142b";
+export const NEIGHBORHOOD_PROTECTORS = "56173b";
+export const GUERILLA_WARFARE = "56201b";
+export const SUPERHERO_JAILBREAK = "56202b";
+export const RESISTANCE_STAGE_ONE: readonly string[] = [
+  GATHERING_SUPPORT,
+  OPEN_REBELLION,
+  RALLYING_CALL,
+  GOING_UNDERGROUND,
+];
+export const RESISTANCE_STAGE_TWO: readonly string[] = [
+  SECRET_AVENGERS_STAGE,
+  NEIGHBORHOOD_PROTECTORS,
+  GUERILLA_WARFARE,
+  SUPERHERO_JAILBREAK,
+];
+export const CAPS_SHIELD = "56143";
+export const CAPS_HELMET = "56144";
+export const SUPER_SOLDIER_SERUM = "56145";
+export const CAPTAIN_AMERICA_ATTACHMENTS: readonly string[] = [
+  CAPS_HELMET,
+  SUPER_SOLDIER_SERUM,
+];
+export const SHIELD_BLOCK = "56146";
+export const SHIELD_TOSS = "56147";
+export const HEROIC_STRIKE = "56148";
+export const FEARLESS_DETERMINATION = "56149";
+/** Captain America's four player cards are for competitive mode only. */
+export const CAPTAIN_AMERICA_COMPETITIVE_CODES: readonly string[] = [
+  "56207",
+  "56208",
+  "56209",
+  "56210",
+];
+// New Avengers.
+export const FALCON = "56150";
+export const HERCULES = "56151";
+export const GOLIATH = "56152";
+export const FREEDOM_FIGHTERS: readonly string[] = ["56153", "56157"];
+export const NEW_AVENGERS_SCHEME = "56154";
+// Secret Avengers.
+export const BLACK_PANTHER = "56155";
+export const SPECTRUM = "56156";
+export const SWITCHING_SIDES = "56158";
+export const SECRET_AVENGERS_SCHEME = "56159";
+/** Their When Defeated gives them to the villain as facedown boost cards. */
+export const RESISTANCE_AVENGERS: readonly string[] = [
+  FALCON,
+  HERCULES,
+  GOLIATH,
+  BLACK_PANTHER,
+  SPECTRUM,
+];
+// Namor.
+export const NAMOR = "56160";
+export const NEPTUNES_TRIDENT = "56161";
+export const HORN_OF_PROTEUS = "56162";
+export const IMPERIUS_REX = "56163";
+export const RULER_OF_ATLANTIS = "56164";
+// Atlanteans.
+export const ATLANTEAN_GUARD = "56165";
+export const ATLANTEANS = "56166";
+export const ATLANTIS_ATTACKS = "56167";
+
 /** The modular sets of part one: with Iron Man's scenario. */
 export const CW_PART_ONE_MODULAR_SETS = [
   "mighty_avengers",
@@ -187,9 +276,17 @@ export const CW_PART_TWO_MODULAR_SETS = [
   "heroes_for_hire",
   "paladin",
 ] as const;
+/** The modular sets of part three: with Captain America's scenario. */
+export const CW_PART_THREE_MODULAR_SETS = [
+  "new_avengers",
+  "secret_avengers",
+  "namor_modular",
+  "atlanteans",
+] as const;
 export const CW_MODULAR_SETS = [
   ...CW_PART_ONE_MODULAR_SETS,
   ...CW_PART_TWO_MODULAR_SETS,
+  ...CW_PART_THREE_MODULAR_SETS,
 ] as const;
 
 /** The encounter cards that can be revealed, with their own entry and
@@ -237,6 +334,25 @@ export const CIVIL_WAR_SCRIPT_CODES: readonly string[] = [
   PALADIN,
   PALADINS_PISTOL,
   GOVERNMENT_CONTRACTOR,
+  CAPS_SHIELD,
+  ...CAPTAIN_AMERICA_ATTACHMENTS,
+  SHIELD_BLOCK,
+  SHIELD_TOSS,
+  HEROIC_STRIKE,
+  FEARLESS_DETERMINATION,
+  ...RESISTANCE_AVENGERS,
+  ...FREEDOM_FIGHTERS,
+  NEW_AVENGERS_SCHEME,
+  SWITCHING_SIDES,
+  SECRET_AVENGERS_SCHEME,
+  NAMOR,
+  NEPTUNES_TRIDENT,
+  HORN_OF_PROTEUS,
+  IMPERIUS_REX,
+  RULER_OF_ATLANTIS,
+  ATLANTEAN_GUARD,
+  ATLANTEANS,
+  ATLANTIS_ATTACKS,
 ];
 /** The attachments among them. */
 export const CW_ATTACHMENT_CODES: readonly string[] = [
@@ -246,6 +362,10 @@ export const CW_ATTACHMENT_CODES: readonly string[] = [
   ENERGY_CHANNEL,
   ...CAPTAIN_MARVEL_ATTACHMENTS,
   PALADINS_PISTOL,
+  CAPS_SHIELD,
+  ...CAPTAIN_AMERICA_ATTACHMENTS,
+  NEPTUNES_TRIDENT,
+  HORN_OF_PROTEUS,
 ];
 /** Unregistered Super stays in its player's play area. */
 export const CW_IN_PLAY_OBLIGATIONS: readonly string[] = UNREGISTERED_SUPER;
@@ -253,10 +373,15 @@ export const CW_IN_PLAY_OBLIGATIONS: readonly string[] = UNREGISTERED_SUPER;
 export const CIVIL_WAR_CODES: readonly string[] = [
   ...IRON_MAN_STAGES,
   ...CAPTAIN_MARVEL_STAGES,
+  ...CAPTAIN_AMERICA_STAGES,
   ...REGISTRATION_ACT,
   ...REGISTRATION_STAGE_ONE,
   ...PRO_REGISTRATION_TACTICS,
   ...REGISTRATION_STAGE_TWO,
+  ...SUPERHERO_RESISTANCE,
+  ...RESISTANCE_STAGE_ONE,
+  ...RESISTANCE_TACTICS,
+  ...RESISTANCE_STAGE_TWO,
   ...CIVIL_WAR_SCRIPT_CODES,
 ];
 
@@ -272,7 +397,7 @@ interface Leader {
   /** The stage 1 and stage 2 schemes of its preconstructed scenario. */
   preferred: readonly [string, string];
   /** What the first stage's Setup (III's in Expert) does. */
-  setup: "attachment" | "channel";
+  setup: "attachment" | "channel" | "shield";
   /** Stage III also has a When Revealed ability (Iron Man's). */
   thirdRevealed: boolean;
 }
@@ -297,6 +422,17 @@ const LEADERS: Record<string, Leader> = {
     stageTwo: REGISTRATION_STAGE_TWO,
     preferred: [SHIELD_RECRUITS, HUNTING_REBEL_HEROES],
     setup: "channel",
+    thirdRevealed: false,
+  },
+  [CW_CAPTAIN_AMERICA_ID]: {
+    name: "Captain America",
+    stages: CAPTAIN_AMERICA_STAGES,
+    set: "captain_america_leader",
+    sideScheme: FEARLESS_DETERMINATION,
+    stageOne: RESISTANCE_STAGE_ONE,
+    stageTwo: RESISTANCE_STAGE_TWO,
+    preferred: [GATHERING_SUPPORT, SECRET_AVENGERS_STAGE],
+    setup: "shield",
     thirdRevealed: false,
   },
 };
@@ -380,6 +516,8 @@ export interface CivilWarPorts extends MutagenEnginePorts {
   /** A seeded random index below n. */
   pick(s: GameState, n: number): number;
   discardHandCard(s: GameState, playerId: string, id: string): void;
+  /** Resolve this card's printed Boost ability for the player. */
+  resolveBoost(s: GameState, p: Piece, playerId: string): void;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -484,6 +622,24 @@ const printedIcons = (p: Piece) => {
     (c.resource_wild || 0)
   );
 };
+/** A printed Boost ability, as Freedom Fighters resolves them. */
+const hasBoostAbility = (s: GameState, p: Piece) =>
+  !isTextBlank(s, p) && /<b>\s*Boost\s*<\/b>/i.test(card(p).text || "");
+/** Freedom Fighters resolves a minion's Boost ability while the minion is in
+ * play. One written for the boost card itself (putting it into play,
+ * shuffling or dealing it, revealing it, its boost icons, the activation or
+ * attack it joins) has no effect then. Civil War's own boost abilities
+ * resolve here with their in-play reading. */
+const boostResolvesInPlay = (p: Piece) => {
+  if (CIVIL_WAR_SCRIPT_CODES.includes(p.code)) return true;
+  const text = (card(p).text || "").split(/<b>\s*Boost\s*<\/b>/i)[1] || "";
+  return !/into play|into the encounter deck|facedown encounter card|\breveal|\bthis (card|minion|enemy|activation|attack|boost)\b|activat|attack|boost card|boost icon|\[boost\]/i.test(
+    text,
+  );
+};
+/** The printed card types among discarded cards. */
+const cardTypes = (pieces: Piece[]) =>
+  new Set(pieces.map((p) => card(p).type_code)).size;
 /** The topmost S.H.I.E.L.D. minion in the encounter discard pile. */
 const topShieldMinion = (s: GameState) =>
   [...s.encounter.discard]
@@ -570,7 +726,9 @@ export function cwSetupEffects(s: GameState): Effect[] {
     CW("leader-scheme", { actorId }),
     leader.setup === "channel"
       ? CW("energy-channel", { actorId })
-      : CW("search-attachment", { discard: false, actorId }),
+      : leader.setup === "shield"
+        ? CW("shield-attach", { setup: true, actorId })
+        : CW("search-attachment", { discard: false, actorId }),
     ...mainRevealed(s, s.scheme.code, actorId),
   ];
 }
@@ -579,7 +737,7 @@ function mainRevealed(s: GameState, code: string, actorId: string): Effect[] {
   const remaining = playerOrder(s)
     .filter((seat) => !seat.eliminated)
     .map((seat) => seat.id);
-  if (code === SHIELD_RECRUITS)
+  if (code === SHIELD_RECRUITS || code === GATHERING_SUPPORT)
     return [
       CW("deal-search", {
         kind: "minion",
@@ -589,7 +747,7 @@ function mainRevealed(s: GameState, code: string, actorId: string): Effect[] {
         actorId,
       }),
     ];
-  if (code === THE_INITIATIVE)
+  if (code === THE_INITIATIVE || code === NEIGHBORHOOD_PROTECTORS)
     return [
       CW("deal-search", {
         kind: "side_scheme",
@@ -640,10 +798,15 @@ export function cwMainLimit(s: GameState): number | undefined {
 }
 /** Public Outrage: after step 1 of the villain phase. */
 export function cwStepOne(s: GameState): Effect[] {
-  if (!mainIs(s, PUBLIC_OUTRAGE)) return [];
+  const kind = mainIs(s, PUBLIC_OUTRAGE)
+    ? "outrage"
+    : mainIs(s, SUPERHERO_JAILBREAK)
+      ? "jailbreak"
+      : "";
+  if (!kind) return [];
   return playerOrder(s)
     .filter((seat) => !seat.eliminated)
-    .map((seat) => CW("outrage", { playerId: seat.id, actorId: seat.id }));
+    .map((seat) => CW(kind, { playerId: seat.id, actorId: seat.id }));
 }
 /** Cut Off Support: when a player reveals a treachery (once per phase per
  * player), as an interrupt. */
@@ -652,12 +815,17 @@ export function cwTreacheryRevealed(
   p: Piece,
   ports: Pick<CivilWarPorts, "log" | "placeThreat">,
 ) {
-  if (!mainIs(s, CUT_OFF_SUPPORT) || card(p).type_code !== "treachery") return;
+  const scheme = mainIs(s, CUT_OFF_SUPPORT)
+    ? CUT_OFF_SUPPORT
+    : mainIs(s, OPEN_REBELLION)
+      ? OPEN_REBELLION
+      : "";
+  if (!scheme || card(p).type_code !== "treachery") return;
   const playerId = s.activePlayerId;
   const used = (s.civilWar!.cutOff ||= {});
   if (used[playerId] === phaseKey(s)) return;
   used[playerId] = phaseKey(s);
-  ports.log(s, "Cut Off Support: 1 threat for the revealed treachery.", "bad");
+  ports.log(s, `${name(scheme)}: 1 threat for the revealed treachery.`, "bad");
   ports.placeThreat(s, "main", 1);
 }
 /** No Going Back: allies enter play exhausted. */
@@ -684,10 +852,27 @@ export function cwKeyword(
     attached(s, p.id, [PALADINS_PISTOL]).length
   )
     return 1;
+  // Neptune's Trident: the attached character's attacks gain piercing.
+  if (
+    keyword === "Piercing" &&
+    s.attack?.attacker === p.id &&
+    attached(s, p.id, [NEPTUNES_TRIDENT]).length
+  )
+    return 1;
   if (s.villain && p.id === s.villain.id) {
     if (
       keyword === "Stalwart" &&
-      attached(s, p.id, [MARK_V_HELMET, CAPTAIN_MARVELS_HELMET]).length
+      attached(s, p.id, [MARK_V_HELMET, CAPTAIN_MARVELS_HELMET, CAPS_HELMET])
+        .length
+    )
+      return 1;
+    // Going Underground: the enemy leader gains steady.
+    if (keyword === "Steady" && mainIs(s, GOING_UNDERGROUND)) return 1;
+    // Super-Soldier Serum: Captain America's attack gains overkill.
+    if (
+      keyword === "Overkill" &&
+      s.attack?.attacker === p.id &&
+      attached(s, p.id, [SUPER_SOLDIER_SERUM]).length
     )
       return 1;
     // Energy Channel: Captain Marvel's attack gains overkill.
@@ -699,7 +884,9 @@ export function cwKeyword(
       return 1;
     if (keyword === "Ranged" && attached(s, p.id, [POWERED_GAUNTLETS]).length)
       return 1;
-    if (keyword === "Retaliate") return attached(s, p.id, [ARC_REACTOR]).length;
+    // Arc Reactor; Cap's Shield gives its character retaliate 1.
+    if (keyword === "Retaliate")
+      return attached(s, p.id, [ARC_REACTOR, CAPS_SHIELD]).length;
     if (
       keyword === "Piercing" &&
       s.civilWar?.piercing &&
@@ -710,10 +897,13 @@ export function cwKeyword(
   }
   const minion = s.minions.find((m) => m.id === p.id);
   if (!minion) return 0;
-  // Homeland Security and S.H.I.E.L.D. Patrol: each minion gains guard.
+  // Homeland Security, Rallying Call and S.H.I.E.L.D. Patrol: each minion
+  // gains guard.
   if (
     keyword === "Guard" &&
-    (mainIs(s, HOMELAND_SECURITY) || sideScheme(s, SHIELD_PATROL))
+    (mainIs(s, HOMELAND_SECURITY) ||
+      mainIs(s, RALLYING_CALL) ||
+      sideScheme(s, SHIELD_PATROL))
   )
     return 1;
   // Venom: his attacks gain piercing.
@@ -763,6 +953,18 @@ export function cwEnemyStat(
   kind: "attack" | "scheme",
   playerId?: string,
 ): number {
+  if (
+    kind === "attack" &&
+    s.villain &&
+    p.id === s.villain.id &&
+    mainIs(s, SECRET_AVENGERS_STAGE) &&
+    s.attack?.attacker === p.id
+  )
+    // +1 ATK while attacking, +2 instead when the attack is undefended.
+    return (!s.attack.defender || s.attack.defender === "none") &&
+      !s.attack.eventDefense
+      ? 2
+      : 1;
   if (kind === "attack") {
     const m = s.minions.find((q) => q.id === p.id);
     return m?.code === CAPE_KILLER &&
@@ -782,7 +984,11 @@ export function cwEnemyStat(
 }
 /** Executive Order's boost: 3 boost icons while Maria Hill is in play. */
 export function cwBoostIcons(s: GameState, p: Piece): number {
-  return p.code === EXECUTIVE_ORDER && live(s, p) && mariaHillInPlay(s) ? 3 : 0;
+  const gained = (s.attack || s.scheming)?.cwExtraIcons?.[p.id] || 0;
+  return (
+    gained +
+    (p.code === EXECUTIVE_ORDER && live(s, p) && mariaHillInPlay(s) ? 3 : 0)
+  );
 }
 /** "This card gains surge." */
 export function cwRevealCard(s: GameState, p: Piece, c: Card): Card {
@@ -796,7 +1002,13 @@ export function cwRevealCard(s: GameState, p: Piece, c: Card): Card {
     (MIGHTY_AVENGERS.includes(p.code) &&
       !s.minions.some((m) => hasWhenRevealed(s, m))) ||
     (p.code === EXECUTIVE_ORDER && mariaHillInPlay(s)) ||
-    (p.code === EXCESSIVE_FORCE && !s.minions.length);
+    (p.code === EXCESSIVE_FORCE && !s.minions.length) ||
+    // Freedom Fighters: no minion in play has a Boost ability to resolve.
+    (FREEDOM_FIGHTERS.includes(p.code) &&
+      !s.minions.some((m) => hasBoostAbility(s, m))) ||
+    // Switching Sides: no ally leaves play.
+    (p.code === SWITCHING_SIDES &&
+      !controlled(s, s.activePlayerId, ["ally"]).length);
   return surge ? { ...c, text: `Surge.\n${c.text || ""}` } : c;
 }
 /** Mark V Armor takes Iron Man's damage. */
@@ -817,6 +1029,13 @@ export function cwDamageProhibited(
     target === s.villain.id
   )
     return `${name(s.villain)} cannot take damage this phase.`;
+  const minion = s.minions.find((m) => m.id === target);
+  if (
+    minion &&
+    sideScheme(s, RULER_OF_ATLANTIS) &&
+    traitsOf(minion).includes("Atlantis")
+  )
+    return "Ruler of Atlantis: each Atlantis minion cannot take damage.";
   if (!fromAttack) return undefined;
   const decoy = attached(s, target, [LIFE_MODEL_DECOY])[0];
   if (!decoy) return undefined;
@@ -849,16 +1068,77 @@ export function cwAttackCap(
   );
   return 3;
 }
-/** Energy Channel: after a hero attacks Captain Marvel. */
-export function cwAfterHeroAttack(s: GameState, target: string): Effect[] {
-  if (!s.villain || target !== s.villain.id || !channel(s)) return [];
+/** After a hero attacks the villain: Energy Channel gains a counter, and
+ * Cap's Shield goes to a hero who used their ATK and damaged him. */
+export function cwAfterHeroAttack(
+  s: GameState,
+  target: string,
+  attack: { basic?: boolean; damage?: number } = {},
+): Effect[] {
+  if (!s.villain || target !== s.villain.id) return [];
+  const effects: Effect[] = [];
+  if (
+    attack.basic &&
+    (attack.damage || 0) > 0 &&
+    attached(s, s.villain.id, [CAPS_SHIELD]).length
+  )
+    effects.push(
+      CW("shield-to-hero", {
+        playerId: s.activePlayerId,
+        actorId: s.activePlayerId,
+      }),
+    );
+  if (channel(s))
+    effects.push(
+      CW("channel-attacked", {
+        attacker: "hero",
+        playerId: s.activePlayerId,
+        actorId: s.activePlayerId,
+      }),
+    );
+  return effects;
+}
+/** Cap's Shield: the hero it is attached to gains retaliate 1. */
+export function cwHeroRetaliate(s: GameState, playerId: string): number {
+  return s.attachments.filter(
+    (a) => a.code === CAPS_SHIELD && a.attachedTo === `hero:${playerId}`,
+  ).length;
+}
+/** Cap's Shield: attacks against its character lose piercing. */
+export function cwPiercingLost(s: GameState, target: string): boolean {
+  const id =
+    target === "hero"
+      ? `hero:${s.activePlayerId}`
+      : target === "villain" && s.villain
+        ? s.villain.id
+        : target;
+  return s.attachments.some(
+    (a) => a.code === CAPS_SHIELD && a.attachedTo === id,
+  );
+}
+/** Guerilla Warfare: after a status card is placed on the enemy leader. */
+export function cwStatusPlaced(s: GameState, id: string): Effect[] {
+  if (!s.villain || id !== s.villain.id || !mainIs(s, GUERILLA_WARFARE))
+    return [];
   return [
-    CW("channel-attacked", {
-      attacker: "hero",
-      playerId: s.activePlayerId,
-      actorId: s.activePlayerId,
+    CW("log", {
+      text: "Guerilla Warfare: 1 threat for the status card on the villain.",
+      kind: "bad",
     }),
+    E("threat", { target: "main", amount: 1 }),
   ];
+}
+/** Horn of Proteus: when the attached character schemes, it gets a tough
+ * status card. */
+export function cwSchemes(
+  s: GameState,
+  p: Piece,
+  ports: Pick<CivilWarPorts, "giveTough" | "log">,
+) {
+  const horn = attached(s, p.id, [HORN_OF_PROTEUS])[0];
+  if (!horn || p.tough) return;
+  ports.giveTough(s, p);
+  ports.log(s, `Horn of Proteus: ${name(p)} gets a tough status card.`, "bad");
 }
 /** Energy Channel: after an ally attacks Captain Marvel. */
 export function cwAfterAllyAttack(
@@ -882,17 +1162,29 @@ export function cwAfterAllyAttack(
  * character. */
 export function cwAfterAttack(
   s: GameState,
-  r: { token: string; attackerId: string; defeated: boolean },
+  r: {
+    token: string;
+    attackerId: string;
+    defeated: boolean;
+    targetId?: string;
+    playerId?: string;
+    damage?: number;
+    identityDamage?: number;
+    marker?: string;
+  },
 ): MutagenForcedResponse[] {
   const responses: MutagenForcedResponse[] = [];
-  const pistols = s.attachments.filter(
-    (a) => a.attachedTo === r.attackerId && a.code === PALADINS_PISTOL,
+  // Paladin's Pistol and Super-Soldier Serum: discarded after the attack.
+  const spent = s.attachments.filter(
+    (a) =>
+      a.attachedTo === r.attackerId &&
+      (a.code === PALADINS_PISTOL || a.code === SUPER_SOLDIER_SERUM),
   );
-  if (pistols.length)
+  if (spent.length)
     responses.push({
       id: `${r.token}:cw-pistol`,
-      title: "Paladin's Pistol",
-      effects: [CW("pistol-discard", { ids: pistols.map((a) => a.id) })],
+      title: name(spent[0]),
+      effects: [CW("pistol-discard", { ids: spent.map((a) => a.id) })],
     });
   if (
     r.defeated &&
@@ -907,6 +1199,37 @@ export function cwAfterAttack(
       sourceId: s.villain.id,
       title: name(s.villain),
       effects: [CW("energy", { amount: 1, source: s.villain.code })],
+    });
+  const heroId = r.playerId ? `hero:${r.playerId}` : "";
+  const heroDamaged =
+    (!!heroId && r.targetId === heroId && (r.damage || 0) > 0) ||
+    (r.identityDamage || 0) > 0;
+  // Heroic Strike: a character this attack damages is stunned.
+  if (r.marker === "cw:heroic-done" && ((r.damage || 0) > 0 || heroDamaged))
+    responses.push({
+      id: `${r.token}:cw-heroic`,
+      title: name(HEROIC_STRIKE),
+      effects: [
+        CW("heroic-stun", {
+          targetId: r.targetId,
+          hero: heroDamaged,
+          playerId: r.playerId,
+          actorId: r.playerId,
+        }),
+      ],
+    });
+  // Cap's Shield: back to Captain America after his attack damages the hero
+  // it is attached to.
+  if (
+    s.villain &&
+    r.attackerId === s.villain.id &&
+    heroDamaged &&
+    s.attachments.some((a) => a.code === CAPS_SHIELD && a.attachedTo === heroId)
+  )
+    responses.push({
+      id: `${r.token}:cw-shield`,
+      title: name(CAPS_SHIELD),
+      effects: [CW("shield-attach", { actorId: r.playerId })],
     });
   return responses;
 }
@@ -924,7 +1247,10 @@ export function cwEngaged(s: GameState, p: Piece): Effect[] {
 }
 /** Dangerous Recruits: a defeated minion becomes a facedown boost card. */
 export function cwMinionDefeated(s: GameState, m: Piece): Effect[] {
-  return sideScheme(s, DANGEROUS_RECRUITS) ? [CW("recruit", { id: m.id })] : [];
+  const own = RESISTANCE_AVENGERS.includes(m.code) && !isTextBlank(s, m);
+  return own || sideScheme(s, DANGEROUS_RECRUITS)
+    ? [CW("recruit", { id: m.id })]
+    : [];
 }
 /** Negative Zone Prison: after an ally is defeated by an enemy attack. */
 export function cwAllyDefeated(
@@ -957,6 +1283,14 @@ export function cwSchemeDefeated(
     return [
       CW("deal-unregistered", { playerId, source: p.code, actorId: playerId }),
     ];
+  if (p.code === FEARLESS_DETERMINATION)
+    return [
+      CW("shield-attach", { actorId: playerId }),
+      CW("fearless", { playerId, actorId: playerId }),
+    ];
+  if (p.code === NEW_AVENGERS_SCHEME) return [CW("new-avengers")];
+  if (p.code === SECRET_AVENGERS_SCHEME)
+    return [CW("secret-avengers", { playerId, actorId: playerId })];
   return [];
 }
 const RESPONSE_COSTS: Record<string, Resource[]> = {
@@ -1006,8 +1340,9 @@ function armorOptions(
         );
       continue;
     }
-    // Captain Marvel's Helmet: 3 resources of the same type.
-    if (a.code !== CAPTAIN_MARVELS_HELMET) continue;
+    // Captain Marvel's and Captain America's Helmets: 3 resources of the
+    // same type.
+    if (a.code !== CAPTAIN_MARVELS_HELMET && a.code !== CAPS_HELMET) continue;
     for (const type of ["energy", "mental", "physical"] as Resource[]) {
       const same: Resource[] = [type, type, type];
       if (ports && !ports.canPay(s, 3, same)) continue;
@@ -1121,9 +1456,76 @@ export function cwReveal(s: GameState, p: Piece): Effect[] | null {
           actorId: playerId,
         }),
       ];
+    case SHIELD_BLOCK:
+      return [CW("shield-block", { playerId, actorId: playerId })];
+    case SHIELD_TOSS:
+      return [CW("shield-toss", { playerId, hero, actorId: playerId })];
+    case HEROIC_STRIKE:
+      return hero
+        ? [CW("heroic-strike", { playerId, actorId: playerId })]
+        : [
+            CW("discard-controlled", {
+              playerId,
+              kind: "ally-upgrade",
+              source: p.code,
+              actorId: playerId,
+            }),
+          ];
+    case SWITCHING_SIDES:
+      return [
+        CW("discard-controlled", {
+          playerId,
+          kind: "ally",
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
+    case NAMOR:
+      return [CW("namor", { id: p.id, playerId, actorId: playerId })];
+    case IMPERIUS_REX:
+      return [CW("imperius", { playerId, actorId: playerId })];
+    case ATLANTEAN_GUARD:
+      return [
+        CW("atlantean-mill", {
+          playerId,
+          count: 3,
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
+    case ATLANTEANS:
+      return [
+        CW("atlantean-mill", {
+          playerId,
+          count: 3,
+          mode: hero ? "indirect" : "threat",
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
+    case ATLANTIS_ATTACKS:
+      return [
+        CW("atlantean-mill", {
+          playerId,
+          count: s.playerCount,
+          mode: "acceleration",
+          id: p.id,
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
     default:
       if (MIGHTY_AVENGERS.includes(p.code))
         return [CW("mighty-avengers", { playerId, actorId: playerId })];
+      if (FREEDOM_FIGHTERS.includes(p.code))
+        return [
+          CW("freedom-fighters", {
+            playerId,
+            engaged: false,
+            source: p.code,
+            actorId: playerId,
+          }),
+        ];
       if (BOUNTY_HUNTING.includes(p.code))
         return [
           CW("hand-discard", {
@@ -1175,7 +1577,26 @@ function huntingResponse(s: GameState, playerIds: string[]): Effect[] {
   ];
 }
 /** Unregistered Super's Alter-Ego Action, for its player. */
+const ATTACHMENT_ACTION_COSTS: Record<string, Resource[]> = {
+  [NEPTUNES_TRIDENT]: ["energy", "physical"],
+  [HORN_OF_PROTEUS]: ["mental", "physical"],
+};
 export function cwActions(s: GameState, p: Piece): Option[] {
+  const cost = ATTACHMENT_ACTION_COSTS[p.code];
+  if (cost)
+    return s.phase === "player" &&
+      s.player.form === "hero" &&
+      live(s, p) &&
+      s.attachments.some((q) => q.id === p.id)
+      ? [
+          O(
+            "discard",
+            `Hero Action · spend ${cost.join(" and ")}: discard ${name(p)}`,
+            [CW("attachment-pay", { id: p.id, actorId: s.activePlayerId })],
+            p.code,
+          ),
+        ]
+      : [];
   if (
     !UNREGISTERED_SUPER.includes(p.code) ||
     s.phase !== "player" ||
@@ -1195,8 +1616,11 @@ export function cwActions(s: GameState, p: Piece): Option[] {
   ];
 }
 export function cwActionSource(s: GameState, id: string): Piece | undefined {
-  return s.player.inPlay.find(
-    (p) => p.id === id && UNREGISTERED_SUPER.includes(p.code),
+  return (
+    s.player.inPlay.find(
+      (p) => p.id === id && UNREGISTERED_SUPER.includes(p.code),
+    ) ||
+    s.attachments.find((p) => p.id === id && !!ATTACHMENT_ACTION_COSTS[p.code])
   );
 }
 /** Boost abilities. */
@@ -1209,7 +1633,9 @@ export function cwBoost(s: GameState, p: Piece): Effect[] | null {
     case ROCKET_BOOTS:
     case MARK_V_ARMOR:
     case CAPTAIN_MARVELS_HELMET:
-    case COSMIC_FLIGHT: {
+    case COSMIC_FLIGHT:
+    case CAPS_HELMET:
+    case SUPER_SOLDIER_SERUM: {
       const activation = s.attack || s.scheming;
       if (activation && !activation.retainedBoostIds?.includes(p.id))
         (activation.retainedBoostIds ||= []).push(p.id);
@@ -1224,6 +1650,16 @@ export function cwBoost(s: GameState, p: Piece): Effect[] | null {
     }
     case ENERGY_ABSORPTION:
       return [CW("energy", { amount: 1, source: p.code, playerId })];
+    case FALCON:
+    case HERCULES:
+    case GOLIATH:
+      return [CW("avenger-boost", { piece: p, playerId, actorId: playerId })];
+    case BLACK_PANTHER:
+      return [CW("panther-boost", { playerId, actorId: playerId })];
+    case SPECTRUM:
+      return [CW("spectrum-boost", { playerId, actorId: playerId })];
+    case IMPERIUS_REX:
+      return [CW("imperius-boost")];
     case YELLOW_JACKET:
       return [CW("villain-tough", { source: p.code })];
     case WASP:
@@ -1241,6 +1677,15 @@ export function cwBoost(s: GameState, p: Piece): Effect[] | null {
         }),
       ];
     default:
+      if (FREEDOM_FIGHTERS.includes(p.code))
+        return [
+          CW("freedom-fighters", {
+            playerId,
+            engaged: true,
+            source: p.code,
+            actorId: playerId,
+          }),
+        ];
       // Executive Order's boost adds icons; the rest have none.
       return [];
   }
@@ -1333,6 +1778,8 @@ export function cwAttachmentCaption(s: GameState, p: Piece) {
   if (p.code === ENERGY_CHANNEL)
     return `${plural(p.counters || 0, "energy counter")} · at 4 she attacks`;
   if (p.code === MARK_V_ARMOR) return `${p.damage || 0} of 5 damage`;
+  if (p.code === CAPS_SHIELD)
+    return "Retaliate 1 · attacks against its character lose piercing";
   return "";
 }
 export function resolveCivilWarEffect(
@@ -1348,7 +1795,8 @@ export function resolveCivilWarEffect(
       return true;
     // ------------------------------------------------------------ setup
     case "cw:leader-scheme": {
-      // Superhero Registration Act: find the chosen leader's side scheme.
+      // Superhero Registration Act or Superhero Resistance: find the chosen
+      // leader's side scheme.
       const leader = leaderOf(s);
       if (!leader) return true;
       ports.revealHidden(s);
@@ -1359,7 +1807,7 @@ export function resolveCivilWarEffect(
       if (!p) return true;
       ports.log(
         s,
-        `${name(REGISTRATION_ACT[0])}: ${name(p)} is revealed.`,
+        `${name(leader.stageOne === RESISTANCE_STAGE_ONE ? SUPERHERO_RESISTANCE[0] : REGISTRATION_ACT[0])}: ${name(p)} is revealed.`,
         "bad",
       );
       ports.reveal(s, p, String(e.actorId || s.firstPlayerId));
@@ -1415,6 +1863,7 @@ export function resolveCivilWarEffect(
           ...IRON_MAN_ATTACHMENTS,
           ...CAPTAIN_MARVEL_ATTACHMENTS,
           ENERGY_CHANNEL,
+          ...CAPTAIN_AMERICA_ATTACHMENTS,
         ].includes(p.code)
       ) {
         ports.attach(s, p, s.villain.id);
@@ -1423,13 +1872,20 @@ export function resolveCivilWarEffect(
           ports.giveTough(s, s.villain);
         return true;
       }
-      if (p.code === PALADINS_PISTOL) {
-        // Attach to Paladin. Otherwise, attach to the enemy leader.
+      if (
+        [PALADINS_PISTOL, NEPTUNES_TRIDENT, HORN_OF_PROTEUS].includes(p.code)
+      ) {
+        // Attach to Paladin (Namor). Otherwise, attach to the enemy leader.
+        const owner = p.code === PALADINS_PISTOL ? PALADIN : NAMOR;
         const host =
-          s.minions.find((m) => m.code === PALADIN && !m.pendingDefeat) ||
+          s.minions.find((m) => m.code === owner && !m.pendingDefeat) ||
           s.villain;
         ports.attach(s, p, host.id);
-        ports.log(s, `Paladin's Pistol attaches to ${name(host)}.`, "bad");
+        ports.log(s, `${name(p)} attaches to ${name(host)}.`, "bad");
+        return true;
+      }
+      if (p.code === CAPS_SHIELD) {
+        ports.queue(s, CW("shield-attach", { actorId: e.actorId }));
         return true;
       }
       if (p.code === LIFE_MODEL_DECOY) {
@@ -1531,12 +1987,15 @@ export function resolveCivilWarEffect(
       const options = armorOptions(s, (e.used as string[]) || [], ports);
       if (!options.length) return true;
       const ironMan = IRON_MAN_STAGES.includes(s.villain.code);
+      const helmet = CAPTAIN_AMERICA_STAGES.includes(s.villain.code)
+        ? "Captain America's Helmet"
+        : "Captain Marvel's Helmet";
       ports.choose(
         s,
-        ironMan ? "Iron Man's armor" : "Captain Marvel's Helmet",
+        ironMan ? "Iron Man's armor" : helmet,
         ironMan
           ? "Spend resources to discard one of Iron Man's attachments?"
-          : "Spend 3 resources of the same type to discard Captain Marvel's Helmet?",
+          : `Spend 3 resources of the same type to discard ${helmet}?`,
         [...options, O("pass", "Do not respond", [])],
       );
       return true;
@@ -2051,13 +2510,17 @@ export function resolveCivilWarEffect(
       // Unregistered identity (the grim rule).
       const playerId = String(e.playerId);
       if (!alive(s, playerId)) return true;
-      const kind = e.kind === "ally" ? "ally" : "upgrade";
-      const cards = controlled(s, playerId, [kind]);
+      const kinds =
+        e.kind === "ally-upgrade"
+          ? ["ally", "upgrade"]
+          : [e.kind === "ally" ? "ally" : "upgrade"];
+      const kind = kinds.join(" or ");
+      const cards = controlled(s, playerId, kinds);
       if (!cards.length) return true;
       ports.choose(
         s,
         name(String(e.source)),
-        cwUnregistered(s, playerId)
+        cwUnregistered(s, playerId) && String(e.source) !== HEROIC_STRIKE
           ? `You are Unregistered: the enemy team chooses. Grim rule: discard the ${kind} an opponent would choose.`
           : `Choose an ${kind} you control to discard.`,
         cards.map((q) =>
@@ -2106,13 +2569,463 @@ export function resolveCivilWarEffect(
       return true;
     }
     case "cw:pistol-discard":
-      // Paladin's Pistol is discarded after the attack.
-      for (const id of e.ids as string[])
-        if (s.attachments.some((a) => a.id === id)) {
-          ports.discardPiece(s, id);
-          ports.log(s, "Paladin's Pistol is discarded after the attack.");
-        }
+      // Paladin's Pistol and Super-Soldier Serum: discarded after the attack.
+      for (const id of e.ids as string[]) {
+        const a = s.attachments.find((q) => q.id === id);
+        if (!a) continue;
+        ports.discardPiece(s, id);
+        ports.log(s, `${name(a)} is discarded after the attack.`);
+      }
       return true;
+    // --------------------------------------------------- Captain America
+    case "cw:shield-attach": {
+      // Attach Cap's Shield to Captain America; his stages' Forced Response
+      // gives him a tough status card for it.
+      if (!s.villain) return true;
+      let shield = s.attachments.find((a) => a.code === CAPS_SHIELD);
+      if (shield?.attachedTo === s.villain.id) return true;
+      if (shield) shield.attachedTo = s.villain.id;
+      else {
+        ports.revealHidden(s);
+        shield = [...s.encounter.deck, ...s.encounter.discard].find(
+          (q) => q.code === CAPS_SHIELD,
+        );
+        if (!shield) return true;
+        const searched = s.encounter.deck.some((q) => q.id === shield!.id);
+        ports.attach(s, shield, s.villain.id);
+        if (searched) ports.shuffleEncounter(s);
+      }
+      ports.log(s, `Cap's Shield attaches to ${name(s.villain)}.`, "bad");
+      if (
+        CAPTAIN_AMERICA_STAGES.includes(s.villain.code) &&
+        !isTextBlank(s, s.villain) &&
+        !s.villain.tough
+      ) {
+        ports.giveTough(s, s.villain);
+        ports.log(s, `${name(s.villain)} gets a tough status card.`, "bad");
+      }
+      return true;
+    }
+    case "cw:shield-to-hero": {
+      const shield = s.villain
+        ? attached(s, s.villain.id, [CAPS_SHIELD])[0]
+        : undefined;
+      const playerId = String(e.playerId);
+      if (!shield || !alive(s, playerId)) return true;
+      shield.attachedTo = `hero:${playerId}`;
+      ports.log(
+        s,
+        `Cap's Shield: ${ports.heroName(s, playerId)} takes it from ${name(s.villain)}, with retaliate 1.`,
+        "good",
+      );
+      return true;
+    }
+    case "cw:shield-block": {
+      // With the shield on him: a tough status card; otherwise the shield.
+      // Either way, a facedown boost card.
+      if (!s.villain) return true;
+      if (attached(s, s.villain.id, [CAPS_SHIELD]).length) {
+        if (!s.villain.tough) {
+          ports.giveTough(s, s.villain);
+          ports.log(
+            s,
+            `Shield Block: ${name(s.villain)} gets a tough status card.`,
+            "bad",
+          );
+        }
+        ports.queue(s, CW("facedown-boost", { source: SHIELD_BLOCK }));
+        return true;
+      }
+      ports.queue(
+        s,
+        CW("shield-attach", { actorId: e.actorId }),
+        CW("facedown-boost", { source: SHIELD_BLOCK }),
+      );
+      return true;
+    }
+    case "cw:facedown-boost":
+      ports.giveBoost(s, s.villain.id, "next");
+      ports.log(
+        s,
+        `${name(String(e.source))}: ${name(s.villain)} gets a facedown boost card.`,
+        "bad",
+      );
+      return true;
+    case "cw:shield-toss": {
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      if (!e.hero) {
+        ports.activate(s, {
+          enemyId: s.villain.id,
+          playerId,
+          kind: "scheme",
+          modifier: 0,
+        });
+        return true;
+      }
+      if (!attached(s, s.villain.id, [CAPS_SHIELD]).length) {
+        ports.queue(s, CW("shield-attach", { actorId: playerId }));
+        return true;
+      }
+      // 2 damage to each character you control.
+      ports.log(
+        s,
+        "Shield Toss: 2 damage to each character you control.",
+        "bad",
+      );
+      ports.queue(
+        s,
+        E("damage", {
+          target: "hero",
+          amount: 2,
+          actorId: playerId,
+          source: SHIELD_TOSS,
+        }),
+        ...controlled(s, playerId, ["ally"]).map((q) =>
+          E("damage", {
+            target: q.id,
+            amount: 2,
+            actorId: playerId,
+            source: SHIELD_TOSS,
+          }),
+        ),
+      );
+      return true;
+    }
+    case "cw:heroic-strike": {
+      // Captain America attacks you; a character the attack damages is
+      // stunned.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      ports.activate(s, {
+        enemyId: s.villain.id,
+        playerId,
+        kind: "attack",
+        modifier: 0,
+        after: CW("heroic-done"),
+      });
+      return true;
+    }
+    case "cw:heroic-done":
+      // Marks Heroic Strike's attack.
+      return true;
+    case "cw:heroic-stun": {
+      const playerId = String(e.playerId);
+      const target = String(e.targetId || "");
+      const ally = seatView(s, playerId).player.inPlay.find(
+        (q) => q.id === target,
+      );
+      if (ally) {
+        ports.queue(
+          s,
+          E("status", {
+            target: ally.id,
+            status: "stunned",
+            actorId: playerId,
+          }),
+        );
+        ports.log(s, `Heroic Strike: ${name(ally)} is stunned.`, "bad");
+      }
+      if (e.hero && alive(s, playerId)) {
+        ports.giveStatus(s, playerId, "stunned");
+        ports.log(
+          s,
+          `Heroic Strike: ${ports.heroName(s, playerId)} is stunned.`,
+          "bad",
+        );
+      }
+      return true;
+    }
+    case "cw:fearless": {
+      // He activates against the player who defeated the scheme.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      ports.activate(s, {
+        enemyId: s.villain.id,
+        playerId,
+        kind: isHero(s, playerId) ? "attack" : "scheme",
+        modifier: 0,
+      });
+      return true;
+    }
+    // ------------------------------------------- New and Secret Avengers
+    case "cw:avenger-boost": {
+      // Falcon, Hercules and Goliath: a status, or 2 more boost icons when
+      // it was already there.
+      const p = e.piece as Piece;
+      const playerId = String(e.playerId);
+      const activation = s.attack || s.scheming;
+      const gain = () => {
+        if (!activation) return;
+        (activation.cwExtraIcons ||= {})[p.id] = 2;
+        ports.log(s, `${name(p)}'s boost gains 2 boost icons.`, "bad");
+      };
+      if (p.code === GOLIATH) {
+        if (s.villain.tough) gain();
+        else {
+          ports.giveTough(s, s.villain);
+          ports.log(
+            s,
+            `${name(p)}'s boost: ${name(s.villain)} gets a tough status card.`,
+            "bad",
+          );
+        }
+        return true;
+      }
+      if (!alive(s, playerId)) return true;
+      const kind = p.code === FALCON ? "confused" : "stunned";
+      if (ports.hasStatus(s, playerId, kind)) gain();
+      else {
+        ports.giveStatus(s, playerId, kind);
+        ports.log(
+          s,
+          `${name(p)}'s boost: ${ports.heroName(s, playerId)} is ${kind}.`,
+          "bad",
+        );
+      }
+      return true;
+    }
+    case "cw:panther-boost": {
+      // Exhaust each upgrade you control.
+      const playerId = String(e.playerId);
+      const upgrades = controlled(s, playerId, ["upgrade"]).filter(
+        (q) => !q.exhausted,
+      );
+      for (const q of upgrades) q.exhausted = true;
+      if (upgrades.length)
+        ports.log(
+          s,
+          `Black Panther's boost: ${upgrades.map((q) => name(q)).join(", ")} exhausted.`,
+          "bad",
+        );
+      return true;
+    }
+    case "cw:spectrum-boost": {
+      // Exhaust a character you control.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const player = seatView(s, playerId).player;
+      const allies = controlled(s, playerId, ["ally"]).filter(
+        (q) => !q.exhausted,
+      );
+      const options = [
+        ...(player.exhausted
+          ? []
+          : [
+              O("hero", ports.heroName(s, playerId), [
+                CW("exhaust-character", { playerId, id: "hero" }),
+              ]),
+            ]),
+        ...allies.map((q) =>
+          O(
+            q.id,
+            name(q),
+            [CW("exhaust-character", { playerId, id: q.id })],
+            q.code,
+          ),
+        ),
+      ];
+      if (!options.length) return true;
+      ports.choose(
+        s,
+        name(SPECTRUM),
+        "Exhaust a character you control.",
+        options,
+      );
+      return true;
+    }
+    case "cw:exhaust-character": {
+      const playerId = String(e.playerId);
+      const player = seatView(s, playerId).player;
+      if (e.id === "hero") player.exhausted = true;
+      else {
+        const q = player.inPlay.find((x) => x.id === e.id);
+        if (q) q.exhausted = true;
+      }
+      ports.log(
+        s,
+        `Spectrum's boost: ${e.id === "hero" ? ports.heroName(s, playerId) : name(player.inPlay.find((x) => x.id === e.id) || SPECTRUM)} is exhausted.`,
+        "bad",
+      );
+      return true;
+    }
+    case "cw:freedom-fighters": {
+      // Resolve the Boost ability of each minion in play (engaged with you
+      // for its boost).
+      const playerId = String(e.playerId);
+      const minions = s.minions.filter(
+        (m) =>
+          !m.pendingDefeat &&
+          hasBoostAbility(s, m) &&
+          (!e.engaged || m.engagedWith === playerId),
+      );
+      if (!minions.length) return true;
+      ports.log(
+        s,
+        `Freedom Fighters: the Boost ability of ${minions.map((m) => name(m)).join(", ")} resolves.`,
+        "bad",
+      );
+      ports.queue(
+        s,
+        ...minions
+          .filter((m) => boostResolvesInPlay(m))
+          .map((m) =>
+            CW("minion-boost", { id: m.id, playerId, actorId: playerId }),
+          ),
+      );
+      return true;
+    }
+    case "cw:minion-boost": {
+      const m = s.minions.find((q) => q.id === e.id);
+      if (m) ports.resolveBoost(s, m, String(e.playerId));
+      return true;
+    }
+    case "cw:new-avengers": {
+      // Shuffle each minion in the encounter discard pile into the deck.
+      const minions = s.encounter.discard.filter(
+        (q) => card(q).type_code === "minion",
+      );
+      for (const q of minions) ports.shuffleIntoEncounter(s, q);
+      if (minions.length)
+        ports.log(
+          s,
+          `New Avengers: ${plural(minions.length, "minion")} shuffled into the encounter deck.`,
+          "bad",
+        );
+      return true;
+    }
+    case "cw:secret-avengers": {
+      // The top 5 cards of the encounter deck: one becomes the villain's
+      // facedown boost card.
+      ports.revealHidden(s);
+      const top = s.encounter.deck.slice(0, 5);
+      if (!top.length) return true;
+      ports.choose(
+        s,
+        name(SECRET_AVENGERS_SCHEME),
+        "Grim rule: choose the card an opponent would give the villain as a facedown boost card.",
+        top.map((q, i) =>
+          O(
+            `${q.id}:${i}`,
+            name(q),
+            [CW("secret-avengers-pick", { id: q.id })],
+            q.code,
+          ),
+        ),
+      );
+      return true;
+    }
+    case "cw:secret-avengers-pick": {
+      const i = s.encounter.deck.findIndex((q) => q.id === e.id);
+      if (i < 0) return true;
+      const [q] = s.encounter.deck.splice(i, 1);
+      (s.encounter.storedBoosts ||= []).push(q);
+      ports.log(
+        s,
+        `Secret Avengers: ${name(s.villain)} gets a facedown boost card.`,
+        "bad",
+      );
+      return true;
+    }
+    // ------------------------------------------------- Namor, Atlanteans
+    case "cw:namor": {
+      const playerId = String(e.playerId);
+      const namor = s.minions.find((q) => q.id === e.id);
+      if (!namor || !alive(s, playerId)) return true;
+      ports.activate(s, {
+        enemyId: namor.id,
+        playerId,
+        kind: isHero(s, playerId) ? "attack" : "scheme",
+        modifier: 0,
+      });
+      return true;
+    }
+    case "cw:imperius": {
+      // Namor activates against you, otherwise the enemy leader does.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const namor = s.minions.find((q) => q.code === NAMOR && !q.pendingDefeat);
+      ports.activate(s, {
+        enemyId: namor ? namor.id : s.villain.id,
+        playerId,
+        kind: isHero(s, playerId) ? "attack" : "scheme",
+        modifier: 0,
+      });
+      return true;
+    }
+    case "cw:imperius-boost": {
+      // Give the activating enemy an additional boost card.
+      const activation = s.attack || s.scheming;
+      if (!activation?.attacker) return true;
+      ports.giveBoost(s, activation.attacker, "current");
+      ports.log(s, "Imperius Rex!'s boost: an additional boost card.", "bad");
+      return true;
+    }
+    case "cw:atlantean-mill": {
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const discarded = ports.mill(s, playerId, Number(e.count));
+      const types = cardTypes(discarded);
+      ports.log(
+        s,
+        `${name(String(e.source))}: ${plural(discarded.length, "card")} discarded, ${plural(types, "card type")}.`,
+        e.mode ? "bad" : "info",
+      );
+      if (!types) return true;
+      if (e.mode === "threat")
+        ports.queue(s, E("threat", { target: "main", amount: types }));
+      else if (e.mode === "indirect")
+        ports.indirect(
+          s,
+          playerId,
+          types,
+          String(e.source),
+          name(String(e.source)),
+        );
+      else if (e.mode === "acceleration") {
+        const scheme = s.sideSchemes.find((q) => q.id === e.id);
+        if (scheme)
+          scheme.accelerationTokens = (scheme.accelerationTokens || 0) + types;
+      }
+      return true;
+    }
+    case "cw:jailbreak": {
+      // Superhero Jailbreak: each player discards the top encounter card; a
+      // minion enters play engaged with them.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const { piece } = ports.discardTop(s);
+      if (!piece) return true;
+      if (card(piece).type_code !== "minion") {
+        ports.log(s, `Superhero Jailbreak: ${name(piece)} is discarded.`);
+        return true;
+      }
+      ports.putMinion(s, piece, playerId);
+      ports.log(
+        s,
+        `Superhero Jailbreak: ${name(piece)} enters play engaged with ${ports.heroName(s, playerId)}.`,
+        "bad",
+      );
+      return true;
+    }
+    case "cw:attachment-pay": {
+      // Neptune's Trident and Horn of Proteus: Hero Action.
+      const p = s.attachments.find((q) => q.id === e.id);
+      const cost = p ? ATTACHMENT_ACTION_COSTS[p.code] : undefined;
+      if (!p || !cost) return true;
+      ports.pay(
+        s,
+        cost.length,
+        cost,
+        [
+          E("discardPiece", { id: p.id }),
+          CW("log", { text: `${name(p)} is discarded.`, kind: "good" }),
+        ],
+        name(p),
+        true,
+      );
+      return true;
+    }
     case "cw:unregistered-pay": {
       // Alter-Ego Action: discard an identity-specific card from your hand.
       const options = s.player.hand.filter(

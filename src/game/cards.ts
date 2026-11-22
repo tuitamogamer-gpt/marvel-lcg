@@ -1980,6 +1980,25 @@ export const VILLAINS = [
       "Captain Marvel hunts the unregistered heroes. Every attack against her charges Energy Channel, and at four counters she strikes back with overkill, so pick your fights while S.H.I.E.L.D. closes in on anyone without a badge.",
     color: "#2c4f8c",
   },
+  {
+    id: "cw_captain_america",
+    name: "Captain America",
+    // Civil War in cooperative mode: Captain America leads the Resistance
+    // side with Cap's Shield; Gathering Support and Secret Avengers are his
+    // preconstructed main schemes.
+    codes: ["56137", "56138", "56139", "56140"],
+    schemes: ["56141b", "56142b"],
+    fixedSets: ["captain_america_leader"],
+    module: "new_avengers",
+    moduleCount: 3,
+    defaultModules: ["new_avengers", "secret_avengers", "namor_modular"],
+    difficulty: 4,
+    title: "Superhero Resistance",
+    location: "Fearless Determination",
+    description:
+      "Captain America leads the heroes who refuse to register. His shield makes him tough and hits back, so land a basic attack that damages him and take it for yourself, before the Resistance rallies its Avengers against you.",
+    color: "#355c9e",
+  },
 ];
 export const MODULES = [
   { id: "a_mess_of_things", name: "A Mess of Things", difficulty: 2 },
@@ -2104,6 +2123,10 @@ export const MODULES = [
   { id: "martial_law", name: "Martial Law", difficulty: 2 },
   { id: "heroes_for_hire", name: "Heroes for Hire", difficulty: 3 },
   { id: "paladin", name: "Paladin", difficulty: 3 },
+  { id: "new_avengers", name: "New Avengers", difficulty: 3 },
+  { id: "secret_avengers", name: "Secret Avengers", difficulty: 3 },
+  { id: "namor_modular", name: "Namor", difficulty: 4 },
+  { id: "atlanteans", name: "Atlanteans", difficulty: 2 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(

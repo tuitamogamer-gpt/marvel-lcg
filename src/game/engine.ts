@@ -710,6 +710,8 @@ function nativeStatusModifiers(s: GameState, p: StatusState) {
       ? { steady: true }
       : {}),
     ...(hood.hoodSteady(s, piece) ? { steady: true } : {}),
+    // Going Underground: the enemy leader gains steady.
+    ...(cw.cwKeyword(s, piece, "Steady") > 0 ? { steady: true } : {}),
     // Intense and Total Focus: the Avatar of Loki gains steady.
     ...(gol.godOfLiesKeyword(s, piece, "Steady") > 0 ? { steady: true } : {}),
     ...(db.darkBeastSteady(s, piece) ? { steady: true } : {}),
@@ -789,7 +791,11 @@ function giveCharacterStatus(
   );
   // Mister Sinister: each status card placed on him feeds the main scheme.
   if (changed && "code" in p)
-    add(s, ...sin.sinisterStatusPlaced(s, (p as Piece).id));
+    add(
+      s,
+      ...sin.sinisterStatusPlaced(s, (p as Piece).id),
+      ...cw.cwStatusPlaced(s, (p as Piece).id),
+    );
   if (
     changed &&
     "code" in p &&
@@ -994,7 +1000,8 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           vision.visionRetaliate(s) +
           wasp.waspRetaliate(textActiveState(s)) +
           gmwPack.gmwPlayerPackRetaliate(textActiveState(s), gmwPorts) +
-          fnePack.fnePackRetaliate(textActiveState(s))
+          fnePack.fnePackRetaliate(textActiveState(s)) +
+          cw.cwHeroRetaliate(s, s.activePlayerId)
         : 0)
     );
   const p = find(s, source);
@@ -3577,7 +3584,10 @@ function attackExcess(s: GameState, packet: Effect): number {
   amount = Math.max(0, amount - Math.max(0, resistance - used));
   if (
     target.tough &&
-    !(packet.piercing ?? !!sourceKeyword(s, source, "Piercing"))
+    !(
+      (packet.piercing ?? !!sourceKeyword(s, source, "Piercing")) &&
+      !cw.cwPiercingLost(s, target.id)
+    )
   )
     return 0;
   if (msMarvelDamageImmune(s, target.id)) return 0;
@@ -4053,7 +4063,8 @@ function dealDamage(
     targetPiece &&
     attack &&
     (n > 0 || (cap !== undefined && dealt > 0)) &&
-    (traits.piercing ?? !!sourceKeyword(s, source, "Piercing"))
+    (traits.piercing ?? !!sourceKeyword(s, source, "Piercing")) &&
+    !cw.cwPiercingLost(s, target)
   )
     colossusNativeDiscardTough(
       s,
@@ -25107,6 +25118,10 @@ const cwPorts: cw.CivilWarPorts = {
   pick: (s, n) => Math.min(n - 1, Math.floor(random(s) * n)),
   discardHandCard: (s, playerId, id) =>
     kangPorts.discardHandCard(s, playerId, id),
+  resolveBoost: (s, p, playerId) => {
+    activateSeat(s, playerId);
+    boostEffects(s, p);
+  },
 };
 const echoPorts: echo.EchoPorts = {
   queue: add,
@@ -26393,7 +26408,9 @@ function mutantGenesisIncomingPiercing(
     !a ||
     amount <= 0 ||
     a.piercingTargets?.includes(targetId) ||
-    !(a.piercing || sourceKeyword(s, a.attacker, "Piercing"))
+    !(a.piercing || sourceKeyword(s, a.attacker, "Piercing")) ||
+    // Cap's Shield: attacks against its character lose piercing.
+    cw.cwPiercingLost(s, targetId)
   )
     return;
   (a.piercingTargets ||= []).push(targetId);
@@ -27849,6 +27866,7 @@ function enemyScheme(
       return;
     }
   }
+  cw.cwSchemes(s, p, cwPorts);
   const moldReceipt: masterMold.MasterMoldSchemeReceipt = {
     token: `scheme${s.nextId++}`,
     enemyId: id,
@@ -29109,6 +29127,11 @@ function finishAttackAfterDamage(
           ...cw.cwAfterAttack(s, {
             token: a.id!,
             attackerId: a.attacker,
+            targetId: target === "hero" ? `hero:${recipientId}` : target,
+            playerId: recipientId,
+            damage: a.damage || 0,
+            identityDamage: a.identityDamage || 0,
+            marker: a.activationAfter?.type,
             defeated:
               (target !== "hero" &&
                 !target.startsWith("hero:") &&
@@ -34110,7 +34133,10 @@ function resolve(s: GameState, e: Effect) {
         ...(e.draxBasicAttack
           ? thanos.thanosAfterBasicAttack(s, e.target, thanosPorts)
           : []),
-        ...cw.cwAfterHeroAttack(s, e.target),
+        ...cw.cwAfterHeroAttack(s, e.target, {
+          basic: !!e.draxBasicAttack,
+          damage: Number(e.actualDamage || 0),
+        }),
         ...(e.draxBasicAttack
           ? cw.cwAfterBasicAttack(s, e.target, cwPorts)
           : []),
