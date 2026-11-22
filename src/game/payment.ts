@@ -12,7 +12,10 @@ import { jubileeResourceSources } from "./jubilee.js";
 import { cableResourceSources } from "./cable.js";
 import { x23ResourceSources } from "./x23.js";
 import { icemanResourceSources } from "./iceman.js";
-import { nightcrawlerResourceSources } from "./nightcrawler.js";
+import {
+  nightcrawlerCommittedIds,
+  nightcrawlerResourceSources,
+} from "./nightcrawler.js";
 import { deadpoolResources, deadpoolTriggeredBlocked } from "./deadpool.js";
 import { psylockeResourceSources } from "./psylocke.js";
 import { rogueResourceSources } from "./rogue.js";
@@ -124,9 +127,23 @@ function localPaymentSources(
   const target = targetCode ? card(targetCode) : undefined;
   // A tucked event's Photographic Reflexes is discarded, not spent.
   const reserved = echoReservedReflexes(s, exclude);
+  // 'Port Away's committed Bamf! is discarded as its additional cost, and a
+  // card already paid for waits in the queue to enter play.
+  const heldBack = [
+    ...(s.prompt?.kind === "payment"
+      ? nightcrawlerCommittedIds(s.prompt.paymentCommit)
+      : []),
+    ...(s.queue || []).flatMap((e) =>
+      e.type === "play" && e.piece?.id ? [String(e.piece.id)] : [],
+    ),
+  ];
   const sources: PaymentSource[] = s.player.hand
     .filter(
-      (p) => p.id !== exclude && p.id !== reserved && hulkCanSpendCard(s, p),
+      (p) =>
+        p.id !== exclude &&
+        p.id !== reserved &&
+        !heldBack.includes(p.id) &&
+        hulkCanSpendCard(s, p),
     )
     .map((p) => ({
       id: p.id,

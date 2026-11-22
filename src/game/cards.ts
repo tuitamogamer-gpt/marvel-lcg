@@ -1999,6 +1999,25 @@ export const VILLAINS = [
       "Captain America leads the heroes who refuse to register. His shield makes him tough and hits back, so land a basic attack that damages him and take it for yourself, before the Resistance rallies its Avengers against you.",
     color: "#355c9e",
   },
+  {
+    id: "cw_spider_woman",
+    name: "Spider-Woman",
+    // Civil War in cooperative mode: Spider-Woman leads the Resistance side
+    // with Finesse; Open Rebellion and Neighborhood Protectors are her
+    // preconstructed main schemes.
+    codes: ["56168", "56169", "56170", "56171"],
+    schemes: ["56172b", "56173b"],
+    fixedSets: ["spider_woman_leader"],
+    module: "spider_man_modular",
+    moduleCount: 3,
+    defaultModules: ["spider_man_modular", "defenders", "hells_kitchen"],
+    difficulty: 4,
+    title: "Superhero Resistance",
+    location: "Self-propelled Glide",
+    description:
+      "Spider-Woman fights for the Resistance with venom and finesse. Every treachery adds a skill counter to Finesse, and each one makes her next attack harder to survive, so keep the encounter deck quiet while the Defenders hold the streets.",
+    color: "#a8273b",
+  },
 ];
 export const MODULES = [
   { id: "a_mess_of_things", name: "A Mess of Things", difficulty: 2 },
@@ -2127,6 +2146,10 @@ export const MODULES = [
   { id: "secret_avengers", name: "Secret Avengers", difficulty: 3 },
   { id: "namor_modular", name: "Namor", difficulty: 4 },
   { id: "atlanteans", name: "Atlanteans", difficulty: 2 },
+  { id: "spider_man_modular", name: "Spider-Man", difficulty: 3 },
+  { id: "defenders", name: "Defenders", difficulty: 3 },
+  { id: "hells_kitchen", name: "Hell's Kitchen", difficulty: 3 },
+  { id: "cloak_and_dagger_modular", name: "Cloak and Dagger", difficulty: 3 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(

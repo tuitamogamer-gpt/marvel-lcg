@@ -750,6 +750,8 @@ function giveCharacterStatus(
     kreeFanatic.kreeFanaticCannotStun(s, p as Piece)
   )
     return false;
+  if ("code" in p && cw.cwPreventStatus(s, (p as Piece).id, kind, cwPorts))
+    return false;
   if (
     kind === "stunned" &&
     "code" in p &&
@@ -6662,7 +6664,8 @@ function thwart(
     apoc.apocalypseThwartLocked(s, target) ||
     !gamora.gamoraCanRemoveThreat(s, target) ||
     venom.venomSchemeLocked(s, target) ||
-    warlock.warlockSchemeLocked(s, target)
+    warlock.warlockSchemeLocked(s, target) ||
+    cw.cwSchemeLocked(s, target)
   )
     return 0;
   if (target === "main") {
@@ -7834,6 +7837,14 @@ function attackAction(
     s.flags.basicAttack = false;
     return;
   }
+  if (
+    source === "hero" &&
+    !traits.initiated &&
+    cw.cwTangledUp(s, s.activePlayerId, "attack", cwPorts)
+  ) {
+    s.flags.basicAttack = false;
+    return;
+  }
   if (p.stunned && !traits.initiated) {
     consumeStatus(p, "stunned");
     if (source === "hero") s.flags.basicAttack = false;
@@ -8002,6 +8013,13 @@ function thwartAction(
     return;
   // Bear Hug: a grip counter comes off instead of the thwart.
   if (source === "hero" && fne.fneBearHug(s, "thwart", fnePorts)) return 0;
+  // Tangled Up: discarded instead of the hero's thwart.
+  if (
+    source === "hero" &&
+    !initiated &&
+    cw.cwTangledUp(s, s.activePlayerId, "thwart", cwPorts)
+  )
+    return 0;
   // Black Cat as an ally is villainous: a boost card for her thwart.
   if (source !== "hero") n += fne.fneCatBoost(s, source, fnePorts);
   if (
@@ -8538,13 +8556,15 @@ function requestPayment(
       },
     });
   // A cost that cannot be paid must not open a dialog with no way out.
+  // 'Port Away's committed Bamf! cannot also pay for it.
+  const committedIds = nightcrawler.nightcrawlerCommittedIds(paymentCommit);
   const availableSources = paymentSources(
     s,
     piece?.id,
     paymentTarget,
     handOnly,
     alliance,
-  );
+  ).filter((source) => !committedIds.includes(source.id));
   const sourceRequirement = neededGunSources
     ? {
         ids: availableSources
@@ -11332,13 +11352,17 @@ export function playable(s: GameState, p: Piece): string | null {
       )
   )
     return "No affordable ally in your discard pile.";
+  // The Bamf! that 'Port Away's additional cost discards cannot pay for it.
+  const costCard = nightcrawler.nightcrawlerCostCard(s, p);
   const available = paymentSources(
     s,
     p.id,
     p.code,
     false,
     keyword(p.code, "Alliance"),
-  ).reduce((n, p) => n + p.resources.length, 0);
+  )
+    .filter((source) => source.id !== costCard)
+    .reduce((n, p) => n + p.resources.length, 0);
   if (
     available <
     cardCost(s, c, p) +
@@ -25083,6 +25107,7 @@ const fnePackPorts: fnePack.FnePackPorts = {
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
   log: (s, text, kind) => log(s, text, kind),
+  discardSelf: (s, id) => rulesDiscard(s, id),
   revealHidden,
   reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
   dealCard: (s, p, playerId) => {
@@ -26980,6 +27005,8 @@ function enemyAttack(
   add(s, ...cyclops.cyclopsEnemyAttackStarted(s, id));
   if (!friendlySource) add(s, ...iceman.icemanAttackStarted(s, id));
   add(s, ...wolverine.wolverineEnemyAttackStarted(s, id));
+  // Spider-Woman: Finesse's skill counters join her attack.
+  cw.cwAttackStarted(s, id, cwPorts);
   add(s, ...colossus.colossusEnemyAttackStarted(s, id, colossusPorts));
   // Forced entry and its responses precede every optional initiation interrupt.
   if (isVillain && rulesCode(s.villain) === "01135") add(s, E("drone"));

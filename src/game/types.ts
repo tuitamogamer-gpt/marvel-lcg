@@ -206,6 +206,8 @@ export interface Prompt {
 export interface Attack {
   /** Civil War: boost icons that boost cards gained by their abilities. */
   cwExtraIcons?: Record<string, number>;
+  /** Civil War: Finesse's skill counters this attack removed. */
+  cwFinesse?: number;
   /** Badoon Assassin's boost grants these keywords to this actual attack. */
   badoonKeywords?: string[];
   /** Laser Rifle grants Ranged to the actual attack at initiation. */

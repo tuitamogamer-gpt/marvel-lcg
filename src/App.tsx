@@ -3142,7 +3142,23 @@ export default function App() {
                           </div>
                         </div>
                       ))}
-                      {villain.id === "cw_captain_america" ? (
+                      {villain.id === "cw_spider_woman" ? (
+                        <p className="setting-help">
+                          Civil War in cooperative mode: Spider-Woman is the
+                          villain, through stages I and II (III and IV in
+                          Expert). One of four stage 1 and one of four stage 2
+                          Resistance schemes is played; her preconstructed pair
+                          is Open Rebellion and Neighborhood Protectors, and
+                          with more than one player stage 1 starts with 2 threat
+                          per hero. Self-propelled Glide starts in play and
+                          Finesse on her: each revealed treachery adds a skill
+                          counter (3 at most), and her next attack gets +1 ATK
+                          for each and removes them. Stages II and IV deal each
+                          player an encounter card and cannot be damaged in the
+                          phase they arrive. Spider-Man, Defenders and
+                          Hell&apos;s Kitchen are preselected.
+                        </p>
+                      ) : villain.id === "cw_captain_america" ? (
                         <p className="setting-help">
                           Civil War in cooperative mode: Captain America is the
                           villain, through stages I and II (III and IV in

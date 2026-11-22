@@ -103,6 +103,7 @@ import {
   CAPTAIN_MARVEL_COMPETITIVE_CODES,
   CIVIL_WAR_CODES,
   IRON_MAN_COMPETITIVE_CODES,
+  SPIDER_WOMAN_COMPETITIVE_CODES,
 } from "../src/game/civil-war";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
@@ -587,7 +588,7 @@ describe("complete expansion rules inventory", () => {
         installedCardClosure: true,
         installedUnsupportedDependencies: [],
       });
-    expect(MODULES).toHaveLength(114);
+    expect(MODULES).toHaveLength(118);
     expect(MODULES.map((module) => module.id)).toEqual(
       expect.arrayContaining([
         "temporal",
@@ -617,9 +618,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(3857);
-    expect(coverage.unsupportedFaces).toBe(694);
-    expect(coverage.dedicatedFaces).toBe(3419);
+    expect(coverage.executableFaces).toBe(3886);
+    expect(coverage.unsupportedFaces).toBe(665);
+    expect(coverage.dedicatedFaces).toBe(3448);
     expect(coverage.registeredHeroIds).toHaveLength(59);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -692,8 +693,9 @@ describe("complete expansion rules inventory", () => {
     );
     expect(civilWar).toMatchObject({
       faceCount: 234,
-      // Part one's 51 faces, part two's 27 and part three's 45.
-      executableFaces: 123,
+      // Part one's 51 faces, part two's 27, part three's 45 and part four's
+      // 29.
+      executableFaces: 152,
       installedCardClosure: false,
     });
     const sets = [
@@ -770,6 +772,35 @@ describe("complete expansion rules inventory", () => {
       )?.registered ?? true,
     ).toBe(true);
     for (const set of sets.slice(2))
+      expect(
+        inventory.installedRegistryCoverage.registeredModules.some(
+          (module: { id: string }) => module.id === set,
+        ),
+        set,
+      ).toBe(true);
+  });
+  it("closes Civil War part four: Spider-Woman and the Spider-Man, Defenders, Hell's Kitchen and Cloak and Dagger modular sets", () => {
+    const sets = [
+      "spider_woman_leader",
+      "spider_man_modular",
+      "defenders",
+      "hells_kitchen",
+      "cloak_and_dagger_modular",
+    ];
+    const faces = cards.filter((entry: { set_code?: string }) =>
+      sets.includes(entry.set_code || ""),
+    );
+    expect(faces).toHaveLength(33);
+    for (const entry of faces as { code: string }[])
+      expect(hasExecutableScript(entry.code), entry.code).toBe(
+        !SPIDER_WOMAN_COMPETITIVE_CODES.includes(entry.code),
+      );
+    expect(
+      inventory.scenarioSets.find(
+        (scenario: { id: string }) => scenario.id === "cw_spider_woman",
+      )?.registered ?? true,
+    ).toBe(true);
+    for (const set of sets.slice(1))
       expect(
         inventory.installedRegistryCoverage.registeredModules.some(
           (module: { id: string }) => module.id === set,
@@ -1273,6 +1304,9 @@ describe("complete expansion rules inventory", () => {
         // Civil War, part three: Captain America, the Resistance main
         // schemes, New Avengers, Secret Avengers, Namor and Atlanteans.
         45 -
+        // Civil War, part four: Spider-Woman, Spider-Man, Defenders, Hell's
+        // Kitchen and Cloak and Dagger.
+        29 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1445,7 +1479,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.registeredModuleIds).toEqual(
       MODULES.map((module) => module.id).sort(),
     );
-    expect(coverage.registeredModules).toHaveLength(114);
+    expect(coverage.registeredModules).toHaveLength(118);
     for (const module of coverage.registeredModules) {
       const source = cards
         .filter(
@@ -1629,7 +1663,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(
       inventory.installedRegistryCoverage.registeredScenarioIds,
-    ).toHaveLength(62);
+    ).toHaveLength(63);
     expect(
       inventory.installedRegistryCoverage.registeredScenarios.find(
         (entry: { id: string }) => entry.id === "venom_goblin",

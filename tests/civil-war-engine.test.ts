@@ -13,7 +13,12 @@ import {
   pieceHP,
   scenarioModules,
 } from "../src/game/cards";
-import { enemyStats, newGame, schemeLimit } from "../src/game/engine";
+import {
+  enemyStats,
+  makePiece,
+  newGame,
+  schemeLimit,
+} from "../src/game/engine";
 import { hasExecutableScript } from "../src/game/script-registry";
 import { seatView } from "../src/game/team";
 import {
@@ -22,6 +27,9 @@ import {
   CAPTAIN_AMERICA_COMPETITIVE_CODES,
   CW_CAPTAIN_AMERICA_ID,
   CW_CAPTAIN_MARVEL_ID,
+  CW_PART_FOUR_MODULAR_SETS,
+  CW_SPIDER_WOMAN_ID,
+  SPIDER_WOMAN_COMPETITIVE_CODES,
   CW_IRON_MAN_ID,
   CW_MODULAR_SETS,
   CW_PART_ONE_MODULAR_SETS,
@@ -134,6 +142,31 @@ const RULER = "56164";
 const GUARD = "56165";
 const ATLANTEANS = "56166";
 const ATLANTIS_ATTACKS = "56167";
+const SW_STAGES = ["56168", "56169", "56170", "56171"];
+const FINESSE = "56174";
+const IMMUNITY = "56175";
+const PHEROMONES = "56176";
+const VENOM_BLAST = "56177";
+const INCONSPICUOUS = "56178";
+const GLIDE = "56179";
+const SPIDER_MAN = "56180";
+const TANGLED = "56181";
+const SPECTACULAR = "56182";
+const NEIGHBORHOOD = "56183";
+const CAGE = "56184";
+const JONES = "56185";
+const PROTECT = "56186";
+const STREET = "56187";
+const DEFENDERS = "56188";
+const DAREDEVIL_MINION = "56189";
+const IRON_FIST = "56190";
+const FIGHTER = "56191";
+const HELLS_KITCHEN = "56193";
+const CLOAK = "56194";
+const DAGGER = "56195";
+const DARKFORCE = "56196";
+const LIGHTFORCE = "56197";
+const CLOAK_SCHEME = "56198";
 const ADVANCE = "01186";
 const ENERGY = "01088";
 const GENIUS = "01089";
@@ -146,6 +179,7 @@ const players3 = [
 ];
 const CM = CW_CAPTAIN_MARVEL_ID;
 const CA = CW_CAPTAIN_AMERICA_ID;
+const SW = CW_SPIDER_WOMAN_ID;
 function setup(
   options: {
     villain?: string;
@@ -164,8 +198,10 @@ function setup(
       ? [...CW_PART_TWO_MODULAR_SETS]
       : options.villain === CA
         ? [...CW_PART_THREE_MODULAR_SETS]
-        : [...CW_PART_ONE_MODULAR_SETS];
-  const resistance = options.villain === CA;
+        : options.villain === SW
+          ? [...CW_PART_FOUR_MODULAR_SETS]
+          : [...CW_PART_ONE_MODULAR_SETS];
+  const resistance = options.villain === CA || options.villain === SW;
   return newGame({
     heroId: "spider_man",
     aspect: "justice",
@@ -270,7 +306,9 @@ function exact(s: GameState) {
       ? "captain_marvel_leader"
       : s.civilWar?.leader === CA
         ? "captain_america_leader"
-        : "iron_man_leader";
+        : s.civilWar?.leader === SW
+          ? "spider_woman_leader"
+          : "iron_man_leader";
   // Ten physical encounter cards besides the stages in each leader set.
   expect(all.filter((p) => card(p).set_code === leaderSet)).toHaveLength(10);
   for (const set of s.modules || [])
@@ -346,11 +384,12 @@ const option = (s: GameState, pattern: RegExp) =>
   s.prompt?.options.find((o) => pattern.test(o.label))?.id;
 
 describe("Civil War: registration and setup", () => {
-  it("registers every face of Iron Man, Captain Marvel, Captain America, both sides' schemes and the twelve modular sets", () => {
+  it("registers every face of the four leaders, both sides' schemes and the sixteen modular sets", () => {
     const sets = [
       "iron_man_leader",
       "captain_marvel_leader",
       "captain_america_leader",
+      "spider_woman_leader",
       "registration",
       "resistance",
       ...CW_MODULAR_SETS,
@@ -360,12 +399,13 @@ describe("Civil War: registration and setup", () => {
       ...IRON_MAN_COMPETITIVE_CODES,
       ...CAPTAIN_MARVEL_COMPETITIVE_CODES,
       ...CAPTAIN_AMERICA_COMPETITIVE_CODES,
+      ...SPIDER_WOMAN_COMPETITIVE_CODES,
     ];
     expect(
       faces.map((c) => c.code).sort(),
       "every face except the leaders' competitive player cards",
     ).toEqual([...CIVIL_WAR_CODES, ...competitive].sort());
-    expect(CIVIL_WAR_CODES).toHaveLength(119);
+    expect(CIVIL_WAR_CODES).toHaveLength(148);
     for (const code of CIVIL_WAR_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
     for (const code of competitive)
@@ -1897,6 +1937,304 @@ describe("Civil War: Namor and the Atlanteans", () => {
       s.sideSchemes.find((p) => p.code === ATLANTIS_ATTACKS)!
         .accelerationTokens,
     ).toBe(accel);
+    exact(s);
+  });
+});
+
+const finesseOf = (s: GameState) =>
+  s.attachments.find((p) => p.code === FINESSE);
+
+describe("Civil War: Spider-Woman", () => {
+  it("plays Spider-Woman I and II with Finesse, Self-propelled Glide and her preconstructed schemes", () => {
+    let s = settle(setup({ villain: SW, one: REBELLION, two: PROTECTORS }));
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    expect(s.villain.code).toBe("56168");
+    expect(s.villain.hp).toBe(13);
+    expect(s.civilWar).toMatchObject({
+      leader: SW,
+      codes: ["56168", "56169"],
+      schemes: [REBELLION, PROTECTORS],
+    });
+    expect(finesseOf(s)?.attachedTo).toBe(s.villain.id);
+    expect(s.sideSchemes.map((p) => p.code)).toContain(GLIDE);
+    exact(s);
+    const expert = settle(
+      command(settle(setup({ villain: SW, difficulty: "expert" })), {
+        type: "MULLIGAN",
+        ids: [],
+      }),
+    );
+    expect(expert.villain.code).toBe("56170");
+    expect(expert.civilWar!.codes).toEqual(["56168", "56170", "56171"]);
+    expect(finesseOf(expert)?.attachedTo).toBe(expert.villain.id);
+    exact(expert);
+  });
+  it("Finesse gains a skill counter for each treachery (3 at most); her attack gets +1 ATK for each and removes them", () => {
+    let s = started({ villain: SW });
+    attach(s, FINESSE);
+    for (let i = 0; i < 4; i++) {
+      s = settle(reveal(s, SPECTACULAR));
+      s.scheme.threat = 0;
+    }
+    expect(finesseOf(s)!.counters).toBe(3);
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.hp).toBe(10 - 2 - 3);
+    expect(finesseOf(s)!.counters).toBe(0);
+    exact(s);
+  });
+  it("Self-propelled Glide reduces the attack damage she takes by 1 per skill counter", () => {
+    let s = started({ villain: SW });
+    const finesse = attach(s, FINESSE);
+    finesse.counters = 2;
+    const glide = take(s, GLIDE);
+    glide.counters = 3;
+    s.sideSchemes.push(glide);
+    const hp = s.villain.hp;
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.villain.hp).toBe(hp);
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 3 }));
+    // Damage that is not from an attack is not reduced.
+    expect(s.villain.hp).toBe(hp - 3);
+    exact(s);
+  });
+  it("Contaminant Immunity is discarded instead of a stun or confuse, and she gets a tough status card", () => {
+    let s = started({ villain: SW });
+    const immunity = attach(s, IMMUNITY);
+    expect(enemyStats(s, s.villain).scheme).toBe(1 + 1);
+    s = settle(
+      native(s, { type: "status", target: s.villain.id, status: "stunned" }),
+    );
+    expect(s.villain.stunned).toBe(false);
+    expect(s.villain.tough).toBe(true);
+    expect(s.attachments.some((p) => p.id === immunity.id)).toBe(false);
+    exact(s);
+  });
+  it("Pheromones stuns and confuses you with 2 skill counters; its boost stuns you, otherwise confuses you", () => {
+    let s = started({ villain: SW });
+    attach(s, FINESSE);
+    s = settle(reveal(s, PHEROMONES));
+    expect(s.player.stunned).toBe(true);
+    expect(s.player.confused).toBe(true);
+    // Finesse's own interrupt and Pheromones' text.
+    expect(finesseOf(s)!.counters).toBe(2);
+    s.player.confused = false;
+    s.player.confuseCards = 0;
+    stack(s, PHEROMONES);
+    s.player.form = "alter";
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    // Already stunned: the boost confuses instead.
+    expect(s.player.confused).toBe(true);
+    exact(s);
+  });
+  it("Venom Blast: her attack gains ranged, piercing and overkill for the counters it removed; it surges against an alter-ego", () => {
+    let s = started({ villain: SW });
+    const finesse = attach(s, FINESSE);
+    finesse.counters = 3;
+    s.player.tough = true;
+    s.player.toughCards = 1;
+    stack(s, ADVANCE);
+    s = settle(reveal(s, VENOM_BLAST));
+    // Piercing: the tough status card does not stop her 2 + 3 ATK.
+    expect(s.player.tough).toBe(false);
+    expect(s.player.hp).toBe(10 - 5);
+    s.player.form = "alter";
+    s = settle(reveal(s, VENOM_BLAST));
+    expect(s.encounter.dealt).toHaveLength(1);
+    exact(s);
+  });
+  it("Inconspicuous discards the highest-cost card you control or has her scheme; its boost counts your status cards", () => {
+    let s = started({ villain: SW });
+    const may = playerCard(s, "01006");
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(may, cat);
+    const top = card(may).cost! >= card(cat).cost! ? may : cat;
+    s = settle(reveal(s, INCONSPICUOUS), (v) =>
+      v.prompt?.title === "Inconspicuous" ? top.id : undefined,
+    );
+    expect(s.player.discard.some((p) => p.id === top.id)).toBe(true);
+    s.player.form = "alter";
+    s.player.stunned = s.player.confused = true;
+    s.player.stunCards = s.player.confuseCards = 1;
+    stack(s, INCONSPICUOUS);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    // Her 1 SCH, Inconspicuous's printed icon and 2 for the status cards.
+    expect(s.scheme.threat).toBe(1 + 1 + 2);
+    exact(s);
+  });
+});
+
+describe("Civil War: Spider-Man and the Defenders", () => {
+  it("Spider-Man deals you Tangled Up without a target, then attacks the hero it holds; Tangled Up replaces the hero's next attack or thwart", () => {
+    let s = started({ villain: SW });
+    s = settle(reveal(s, SPIDER_MAN));
+    const dealt = s.encounter.dealt.find((p) => p.code === TANGLED)!;
+    expect(dealt.dealtTo).toBe("p1");
+    s.encounter.dealt = s.encounter.dealt.filter((p) => p.id !== dealt.id);
+    delete dealt.dealtTo;
+    s.encounter.discard.push(dealt);
+    s = settle(reveal(s, TANGLED));
+    expect(s.attachments.find((p) => p.code === TANGLED)?.attachedTo).toBe(
+      "hero:p1",
+    );
+    const hp = s.villain.hp;
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.villain.hp).toBe(hp);
+    expect(s.attachments.some((p) => p.code === TANGLED)).toBe(false);
+    exact(s);
+  });
+  it("Tangled Up discards itself even under Powerful Enchantments, which stops only players", () => {
+    let s = started({ villain: SW });
+    const enchantments = makePiece(s, "25030");
+    enchantments.counters = 2;
+    s.sideSchemes.push(enchantments);
+    const tangled = attach(s, TANGLED, "hero:p1");
+    s.scheme.threat = 3;
+    const hp = s.villain.hp;
+    s = settle(
+      command(s, { type: "BASIC", action: "thwart" }),
+      (v) => v.prompt?.options.find((o) => o.id === "main")?.id,
+    );
+    // The thwart does not happen.
+    expect(s.scheme.threat).toBe(3);
+    expect(s.attachments.some((p) => p.id === tangled.id)).toBe(false);
+    expect(s.encounter.discard.some((p) => p.id === tangled.id)).toBe(true);
+    expect(s.villain.hp).toBe(hp);
+  });
+  it("Spectacular!, Neighborhood Hero, Luke Cage and Jessica Jones", () => {
+    let s = started({ villain: SW, players: 2 });
+    s = settle(reveal(s, SPECTACULAR));
+    expect(s.scheme.threat).toBe(2);
+    s = settle(reveal(s, NEIGHBORHOOD));
+    expect(s.sideSchemes.find((p) => p.code === NEIGHBORHOOD)!.counters).toBe(
+      2 + 4,
+    );
+    s = settle(reveal(s, CAGE));
+    expect(s.player.stunned).toBe(true);
+    s = settle(reveal(s, JONES));
+    expect(s.player.confused).toBe(true);
+    exact(s);
+  });
+  it("Protect the Innocent toughens the villain and each minion, surging if he already was", () => {
+    let s = started({ villain: SW });
+    const cage = engage(s, CAGE);
+    s = settle(reveal(s, PROTECT));
+    expect(s.villain.tough).toBe(true);
+    expect(s.minions.find((p) => p.id === cage.id)!.tough).toBe(true);
+    expect(s.encounter.dealt).toHaveLength(0);
+    s = settle(reveal(s, PROTECT));
+    expect(s.encounter.dealt).toHaveLength(1);
+    exact(s);
+  });
+  it("Street Defenders activates each minion, otherwise the villain without a boost card; The Defenders gives guard", () => {
+    let s = started({ villain: SW });
+    stack(s, PROTECT);
+    s = settle(reveal(s, STREET));
+    // No minion: the villain attacks without a boost card.
+    expect(s.player.hp).toBe(10 - 2);
+    expect(s.encounter.deck[0].code).toBe(PROTECT);
+    const cage = engage(s, CAGE);
+    s = settle(reveal(s, STREET));
+    expect(s.player.hp).toBe(10 - 2 - 2);
+    const defenders = take(s, DEFENDERS);
+    defenders.counters = 3;
+    s.sideSchemes.push(defenders);
+    expect(
+      cwKeyword(
+        s,
+        s.minions.find((p) => p.id === cage.id)!,
+        "Guard",
+      ),
+    ).toBe(1);
+    exact(s);
+  });
+});
+
+describe("Civil War: Hell's Kitchen and Cloak and Dagger", () => {
+  const modules = ["hells_kitchen", "cloak_and_dagger_modular", "defenders"];
+  it("Daredevil has the enemy team exhaust a character; Iron Fist activates against you", () => {
+    let s = started({ villain: SW, modules });
+    let text = "";
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(cat);
+    s = settle(reveal(s, DAREDEVIL_MINION), (v) => {
+      if (v.prompt?.title !== "Daredevil") return undefined;
+      text = v.prompt.text;
+      return cat.id;
+    });
+    expect(text).toMatch(/Grim rule/);
+    expect(s.player.inPlay.find((p) => p.id === cat.id)!.exhausted).toBe(true);
+    s = settle(reveal(s, IRON_FIST));
+    expect(s.player.hp).toBe(10 - 3);
+    exact(s);
+  });
+  it("Resistance Fighter attaches to a minion: +4 hit points and stalwart, or surges without one", () => {
+    let s = started({ villain: SW, modules });
+    s = settle(reveal(s, FIGHTER));
+    expect(s.encounter.dealt).toHaveLength(1);
+    let t = started({ villain: SW, modules });
+    const cage = engage(t, CAGE);
+    t = settle(reveal(t, FIGHTER));
+    expect(t.attachments.find((p) => p.code === FIGHTER)?.attachedTo).toBe(
+      cage.id,
+    );
+    const live = t.minions.find((p) => p.id === cage.id)!;
+    expect(pieceHP(t, live)).toBe(4 + 4);
+    expect(cwKeyword(t, live, "Stalwart")).toBe(1);
+    exact(t);
+  });
+  it("Defend Hell's Kitchen keeps its threat while a Defender minion is in play", () => {
+    let s = started({ villain: SW, modules });
+    const scheme = take(s, HELLS_KITCHEN);
+    scheme.counters = 3;
+    s.sideSchemes.push(scheme);
+    const iron = engage(s, IRON_FIST);
+    s = settle(native(s, { type: "thwart", target: scheme.id, amount: 2 }));
+    expect(s.sideSchemes.find((p) => p.id === scheme.id)!.counters).toBe(3);
+    s = settle(native(s, { type: "damage", target: iron.id, amount: 4 }));
+    s = settle(native(s, { type: "thwart", target: scheme.id, amount: 2 }));
+    expect(s.sideSchemes.find((p) => p.id === scheme.id)!.counters).toBe(1);
+    exact(s);
+  });
+  it("Cloak, Dagger, Darkforce, Lightforce and Cloak and Dagger", () => {
+    let s = started({ villain: SW, modules });
+    s.villain.hp -= 8;
+    const hp = s.villain.hp;
+    s = settle(reveal(s, CLOAK));
+    expect(s.scheme.threat).toBe(2);
+    s = settle(reveal(s, DAGGER));
+    expect(s.villain.hp).toBe(hp + 2);
+    expect(s.player.hp).toBe(10 - 2);
+    s = settle(reveal(s, DARKFORCE));
+    expect(s.attachments.find((p) => p.code === DARKFORCE)?.attachedTo).toBe(
+      s.villain.id,
+    );
+    expect(s.villain.tough).toBe(true);
+    s.villain.tough = false;
+    s.villain.toughCards = 0;
+    s = settle(reveal(s, LIGHTFORCE));
+    expect(s.villain.hp).toBe(hp + 5);
+    expect(s.player.hp).toBe(10 - 2 - 3);
+    const scheme = take(s, CLOAK_SCHEME);
+    scheme.counters = 1;
+    s.sideSchemes.push(scheme);
+    s = settle(native(s, { type: "thwart", target: scheme.id, amount: 1 }));
+    expect(s.villain.hp).toBe(hp + 8);
+    expect(s.villain.tough).toBe(true);
+    exact(s);
+  });
+  it("Cloak's boost reveals him with Dagger in play, otherwise places 1 threat", () => {
+    let s = started({ villain: SW, modules });
+    s.player.form = "alter";
+    stack(s, CLOAK);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    // Her 1 SCH, Cloak's 1 threat from his boost.
+    expect(s.scheme.threat).toBe(1 + 1);
+    engage(s, DAGGER);
+    s.scheme.threat = 0;
+    stack(s, CLOAK);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.minions.some((p) => p.code === CLOAK)).toBe(true);
     exact(s);
   });
 });

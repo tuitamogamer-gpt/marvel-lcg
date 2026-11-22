@@ -1,8 +1,8 @@
-# Civil War, cooperative mode: parts one to three
+# Civil War, cooperative mode: parts one to four
 
 `src/game/civil-war.ts` adds Marvel Champions: Civil War's cooperative mode
-with its first three leaders. It covers 119 printed faces: 47 in part one, 27
-in part two and 45 in part three.
+with its first four leaders. It covers 148 printed faces: 47 in part one, 27
+in part two, 45 in part three and 29 in part four.
 
 Part one:
 
@@ -57,15 +57,32 @@ Part three:
   Imperius Rex!, Ruler of Atlantis) and Atlanteans (Atlantean Guard ×3,
   Atlanteans, Atlantis Attacks).
 
+Part four:
+
+- **Spider-Woman's leader set:** Spider-Woman I–IV, Finesse, Contaminant
+  Immunity (×2), Pheromones (×2), Venom Blast (×2), Inconspicuous (×2) and
+  Self-propelled Glide. Her four player cards (Double Agent, Spider-Blast,
+  Hard to Hit and Secret Contact) belong to competitive mode and stay
+  unsupported. Her preconstructed main schemes, Open Rebellion and
+  Neighborhood Protectors, are part three's Resistance schemes.
+- **Four more modular sets**, selectable in every scenario with modular sets:
+  Spider-Man (Spider-Man, Tangled Up ×2, Spectacular!, Neighborhood Hero),
+  Defenders (Luke Cage, Jessica Jones, Protect the Innocent, Street Defenders,
+  The Defenders), Hell's Kitchen (Daredevil, Iron Fist, Resistance Fighter,
+  Street Defenders, Defend Hell's Kitchen) and Cloak and Dagger (Cloak, Dagger,
+  Darkforce, Lightforce, Cloak and Dagger).
+
 ## The scenarios
 
-The Iron Man (`cw_iron_man`), Captain Marvel (`cw_captain_marvel`) and Captain
-America (`cw_captain_america`) scenarios play the leader as the villain: stages I and II in Standard, III and
-IV in Expert, as the 1A face lists. The encounter deck is the leader's set,
-the core Standard set (or Standard II/III), the Expert set in Expert, and three
-modular sets. Mighty Avengers, The Initiative and Maria Hill are preselected
-for Iron Man; Cape-Killer, Martial Law and Heroes for Hire for Captain Marvel;
-New Avengers, Secret Avengers and Namor for Captain America, who plays the
+The Iron Man (`cw_iron_man`), Captain Marvel (`cw_captain_marvel`), Captain
+America (`cw_captain_america`) and Spider-Woman (`cw_spider_woman`) scenarios
+play the leader as the villain: stages I and II in Standard, III and IV in
+Expert, as the 1A face lists. The encounter deck is the leader's set, the core
+Standard set (or Standard II/III), the Expert set in Expert, and three modular
+sets. Mighty Avengers, The Initiative and Maria Hill are preselected for Iron
+Man; Cape-Killer, Martial Law and Heroes for Hire for Captain Marvel; New
+Avengers, Secret Avengers and Namor for Captain America; Spider-Man, Defenders
+and Hell's Kitchen for Spider-Woman. Captain America and Spider-Woman play the
 Resistance main schemes.
 
 Each side's four stage 1 and four stage 2 main schemes share the same A
@@ -73,19 +90,21 @@ faces. The lobby offers each stage's four B faces; **Random** (the default)
 picks them from the seed, so consecutive seeds cover all sixteen pairs, and a
 rematch with the same seed keeps them. The lobby help names the preconstructed
 pairs: S.H.I.E.L.D. Recruits and Hunting Rebel Heroes for Captain Marvel,
-Gathering Support and Secret Avengers for Captain America. The
+Gathering Support and Secret Avengers for Captain America, Open Rebellion and
+Neighborhood Protectors for Spider-Woman. The
 chosen stage 1B starts with no threat, plus hinder 2 per hero with more than
 one player.
 
 Setup runs after the opening hands, as every scenario's setup does here:
 Superhero Registration Act's (or Superhero Resistance's) cooperative Setup
-reveals the leader's side scheme (Stark Tower, Alpha Flight Station or Fearless
-Determination). Iron Man I's Setup (III's When
+reveals the leader's side scheme (Stark Tower, Alpha Flight Station, Fearless
+Determination or Self-propelled Glide). Iron Man I's Setup (III's When
 Revealed in Expert) reveals the Iron Man attachment the players choose from
 the encounter deck; Captain Marvel I's and III's Setup attaches Energy
-Channel to her, and Captain America I's and III's attaches Cap's Shield to
-him. S.H.I.E.L.D. Recruits and Gathering Support deal the minions the players
-choose facedown, one to each player.
+Channel to her, Captain America I's and III's attaches Cap's Shield to him,
+and Spider-Woman I's and III's attaches Finesse to her. S.H.I.E.L.D. Recruits
+and Gathering Support deal the minions the players choose facedown, one to
+each player.
 
 ## Cooperative mode readings
 
@@ -93,11 +112,18 @@ choose facedown, one to each player.
   an opponent would (the rulebook's grim rule, which the prompts state): which
   Iron Man attachment Stark Tower or a stage finds, which minions S.H.I.E.L.D.
   Recruits deals, which side schemes The Initiative deals, where a Life Model
-  Decoy goes, and which ally or upgrade Colleen Wing or Shang-Chi discards
-  from an Unregistered identity.
+  Decoy goes, which ally or upgrade Colleen Wing or Shang-Chi discards
+  from an Unregistered identity, which character Daredevil exhausts and which
+  minion Resistance Fighter attaches to. Choices the card leaves to you, such
+  as the scheme Cloak places threat on, stay yours.
 - **"Your leader"** does not exist on a cooperative team. Venom activates
-  against you, Bullseye makes you discard an upgrade, and Excessive Force's
-  boost, which has no Otherwise part, does nothing.
+  against you, Bullseye makes you discard an upgrade, Luke Cage stuns you,
+  Jessica Jones confuses you, Iron Fist activates against you and Tangled Up
+  attaches to your hero. Excessive Force's and Iron Fist's boosts, which have
+  no Otherwise part, do nothing, and so does Darkforce's Forced Response, so
+  Darkforce stays attached.
+- **"In competitive mode"** clauses (Spectacular!, Neighborhood Hero, Cloak)
+  are skipped.
 - **"Otherwise"** resolves when the first part could not: Justice Like
   Lightning has the villain activate against you, without a boost card, when
   no minion is in play, Excessive Force gains surge when no minion is in play,
@@ -261,31 +287,98 @@ choose facedown, one to each player.
   hero) for each card type among them. Atlantis Attacks discards 1 card per
   player and holds 1 acceleration token for each card type.
 
+## Rules notes: Spider-Woman
+
+- Finesse is permanent and holds up to 3 skill counters. Its Forced Interrupt
+  adds one each time a treachery is revealed, before the treachery resolves.
+  Each of Spider-Woman's attacks gets +1 ATK for each counter and removes them
+  all as it starts.
+- Stages II and IV have steady; like Iron Man's, they deal each player an
+  encounter card and cannot take damage during the phase they are revealed in.
+- Contaminant Immunity (+1 SCH) is discarded instead of a stun or a confuse,
+  and she gets a tough status card; as a boost card it is revealed.
+- Pheromones stuns and confuses you and adds a skill counter, so with Finesse
+  it adds two. As a boost card it stuns you, or confuses you when you are
+  already stunned.
+- Venom Blast gains surge against an alter-ego. Against a hero she attacks
+  you, and the attack gains ranged, piercing and overkill when it removed at
+  least 1, 2 and 3 skill counters.
+- Inconspicuous lets you choose between discarding the highest-cost ally,
+  upgrade or support you control and her scheme against you. As a boost card
+  it adds a boost icon for each status card on your identity.
+- Self-propelled Glide (acceleration icon) reduces the damage she takes from
+  each attack by 1 for each skill counter on Finesse.
+
+## Rules notes: Spider-Man, Defenders, Hell's Kitchen and Cloak and Dagger
+
+- Spider-Man attacks each hero with Tangled Up attached; when he made no
+  attack, a Tangled Up from the encounter deck or discard pile is dealt to you
+  facedown. Tangled Up is discarded instead of its hero's next attack or
+  thwart; as a boost card it is revealed while Spider-Man is in play.
+  Spectacular! places 2 threat on the main scheme, and Neighborhood Hero places
+  2 per hero on itself.
+- Luke Cage and Jessica Jones stun and confuse you as they are revealed and as
+  boost cards. Protect the Innocent gives the villain and each minion a tough
+  status card, and gains surge when the villain already had one. Street
+  Defenders has each minion activate against the player it is engaged with,
+  otherwise the villain against you without a boost card. The Defenders
+  (hinder 1 per hero, acceleration icon) gives each minion guard.
+- Daredevil has the enemy team exhaust a character you control, and as a boost
+  card you exhaust one. Iron Fist activates against you as he is revealed.
+  Resistance Fighter (+1 ATK, +1 SCH) gives its minion +4 hit points and
+  stalwart, gains surge when no minion is in play, and as a boost card
+  attaches to a minion engaged with you. Defend Hell's Kitchen (hinder 1 per
+  hero, hazard icon) keeps its threat while a Defender minion is in play.
+- Cloak places 2 threat on a scheme; as a boost card he is revealed while
+  Dagger is in play, and otherwise places 1. Dagger heals the villain 2 and
+  deals 2 damage to a character you control; as a boost card she is revealed
+  while Cloak is in play, and otherwise deals 1. Darkforce (+1 SCH) attaches to
+  the villain with a tough status card. Lightforce heals the villain 3 and
+  deals you 3 indirect damage. Cloak and Dagger (hinder 1 per hero, crisis
+  icon) heals the villain 3 and gives them a tough status card when defeated.
+
 ## The table
 
-Energy Channel shows its counters, Mark V Armor its damage and Cap's Shield
-its effect on the character holding it. Unregistered Super, Neptune's Trident
-and Horn of Proteus offer their actions as buttons on the cards.
+Energy Channel and Finesse show their counters, Mark V Armor its damage and
+Cap's Shield its effect on the character holding it; Tangled Up shows under
+the hero it holds. Unregistered Super, Neptune's Trident and Horn of Proteus
+offer their actions as buttons on the cards.
 
 ## Verification
 
-`tests/civil-war-engine.test.ts` exercises every card in 86 cases with the
+`tests/civil-war-engine.test.ts` exercises every card in 104 cases with the
 original physical cards across JSON save/reload boundaries, conserving every
 leader and modular card in exactly one zone. `scripts/civil-war-check.mjs`
-(`npm run test:civil-war`) drives the three lobbies and tables, the Hero
+(`npm run test:civil-war`) drives the four lobbies and tables, the Hero
 Responses against Iron Man's armor and Captain Marvel's Helmet, Cap's Shield
-changing hands, Unregistered Super's and Neptune's Trident's actions and three
-crowded boards at four widths: 56 flows, 80 accessibility audits and 80 layout
-checks against the production build.
+changing hands, Tangled Up taking the place of a basic attack, Unregistered
+Super's and Neptune's Trident's actions and four crowded boards at four
+widths: 72 flows, 104 accessibility audits and 104 layout checks against the
+production build.
 
-The source matrix adds the Captain America scenario with every modular set
-and the four part-three modular sets to every other scenario: 745,092
-configurations in twenty shards of 37,254 or 37,255. All 707,400 earlier names
-and seeds hash identically to the complete grid of `bb3218f`, those of part
-two to the complete grid of `8f2f56b` and those of part one to the complete
-grid of `f83e060`. All 37,692 new cases (12,636 for the Captain America
-scenario and 25,056 for the part-three sets elsewhere) pass. The first run
-caught Freedom Fighters resolving Boost abilities written for the boost card
-itself on minions in play: Hellfire Pawn's "put into play" stopped a mission
-and Zola's Mutate was shuffled into the encounter deck while still in play.
-Such abilities now have no effect when Freedom Fighters resolves them.
+The source matrix adds the Spider-Woman scenario with every modular set and
+the four part-four modular sets to every other scenario: 783,648
+configurations in twenty shards of 39,182 or 39,183. All 745,092 earlier names
+and seeds hash identically to the complete grid of `4909c84`, those of part
+three to the complete grid of `bb3218f`, those of part two to the complete
+grid of `8f2f56b` and those of part one to the complete grid of `f83e060`.
+All 38,556 new cases (13,068 for the Spider-Woman scenario and 25,488 for the
+part-four sets elsewhere) pass. The first run failed 5 of them on three gaps
+outside the new cards' own rules, now fixed with regression tests:
+
+- Tangled Up discarding itself was stopped by Valkyrie's Powerful
+  Enchantments, which only stops players from discarding attachments.
+- With 'Port Away's cost raised (Stryfe's Left to Your Fate), the Bamf!
+  committed as its additional cost could also be spent to pay for it.
+- A card already paid for and waiting to enter play could be spent on a
+  nested payment: Annabelle Riggs on Sinister Disguise's, after Audacity's
+  damage.
+
+After the fixes the five cases pass, and so do all 41,608 configurations
+with Nightcrawler or Valkyrie and all those of the Mister Sinister scenario.
+
+Part three's first run caught Freedom Fighters resolving Boost abilities
+written for the boost card itself on minions in play: Hellfire Pawn's "put
+into play" stopped a mission and Zola's Mutate was shuffled into the
+encounter deck while still in play. Such abilities now have no effect when
+Freedom Fighters resolves them.

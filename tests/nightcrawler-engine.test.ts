@@ -573,6 +573,36 @@ describe("Nightcrawler costs, attachments and source allies", () => {
       s.player.discard.filter((p) => [event.id, bamf.id].includes(p.id)),
     ).toHaveLength(2);
   });
+  it("Port Away's committed Bamf! cannot also pay a raised cost", () => {
+    let s = base();
+    s.player.exhausted = true;
+    // Magical Suspension: each card you play costs 1 more.
+    const suspension = makePiece(s, "15026");
+    suspension.attachedTo = `hero:${s.activePlayerId}`;
+    s.attachments.push(suspension);
+    const [lone] = hand(s, "48010", "48006");
+    // A lone Bamf! cannot be both the additional cost and the resource.
+    expect(playable(s, lone)).toMatch(/Not enough resources/);
+    const [event, bamf, spare] = hand(s, "48010", "48006", "48006");
+    expect(playable(s, event)).toBeNull();
+    s = command(s, { type: "PLAY", id: event.id });
+    s = choose(reload(s), bamf.id);
+    expect(s.prompt?.kind).toBe("payment");
+    const ids = paymentSources(s, event.id, event.code).map((x) => x.id);
+    expect(ids).toContain(spare.id);
+    expect(ids).not.toContain(bamf.id);
+    expect(
+      dispatch(reload(s), { type: "PAY", ids: [bamf.id] }).error,
+    ).toBeTruthy();
+    s = finish(pay(reload(s), [spare]));
+    expect(s.player.form).toBe("alter");
+    expect(s.player.exhausted).toBe(false);
+    expect(
+      s.player.discard.filter((p) =>
+        [event.id, bamf.id, spare.id].includes(p.id),
+      ),
+    ).toHaveLength(3);
+  });
   it("Northstar's DEAL damage cost can remove Tough while canceling the real faceup boost icons", () => {
     let s = base();
     const northstar = put(s, "48013");

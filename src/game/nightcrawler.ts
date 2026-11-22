@@ -290,6 +290,21 @@ export function nightcrawlerAdditionalCostOptions(
     ]),
   );
 }
+/** 'Port Away: the Bamf! committed as its additional cost is discarded for
+ * it, so it cannot also be spent as a resource. */
+export function nightcrawlerCommittedIds(commit?: Effect[]): string[] {
+  return (commit || [])
+    .filter((e) => e.type === "nightcrawler:cost" && e.code === "48010")
+    .map((e) => String(e.id));
+}
+/** Before that choice, one Bamf! in hand is held back for the cost. */
+export function nightcrawlerCostCard(
+  s: GameState,
+  p: Piece,
+): string | undefined {
+  if (p.code !== "48010" || s.flags[key(p.id)] !== undefined) return undefined;
+  return s.player.hand.find((q) => q.code === "48006")?.id;
+}
 export function nightcrawlerPlayRestriction(
   s: GameState,
   p: Piece,

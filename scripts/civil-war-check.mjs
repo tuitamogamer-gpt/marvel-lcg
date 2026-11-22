@@ -6,14 +6,15 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
-// Civil War in cooperative mode (parts one to three) through the public UI:
-// the Iron Man, Captain Marvel and Captain America scenarios' lobbies with
-// their main scheme choices and the tables they set up, the Hero Responses
-// that strip Iron Man's armor and Captain Marvel's Helmet, Cap's Shield
-// changing hands after a basic attack, Unregistered Super's and Neptune's
-// Trident's actions, and boards with both sides' schemes and the twelve
-// modular sets, at four widths, with accessibility and layout audits and
-// exact reloads. Card rules are covered by the engine tests.
+// Civil War in cooperative mode (parts one to four) through the public UI:
+// the Iron Man, Captain Marvel, Captain America and Spider-Woman scenarios'
+// lobbies with their main scheme choices and the tables they set up, the
+// Hero Responses that strip Iron Man's armor and Captain Marvel's Helmet,
+// Cap's Shield changing hands after a basic attack, Tangled Up taking the
+// place of a basic attack, Unregistered Super's and Neptune's Trident's
+// actions, and boards with both sides' schemes and the sixteen modular sets,
+// at four widths, with accessibility and layout audits and exact reloads.
+// Card rules are covered by the engine tests.
 const output = process.env.OUTPUT_DIR || "output/civil-war/browser";
 const url = process.env.BASE_URL || "http://127.0.0.1:5174";
 const widths = (process.env.CIVIL_WAR_VIEWPORTS || "1280,768,390,320")
@@ -34,8 +35,8 @@ await build({
       "import {syncSeat} from './src/game/team.ts';",
       "export {cwMainNote} from './src/game/civil-war.ts';",
       "export function fixture(kind){",
-      " const cm=kind.startsWith('cm-');const ca=kind.startsWith('ca-');",
-      " const config={heroId:'spider_man',aspect:'justice',villainId:ca?'cw_captain_america':cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:ca?'56141b':cm?'56096b':'56122b',cwStageTwo:ca?'56142b':cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:ca?{modules:['new_avengers','namor_modular','atlanteans']}:{})};",
+      " const cm=kind.startsWith('cm-');const ca=kind.startsWith('ca-');const sw=kind.startsWith('sw-');",
+      " const config={heroId:'spider_man',aspect:'justice',villainId:sw?'cw_spider_woman':ca?'cw_captain_america':cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:sw?'56172b':ca?'56141b':cm?'56096b':'56122b',cwStageTwo:sw?'56173b':ca?'56142b':cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:ca?{modules:['new_avengers','namor_modular','atlanteans']}:sw?{modules:['spider_man_modular','defenders','cloak_and_dagger_modular']}:{})};",
       " let s=newGame(config);",
       " function command(c){s=dispatch(s,c);if(s.error)throw Error(s.error);}",
       " for(let n=0;n<200;n++){",
@@ -60,6 +61,8 @@ await build({
       " else if(kind==='ca-shield'){result.shield=attach('56143',s.villain.id).id;result.hp=s.villain.hp;}",
       " else if(kind==='ca-trident'){result.trident=attach('56161',s.villain.id).id;const energy=makePiece(s,'01088');const strength=makePiece(s,'01090');s.player.hand.push(energy,strength);result.cards=['Energy','Strength'];}",
       " else if(kind==='ca-board'){s.scheme={code:'56142b',threat:3,index:1};attach('56143','hero:'+s.activePlayerId);attach('56144',s.villain.id);attach('56145',s.villain.id);const namor=enemy('56160');attach('56161',namor.id);attach('56162',namor.id);enemy('56150');scheme('56164',3);const atlantis=scheme('56167',3);atlantis.accelerationTokens=2;}",
+      " else if(kind==='sw-tangled'){result.tangled=attach('56181','hero:'+s.activePlayerId).id;result.hp=s.villain.hp;}",
+      " else if(kind==='sw-board'){s.scheme={code:'56173b',threat:3,index:1};const finesse=attach('56174',s.villain.id);finesse.counters=2;attach('56175',s.villain.id);attach('56196',s.villain.id);s.villain.tough=true;s.villain.toughCards=1;enemy('56180');attach('56181','hero:'+s.activePlayerId);enemy('56184');enemy('56194');scheme('56188',3);scheme('56198',2);}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
       "}",
@@ -458,6 +461,106 @@ try {
     await audit("ca-board", width);
     await resumeExact();
     checks.push(`${width}: the Captain America board passes its audits`);
+
+    // Spider-Woman with her preconstructed schemes, or ones from the seed.
+    for (const [difficulty, one, two] of [
+      ["standard", "Open Rebellion", "Neighborhood Protectors"],
+      ["expert", "Random", "Random"],
+    ]) {
+      await open(width);
+      await page
+        .locator(".villain-tabs")
+        .getByRole("button", { name: "Spider-Woman", exact: true })
+        .click();
+      await page
+        .getByText(/^Civil War in cooperative mode: Spider-Woman/)
+        .waitFor();
+      await line("Difficulty")
+        .getByRole("button", {
+          name: difficulty === "expert" ? "Expert" : "Standard",
+          exact: true,
+        })
+        .click();
+      await line("Stage 1 scheme")
+        .getByRole("button", { name: one, exact: true })
+        .click();
+      await line("Stage 2 scheme")
+        .getByRole("button", { name: two, exact: true })
+        .click();
+      await audit(`sw-lobby-${difficulty}`, width);
+      await page.locator("#mission-seed").fill("56168");
+      await page.locator("#start-btn").click();
+      let s = await settle();
+      await page
+        .getByRole("button", { name: "Keep hand & begin", exact: true })
+        .click();
+      s = await settle();
+      assert.equal(s.phase, "player");
+      assert.equal(s.villainId, "cw_spider_woman");
+      assert.equal(
+        s.villain.code,
+        difficulty === "expert" ? "56170" : "56168",
+        "Spider-Woman I, or III in expert mode",
+      );
+      if (one !== "Random")
+        assert.deepEqual(s.civilWar.schemes, ["56172b", "56173b"]);
+      assert.ok(
+        s.sideSchemes.some((p) => p.code === "56179"),
+        "Self-propelled Glide is in play",
+      );
+      const finesse = s.attachments.find((p) => p.code === "56174");
+      assert.equal(
+        finesse?.attachedTo,
+        s.villain.id,
+        "Finesse is on Spider-Woman",
+      );
+      await onBoard(
+        `${finesse.counters || 0} skill counter${finesse.counters === 1 ? "" : "s"} · 3 at most`,
+      );
+      await audit(`sw-table-${difficulty}`, width);
+      await resumeExact();
+      checks.push(`${width}: the ${difficulty} lobby sets up Spider-Woman`);
+    }
+
+    // Tangled Up: the hero's next basic attack only discards it.
+    data = fixture("sw-tangled");
+    await open(width, data.state);
+    await onBoard("Tangled Up");
+    await page.getByRole("button", { name: /^Attack Deal damage/ }).click();
+    s = await settle();
+    assert.equal(s.villain.hp, data.hp, "the attack does not happen");
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.tangled),
+      "Tangled Up is discarded",
+    );
+    assert.ok(s.encounter.discard.some((p) => p.id === data.tangled));
+    await audit("sw-tangled", width);
+    await resumeExact();
+    checks.push(`${width}: Tangled Up takes the place of a basic attack`);
+
+    // Spider-Woman's board: Neighborhood Protectors, Finesse with 2 skill
+    // counters, Contaminant Immunity and Darkforce on her, Spider-Man with
+    // Tangled Up on the hero, Luke Cage, Cloak, Self-propelled Glide, The
+    // Defenders and Cloak and Dagger.
+    data = fixture("sw-board");
+    await open(width, data.state);
+    for (const name of [
+      "Neighborhood Protectors",
+      "Finesse",
+      "2 skill counters · 3 at most",
+      "Contaminant Immunity",
+      "Darkforce",
+      "Tangled Up",
+      "Luke Cage",
+      "Cloak",
+      "Self-propelled Glide",
+      "The Defenders",
+      "Cloak and Dagger",
+    ])
+      await onBoard(name);
+    await audit("sw-board", width);
+    await resumeExact();
+    checks.push(`${width}: the Spider-Woman board passes its audits`);
 
     // Captain Marvel's Helmet: after a basic attack against her, Energy
     // Channel gains a counter, then 3 energy discard the Helmet.
