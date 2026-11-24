@@ -221,7 +221,8 @@ function localPaymentSources(
   sources.push(...icemanResourceSources(s, targetCode));
   sources.push(...nightcrawlerResourceSources(s, targetCode));
   // Cat's Head Amulet: physical resources for the minions engaged with you.
-  sources.push(...cwhResourceSources(s));
+  // Alien Physiology: wild resources, two for a Hulkling card.
+  sources.push(...cwhResourceSources(s, targetCode));
   sources.push(...magnetoHeroResourceSources(s, targetCode));
   sources.push(...mariaHillResourceSources(s));
   sources.push(...cyclopsResourceSources(s, targetCode));

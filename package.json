@@ -112,6 +112,7 @@
     "test:daredevil": "node scripts/daredevil-check.mjs",
     "test:echo": "node scripts/echo-check.mjs",
     "test:tigra": "node scripts/tigra-check.mjs",
+    "test:hulkling": "node scripts/hulkling-check.mjs",
     "test:civil-war": "node scripts/civil-war-check.mjs"
   },
   "dependencies": {

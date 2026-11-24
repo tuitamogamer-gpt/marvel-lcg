@@ -252,6 +252,7 @@ export const SCRIPTED_HERO_IDS = new Set([
   "daredevil",
   "echo",
   "tigra",
+  "hulkling",
 ]);
 export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...NIGHTCRAWLER_SCRIPT_CODES,

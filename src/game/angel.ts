@@ -1,6 +1,7 @@
 import { card } from "./card-definitions.js";
 import { eventPlaySource, eventPlaySources, isTextBlank } from "./card-text.js";
 import { allInPlay, controlledNPCs, playerOrder, seatView } from "./team.js";
+import { rulesCode } from "./rules-code.js";
 import type { Card, Effect, GameState, Option, Piece } from "./types.js";
 
 const E = (type: string, args: Record<string, unknown> = {}): Effect => ({
@@ -317,7 +318,9 @@ export function angelEvent(s: GameState, p: Piece): Effect[] | null {
         ignorePatrol: true,
       }),
     ];
-  return types[p.code] ? [A(types[p.code], { piece: p })] : null;
+  // Taunt reprints (Civil War's 56048) share the native rules.
+  const code = rulesCode(p) === "42016" ? "42016" : p.code;
+  return types[code] ? [A(types[code], { piece: p })] : null;
 }
 export function angelCardEntered(_s: GameState, p: Piece): Effect[] {
   return ["42019", "42032"].includes(p.code) && !p.attachedTo

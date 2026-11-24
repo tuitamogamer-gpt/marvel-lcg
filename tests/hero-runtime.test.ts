@@ -49,7 +49,7 @@ describe("imported hero definitions and printed starter legality", () => {
   it("imported identities stay unautomated until their full runtime is installed", () => {
     expect(
       HERO_RUNTIME.filter((h) => h.scripted).map((h) => h.id),
-    ).toHaveLength(60);
+    ).toHaveLength(61);
     expect(heroRuntime("maria_hill")?.scripted).toBe(true);
     expect(heroRuntime("captain_america")?.scripted).toBe(true);
     expect(heroRuntime("wsp")?.scripted).toBe(true);
@@ -88,6 +88,7 @@ describe("imported hero definitions and printed starter legality", () => {
       "daredevil",
       "echo",
       "tigra",
+      "hulkling",
     ])
       expect(heroRuntime(id)?.scripted).toBe(true);
     expect(heroRuntime("black_panther_shuri")?.scripted).toBe(false);

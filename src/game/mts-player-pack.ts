@@ -522,7 +522,8 @@ export function mtsPlayerPackResourcesSpent(
       ];
     else if (p.code === "21058" && allies(s).some((p) => p.damage > 0))
       effects = [P("innovation")];
-    else if (p.code === "21064" && s.player.hp < ports.maxHeroHP(s))
+    // Preservation reprints (Civil War's 56051) share the native rules.
+    else if (rulesCode(p) === "21064" && s.player.hp < ports.maxHeroHP(s))
       effects = [E("heal", { target: "hero", amount: 1 })];
     else return [];
     return [

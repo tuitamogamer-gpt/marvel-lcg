@@ -207,7 +207,8 @@ export function antManPackEvent(
   p: Piece,
   paid: Resource[] = [],
 ): Effect[] | null {
-  switch (p.code) {
+  // Assess the Situation reprints (Civil War's 56053) share the rules.
+  switch (rulesCode(p) === "12033" ? "12033" : p.code) {
     case "12015":
       return [pack("aid")];
     case "12016":

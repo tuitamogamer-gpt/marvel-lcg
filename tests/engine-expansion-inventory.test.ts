@@ -204,8 +204,8 @@ const badoonCodes = new Set<string>([
   "60056",
   // Civil War in cooperative mode, part one.
   ...CIVIL_WAR_CODES,
-  // Civil War's heroes: Tigra, her starter deck's aspect and basic cards
-  // and the Spider-Girl, Suppressing Fire, "Bring It!" and Audacity reprints.
+  // Civil War's heroes: Tigra and Hulkling, their starter decks' aspect and
+  // basic cards and their nine reprints.
   ...CW_HEROES_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
@@ -583,6 +583,7 @@ describe("complete expansion rules inventory", () => {
       ["fne", "daredevil"],
       ["fne", "echo"],
       ["cw", "tigra"],
+      ["cw", "hulkling"],
     ])
       expect(
         inventory.heroes.find(
@@ -623,10 +624,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(3912);
-    expect(coverage.unsupportedFaces).toBe(639);
-    expect(coverage.dedicatedFaces).toBe(3474);
-    expect(coverage.registeredHeroIds).toHaveLength(60);
+    expect(coverage.executableFaces).toBe(3942);
+    expect(coverage.unsupportedFaces).toBe(609);
+    expect(coverage.dedicatedFaces).toBe(3504);
+    expect(coverage.registeredHeroIds).toHaveLength(61);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -698,9 +699,10 @@ describe("complete expansion rules inventory", () => {
     );
     expect(civilWar).toMatchObject({
       faceCount: 234,
-      // Part one's 51 faces, part two's 27, part three's 45, part four's 29
-      // and Tigra's 26 with her starter deck's aspect and basic cards.
-      executableFaces: 178,
+      // Part one's 51 faces, part two's 27, part three's 45, part four's
+      // 29, Tigra's 26 and Hulkling's 30, each with their starter deck's
+      // aspect and basic cards.
+      executableFaces: 208,
       installedCardClosure: false,
     });
     const sets = [
@@ -1315,6 +1317,9 @@ describe("complete expansion rules inventory", () => {
         // Civil War's Tigra, her nemesis set and her starter deck's aspect
         // and basic cards, with four reprints.
         26 -
+        // Civil War's Hulkling, his nemesis set and his starter deck's
+        // protection and basic cards, with five reprints.
+        30 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([

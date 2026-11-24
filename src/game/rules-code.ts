@@ -51,6 +51,13 @@ const nativeAliases = new Map<string, string>([
   ["56018", "21046"],
   ["56014", "46014"],
   ["56015", "19030"],
+  // Civil War: Brother Voodoo, The Night Nurse, Taunt, Preservation and
+  // Assess the Situation.
+  ["56042", "09012"],
+  ["56044", "09019"],
+  ["56048", "42016"],
+  ["56051", "21064"],
+  ["56053", "12033"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));

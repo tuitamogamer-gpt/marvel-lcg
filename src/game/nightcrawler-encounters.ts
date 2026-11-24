@@ -545,6 +545,15 @@ export function resolveNightcrawlerEncounter(
         ports.discard(s, minion.id);
         break;
       }
+      // Each minion is dealt back at most once per phase: one whose When
+      // Revealed ability makes it scheme again (an attack Imitation Shape
+      // turns into a scheme, an activation against an alter-ego) would
+      // otherwise be dealt and revealed without end. It stays in play.
+      const shared = seatView(s, s.firstPlayerId).flags;
+      const dealtKey = `nightcrawlerGangDealt:${minion.id}`;
+      const phaseKey = `${s.round}:${s.phase}`;
+      if (shared[dealtKey] === phaseKey) break;
+      shared[dealtKey] = phaseKey;
       const order = playerOrder(s);
       const current = order.findIndex((seat) => seat.id === e.playerId);
       const recipient =

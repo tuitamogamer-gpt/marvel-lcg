@@ -322,6 +322,19 @@ describe("In Too Deep and The Hood's nemesis set", () => {
     expect(t.removed.some((x) => x.id === q.id)).toBe(true);
     expect(t.player.exhausted).toBe(true);
   });
+  it("In Too Deep goes to the Greer Nelson player when a teammate reveals it", () => {
+    let s = base(true, true);
+    const tigra = s.players.find((p) => p.heroId === "tigra")!.id;
+    const other = s.players.find((p) => p.heroId !== "tigra")!.id;
+    const q = makePiece(s, IN_TOO_DEEP);
+    s = native(s, { type: "reveal", piece: q, actorId: other });
+    expect(s.prompt?.title).toBe("In Too Deep");
+    expect(s.activePlayerId).toBe(tigra);
+    s = finish(choose(s, "resolve"));
+    expect(s.removed.some((x) => x.id === q.id)).toBe(true);
+    expect(seatView(s, tigra).player.exhausted).toBe(true);
+    expect(seatView(s, other).player.exhausted).toBe(false);
+  });
   it("Criminal Underworld keeps Criminal minions from taking damage; The Hood and Jigsaw add threat to it after attacking", () => {
     let s = base();
     const scheme = side(s, UNDERWORLD, 4);

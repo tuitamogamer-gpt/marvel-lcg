@@ -42,8 +42,10 @@ const need = (condition: unknown, message: string) => {
   if (!condition) throw Error(message);
 };
 const active = (s: GameState) => s.heroId === "doctor_strange";
+// Reprints (Civil War's Brother Voodoo and The Night Nurse) share the
+// native rules.
 const own = (s: GameState, id: string, code?: string) =>
-  s.player.inPlay.find((p) => p.id === id && (!code || p.code === code));
+  s.player.inPlay.find((p) => p.id === id && (!code || rulesCode(p) === code));
 const trait = (code: string, name: string) =>
   (cards.get(code)?.traits || "").split(/\.\s*/).includes(name);
 const enemy = (s: GameState, id: string) =>
@@ -501,7 +503,7 @@ export function doctorStrangeAllyEnter(
   s: GameState,
   p: Piece,
 ): Effect[] | null {
-  if (p.code === "09012")
+  if (rulesCode(p) === "09012")
     return [
       E("optional", {
         title: "Brother Voodoo",
@@ -513,7 +515,7 @@ export function doctorStrangeAllyEnter(
 }
 export function doctorStrangeCardEntered(_s: GameState, p: Piece): Effect[] {
   if (p.code === "09014") p.counters = 2;
-  if (p.code === "09019") p.counters = 3;
+  if (rulesCode(p) === "09019") p.counters = 3;
   return ["09010", "09020"].includes(rulesCode(p))
     ? [D("recipient", { id: p.id })]
     : [];
@@ -595,7 +597,7 @@ export function doctorStrangeAbilityOptions(
       ),
     ];
   if (
-    p.code === "09019" &&
+    rulesCode(p) === "09019" &&
     p.counters > 0 &&
     ports &&
     playerOrder(s).some((seat) => {
@@ -632,7 +634,7 @@ export function doctorStrangeAbility(
   if (
     (id === "identity" && active(s)) ||
     (own(s, id) &&
-      ["09002", "09008", "09009", "09019"].includes(own(s, id)!.code))
+      ["09002", "09008", "09009", "09019"].includes(rulesCode(own(s, id)!)))
   )
     throw Error("This Doctor Strange ability is unavailable.");
   return null;

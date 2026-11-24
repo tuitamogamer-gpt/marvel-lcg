@@ -53,7 +53,7 @@ import {
 import { spectrumStats } from "./spectrum.js";
 import { daredevilHasTrait, daredevilStats } from "./daredevil.js";
 import { fnePackHeroStats } from "./fne-player-pack.js";
-import { cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
+import { cwhHasTrait, cwhHealth, cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
 import { warlockStats } from "./warlock.js";
 import { mtsPlayerPackHeroStats } from "./mts-player-pack.js";
 import { nebulaStats, nebulaNamedCharacterModifiers } from "./nebula.js";
@@ -998,6 +998,20 @@ export const HEROES = [
     description:
       "Hunt minions with Hunted, then turn every minion engaged with you into cards, resources and claws.",
     style: "Minion hunting · Aggression",
+    complexity: 2,
+  },
+  {
+    id: "hulkling",
+    code: "56029a",
+    alter: "56029b",
+    name: "Hulkling",
+    identity: "Teddy Altman",
+    aspect: "protection" as Aspect,
+    color: "#5eae46",
+    tag: "Choose your shape.",
+    description:
+      "Wear one Shapeshift upgrade at a time, change it to ready yourself, and turn every event into its response.",
+    style: "Shapeshifting · Protection",
     complexity: 2,
   },
 ];
@@ -2371,6 +2385,7 @@ export function deckCodes(
       (hero === "daredevil" && aspect === "justice") ||
       (hero === "echo" && aspect === "protection") ||
       (hero === "tigra" && aspect === "aggression") ||
+      (hero === "hulkling" && aspect === "protection") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2573,7 +2588,8 @@ export function aerial(s: GameState, visited: string[] = []): boolean {
     (s.heroId === "ironheart" &&
       s.player.form === "hero" &&
       !!heroCard(s).traits?.includes("Aerial.")) ||
-    waspHeroTraits(textActiveState(s)).includes("Aerial")
+    waspHeroTraits(textActiveState(s)).includes("Aerial") ||
+    cwhHasTrait(s, "hero", "Aerial")
   );
 }
 export function heroStats(s: GameState) {
@@ -2873,6 +2889,7 @@ export function pieceHP(s: GameState, p: Piece) {
     darkBeastHealth(s, p) +
     enchantressHealth(s, p) +
     fneHealth(s, p) +
-    cwHealth(s, p)
+    cwHealth(s, p) +
+    cwhHealth(s, p)
   );
 }

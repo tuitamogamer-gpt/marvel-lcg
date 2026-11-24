@@ -1007,7 +1007,8 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           wasp.waspRetaliate(textActiveState(s)) +
           gmwPack.gmwPlayerPackRetaliate(textActiveState(s), gmwPorts) +
           fnePack.fnePackRetaliate(textActiveState(s)) +
-          cw.cwHeroRetaliate(s, s.activePlayerId)
+          cw.cwHeroRetaliate(s, s.activePlayerId) +
+          cwh.cwhHeroRetaliate(s)
         : 0)
     );
   const p = find(s, source);
@@ -1199,7 +1200,8 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
         apoc.apocalypseKeyword(s, p, "Retaliate") +
         db.darkBeastKeyword(s, p, "Retaliate") +
         bwv.blackWidowKeyword(s, p, "Retaliate") +
-        cw.cwKeyword(s, p, "Retaliate")
+        cw.cwKeyword(s, p, "Retaliate") +
+        cwh.cwhEnemyRetaliate(s, p)
     : Math.max(intrinsic, grantedValue);
 }
 // A card that leaves play loses all memory of its previous instance (RRG 27).
@@ -1814,6 +1816,8 @@ function mill(s: GameState, n: number) {
   }
   recyclePlayer(s);
   add(s, ...domino.dominoDiscardedTop(s, a));
+  // Skrull Business: they are placed facedown under it.
+  add(s, ...cwh.cwhDiscardedTop(s, s.activePlayerId, a));
   return a;
 }
 /** Maze of Mirrors: the encounter card is dealt facedown to its player. */
@@ -7550,6 +7554,8 @@ function captainPackHasTrait(
     return true;
   if (mariaHill.mariaHillTrait(s, target, trait)) return true;
   if (daredevil.daredevilHasTrait(s, target, trait)) return true;
+  // Winged Shape: Hulkling gains the Aerial trait.
+  if (cwh.cwhHasTrait(s, target, trait)) return true;
   if (trait === "Aerial" && horsemen.horsemenAerial(s, target)) return true;
   if (db.darkBeastTrait(s, target, trait)) return true;
   if (mdk.modokTrait(s, target, trait)) return true;
@@ -12122,7 +12128,7 @@ function play(
       ...jubilee.jubileeEntered(s, p),
       ...daredevil.daredevilEntered(s, p),
       ...fnePack.fnePackEntered(s, p),
-      ...cwh.cwhEntered(s, p),
+      ...cwh.cwhEntered(s, p, cwhPorts, fromHand),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
       ...phoenix.phoenixCardEntered(s, p),
@@ -12176,7 +12182,7 @@ function play(
       p.code === "25007" ||
       p.code === "27191" ||
       ["29012", "29013", "35004", "43009", "43036", "46004"].includes(p.code) ||
-      p.code === cwh.AGGRESSIVE_CONDITIONING
+      cwh.cwhRaisesHitPoints(p)
     )
       s.player.hp += maxHP(s) - healthBefore;
     if (
@@ -13153,6 +13159,8 @@ function flip(
   add(s, ...wolverine.wolverineFormChanged(s));
   add(s, ...jubilee.jubileeFormChanged(s, previousForm));
   add(s, ...colossus.colossusFormChanged(s, colossusPorts));
+  // Hidden Base (Alter-Ego Response): after you change form.
+  add(s, ...cwh.cwhFormChanged(s));
   log(
     s,
     `Change form to ${heroCard(s).name}${["ant", "wsp"].includes(s.heroId) && s.player.form === "hero" ? ` (${s.player.heroForm})` : ""}.`,
@@ -14351,6 +14359,19 @@ function ability(s: GameState, id: string, action = "special") {
     if (twoGun) {
       x.exhausted = true;
       add(s, ...twoGun);
+      return;
+    }
+    // Iron Lad: another Avenger ally can add its matching power.
+    const ironLad = cwh.cwhAllyBasicPower(
+      s,
+      x,
+      action as "attack" | "thwart",
+      allyStat(s, x, action as "attack" | "thwart"),
+      cwhPorts,
+    );
+    if (ironLad) {
+      x.exhausted = true;
+      add(s, ...ironLad);
       return;
     }
     x.exhausted = true;
@@ -17200,6 +17221,7 @@ const thorPorts: ThorEnginePorts = {
       E("valkPackEngagementWindow", { id: p.id, actorId: playerId }),
       ...thorEngagementResponses(s, p, old, false),
       ...tb.thunderboltsMinionEngaged(s, p, playerId),
+      ...cwh.cwhMinionEngaged(s, p, playerId),
     );
   },
   identityMaxHP: (s, id) => maxHP(seatView(s, id)),
@@ -24102,7 +24124,7 @@ export function nativePutIntoPlay(
     ...mariaHill.mariaHillEntered(s, p),
     ...daredevil.daredevilEntered(s, p),
     ...fnePack.fnePackEntered(s, p),
-    ...cwh.cwhEntered(s, p),
+    ...cwh.cwhEntered(s, p, cwhPorts),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
     ...phoenix.phoenixCardEntered(s, p),
@@ -25226,6 +25248,12 @@ const cwhPorts: cwh.CwHeroesPorts = {
   transferControl: (s, id, playerId) =>
     hulkPackPorts.transferControl(s, id, playerId),
   canFlip: (s) => canChangeIdentityForm(s, "alter"),
+  discardPlayerTop: (s, playerId, count) => mill(seatView(s, playerId), count),
+  heroDefense: (s) => heroStats(s).defense,
+  canDefend: (s) => nightcrawlerPorts.canDefend(s),
+  maxHP: (s) => maxHP(s),
+  allyPower: (s, p, kind) => allyStat(s, p, kind),
+  identitySet: (s) => heroCard(s).set_code,
 };
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
@@ -26750,6 +26778,25 @@ function enemyAttack(
     );
     return;
   }
+  // Imitation Shape: when an enemy would attack you, it schemes instead.
+  const imitating = find(s, id);
+  if (
+    imitating &&
+    !activation?.after?.nebulaGamoraSource &&
+    cwh.cwhSchemesInstead(s, id, originalTarget)
+  ) {
+    log(
+      s,
+      `Imitation Shape: ${card(imitating).name} schemes instead of attacking.`,
+    );
+    enemyScheme(
+      s,
+      id,
+      extra,
+      activation ? { ...activation, kind: "scheme" } : undefined,
+    );
+    return;
+  }
   // Across the Mojoverse: an Escaped Spiral schemes instead of attacking.
   if (!originalTarget && spiral.spiralSchemesInstead(s, id)) {
     log(s, "Spiral is Escaped: she schemes instead of attacking.");
@@ -27175,6 +27222,7 @@ function enemyAttack(
         s.attack.originalPlayerId!,
         "attack",
       ),
+      ...cwh.cwhAttackInitiated(s, id, s.attack.originalPlayerId!),
     );
   if (!friendlySource)
     add(
@@ -29280,6 +29328,13 @@ function finishAttackAfterDamage(
             attackerId: a.attacker,
             damage: a.damage || 0,
             identityDamage: a.identityDamage || 0,
+            defenderPlayerId:
+              a.defender === "hero"
+                ? a.targetPlayerId || recipientId
+                : a.defender?.startsWith("hero:")
+                  ? a.defender.slice(5)
+                  : undefined,
+            toughAfter: a.cwhToughAfter,
           }),
           ...cw.cwAfterAttack(s, {
             token: a.id!,
@@ -31027,7 +31082,7 @@ function obligation(s: GameState, p: Piece) {
     add(s, ...wolverine.wolverineEncounterReveal(s, p)!);
     return;
   }
-  if (p.code === cwh.IN_TOO_DEEP) {
+  if (p.code === cwh.IN_TOO_DEEP || p.code === cwh.COMPLICATED_LINEAGE) {
     add(s, ...cwh.cwhObligation(s, p)!);
     return;
   }
@@ -34576,6 +34631,13 @@ function resolve(s: GameState, e: Effect) {
           e.echoUsed || [],
           [again],
           echoPorts,
+        ),
+        ...cwh.cwhAfterEventOptions(
+          s,
+          e.piece,
+          e.cwhUsed || [],
+          [again],
+          cwhPorts,
         ),
       ];
       if (options.length)
@@ -39031,6 +39093,25 @@ function resolve(s: GameState, e: Effect) {
                     a.attacker,
                     [],
                     ddPorts,
+                  )
+                  .filter((entry) => !usedIds.includes(entry.id))
+                  .map((entry) => ({
+                    ...entry,
+                    effects: entry.effects.map((effect) => ({
+                      ...effect,
+                      after: [resume(entry.id)],
+                    })),
+                  }))
+              : []),
+            ...(againstPlayer &&
+            !friendlySource &&
+            (!a.angelTauntPlayerId || a.angelTauntPlayerId === seat.id)
+              ? cwh
+                  .cwhAttackInitiatedOptions(
+                    view,
+                    a.attacker,
+                    eventPlaySources(view),
+                    cwhPorts,
                   )
                   .filter((entry) => !usedIds.includes(entry.id))
                   .map((entry) => ({
