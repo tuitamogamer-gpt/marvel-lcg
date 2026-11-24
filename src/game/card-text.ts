@@ -54,6 +54,9 @@ export function isTextBlank(
 ) {
   if (typeof p !== "string" && "treatedAsAlly" in p && p.treatedAsAlly)
     return true;
+  // Coup de Grâce defeats a minion ignoring its "When Defeated" abilities.
+  if (typeof p !== "string" && "cwhIgnoreText" in p && p.cwhIgnoreText)
+    return true;
   const targetId = typeof p !== "string" ? p.id : undefined;
   // Induced Panic: its player's hero printed text box is treated as blank.
   if (

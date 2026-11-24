@@ -47,6 +47,7 @@ import * as fne from "./fear-no-evil.js";
 import * as cw from "./civil-war.js";
 import * as daredevil from "./daredevil.js";
 import * as echo from "./echo.js";
+import * as cwh from "./cw-heroes.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
 import * as absorbingMan from "./absorbing-man.js";
@@ -577,6 +578,9 @@ export function makePiece(s: GameState, code: string): Piece {
   };
 }
 function keyword(p: Piece | string, name: string, s?: GameState) {
+  // Tigra: each minion with a copy of Hunted attached loses guard.
+  if (name === "Guard" && s && typeof p !== "string" && cwh.cwhLosesGuard(s, p))
+    return false;
   const printed =
     !(s && isTextBlank(s, p)) &&
     printedKeyword(card(p), name as PrintedKeyword) > 0;
@@ -1008,6 +1012,7 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
     );
   const p = find(s, source);
   if (!p) return 0;
+  if (name === "Guard" && cwh.cwhLosesGuard(s, p)) return 0;
   if (name === "Piercing" && p.code === "44015" && !isTextBlank(s, p)) return 1;
   if (
     name === "Piercing" &&
@@ -3792,6 +3797,7 @@ function dealDamage(
       spiral.spiralVillainImmune(s, target) ||
       jug.jugImmune(s, target) ||
       echo.echoKingpinImmune(s, target, source) ||
+      cwh.cwhImmune(s, target) ||
       ench.enchantressImmune(s, target) ||
       apoc.apocalypseImmune(s, target) ||
       db.darkBeastImmune(s, target) ||
@@ -5043,6 +5049,25 @@ function defeatCharacter(
     );
     if (interrupts.length) {
       s.flags[`icemanSuppress:${m.id}`] = true;
+      m.pendingDefeat = true;
+      add(
+        s,
+        ...interrupts,
+        E("finishDefeat", {
+          id: m.id,
+          source,
+          attack,
+          enemyAttack,
+          valkyrieReceipts: receipts,
+        }),
+      );
+      return true;
+    }
+  }
+  if (minion && !s.flags[`cwhDefeat:${m.id}`]) {
+    const interrupts = cwh.cwhMinionDefeated(s, m);
+    if (interrupts.length) {
+      s.flags[`cwhDefeat:${m.id}`] = true;
       m.pendingDefeat = true;
       add(
         s,
@@ -7487,6 +7512,7 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       doctorStrangeCostModifier(s, c) +
       daredevil.daredevilCostModifier(s) +
       echo.echoCostModifier(s, c, physical) +
+      cwh.cwhCostModifier(s, c) +
       fnePack.fnePackCostModifier(s, c, (trait) =>
         captainPackHasTrait(s, "hero", trait),
       ) +
@@ -9316,6 +9342,8 @@ function pay(
         spentResponses.push(
           ...(magik.magikResourceSpent(s, id, magikPorts) || []),
         );
+      } else if (cwh.cwhSpendResource(s, id)) {
+        // Cat's Head Amulet exhausts as its resource ability pays.
       } else if (nightcrawler.nightcrawlerSpendResource(s, id)) {
       } else if (magnetoHero.magnetoHeroResourceSpent(s, id)) {
         spentResponses.push(...domino.dominoFeedback(s));
@@ -11202,6 +11230,7 @@ export function playable(s: GameState, p: Piece): string | null {
     daredevil.daredevilPlayRestriction(s, p, ddPorts) ||
     echo.echoPlayRestriction(s, p) ||
     fnePack.fnePackPlayRestriction(s, p, fnePackPorts) ||
+    cwh.cwhPlayRestriction(s, p, cwhPorts) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -11745,6 +11774,43 @@ function play(
     );
     return;
   }
+  // Hunted: search for a minion and put it into play engaged with you. The
+  // card leaves the hand first, as Nightcrawler's minion costs do.
+  const cwhCosts = cwh.cwhAdditionalCostOptions(s, p);
+  if (cwhCosts !== null) {
+    need(cwhCosts.length, "This card requires its actual additional cost.");
+    const handIndex = s.player.hand.findIndex((q) => q.id === p.id);
+    if (handIndex >= 0) {
+      s.player.hand.splice(handIndex, 1);
+      beginResolution(s, p);
+    }
+    choose(
+      s,
+      `${c.name} · additional cost`,
+      "Choose the minion to put into play engaged with you.",
+      cwhCosts.map((o) => ({
+        ...o,
+        effects: [
+          ...o.effects,
+          E("play", {
+            piece: p,
+            paid,
+            lightningX,
+            masterInvocationId,
+            attachedTarget,
+            agilityHandled,
+            overpaid,
+            paidForCard,
+            fromDeck,
+            generatedForCard,
+            novaDamageContext,
+            syncPaid,
+          }),
+        ],
+      })),
+    );
+    return;
+  }
   if (p.code === "45016" && !s.flags[`bishopSidekickCost:${p.id}`]) {
     const candidates = bishop
       .bishopSidekicks(s)
@@ -11831,6 +11897,7 @@ function play(
     !!s.flags[`nightcrawlerMinionCostPaid:${p.id}`] &&
     s.resolving.some((q) => q.id === p.id);
   const minionCostOrigin = s.flags[`nightcrawlerMinionCostOrigin:${p.id}`];
+  const cwhStaged = cwh.cwhStagedPlay(s, p);
   const stored =
     storedArrow ||
     storedPanther ||
@@ -11839,7 +11906,8 @@ function play(
     storedSense ||
     storedTuck ||
     storedEcho ||
-    stagedMinionCost;
+    stagedMinionCost ||
+    cwhStaged;
   const magikOrigin = magik.magikPending(s, p);
   const fromHand = s.player.hand.some((x) => x.id === p.id) || magikOrigin;
   const zone = magikOrigin
@@ -11889,7 +11957,7 @@ function play(
     );
   else if (magikOrigin)
     need(magik.magikTakePending(s, p.id), "The staged top-card play changed.");
-  else if (stagedMinionCost)
+  else if (stagedMinionCost || cwhStaged)
     s.resolving.splice(
       s.resolving.findIndex((q) => q.id === p.id),
       1,
@@ -12054,6 +12122,7 @@ function play(
       ...jubilee.jubileeEntered(s, p),
       ...daredevil.daredevilEntered(s, p),
       ...fnePack.fnePackEntered(s, p),
+      ...cwh.cwhEntered(s, p),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
       ...phoenix.phoenixCardEntered(s, p),
@@ -12106,10 +12175,15 @@ function play(
       p.code === "16035" ||
       p.code === "25007" ||
       p.code === "27191" ||
-      ["29012", "29013", "35004", "43009", "43036", "46004"].includes(p.code)
+      ["29012", "29013", "35004", "43009", "43036", "46004"].includes(p.code) ||
+      p.code === cwh.AGGRESSIVE_CONDITIONING
     )
       s.player.hp += maxHP(s) - healthBefore;
-    if (["01057", "01065", "01081"].includes(rulesCode(p)) && s.playerCount > 1)
+    if (
+      (["01057", "01065", "01081"].includes(rulesCode(p)) ||
+        cwh.cwhAnyPlayerControl(s, p)) &&
+      s.playerCount > 1
+    )
       choosePlayer(
         s,
         c.name,
@@ -12541,6 +12615,7 @@ function event(
     domino.dominoEvent(s, p) ??
     daredevil.daredevilEvent(s, p) ??
     echo.echoEvent(s, p) ??
+    cwh.cwhEvent(s, p) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13519,6 +13594,7 @@ function ability(s: GameState, id: string, action = "special") {
   const fearNoEvilOptions = [
     ...daredevil.daredevilAbilityOptions(s, id, ddPorts),
     ...echo.echoAbilityOptions(s, id, echoPorts),
+    ...cwh.cwhAbilityOptions(s, id, cwhPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -14268,6 +14344,15 @@ function ability(s: GameState, id: string, action = "special") {
       add(s, ...cost);
       return;
     }
+    const twoGun =
+      action === "attack"
+        ? cwh.cwhAllyAttack(s, x, allyStat(s, x, "attack"), cwhPorts)
+        : null;
+    if (twoGun) {
+      x.exhausted = true;
+      add(s, ...twoGun);
+      return;
+    }
     x.exhausted = true;
     add(
       s,
@@ -14664,6 +14749,8 @@ function openMsDamageWindow(s: GameState, packet: Effect): boolean {
     ...gamora.gamoraDamageOptions(s, packet, amount, [packet], gamoraPorts),
     // Feigned Retreat: prevent 4 of the damage.
     ...gol.godOfLiesDamageOptions(s, packet, amount, [packet]),
+    // Cat-Like Reflexes: prevent 3 of the damage.
+    ...cwh.cwhDamageOptions(s, packet, amount, [packet]),
     ...scarletWitch.scarletWitchDamageOptions(
       s,
       packet,
@@ -16971,6 +17058,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...mariaHill.mariaHillHandOptions(s, id),
     ...daredevil.daredevilAbilityOptions(s, id, ddPorts),
     ...echo.echoAbilityOptions(s, id, echoPorts),
+    ...cwh.cwhAbilityOptions(s, id, cwhPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -21843,6 +21931,7 @@ function minionEntered(s: GameState, p: Piece) {
 }
 function minionResponses(s: GameState, p: Piece) {
   add(s, ...waspPack.waspPackMinionEngaged(s, p));
+  add(s, ...cwh.cwhMinionEntered(s, p));
   add(s, E("bwEntryResponses", { id: p.id }));
   const hawk = allInPlay(s).find(
     (x) => rulesCode(x) === "01066" && x.counters > 0,
@@ -24013,6 +24102,7 @@ export function nativePutIntoPlay(
     ...mariaHill.mariaHillEntered(s, p),
     ...daredevil.daredevilEntered(s, p),
     ...fnePack.fnePackEntered(s, p),
+    ...cwh.cwhEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
     ...phoenix.phoenixCardEntered(s, p),
@@ -25103,6 +25193,39 @@ const fnePackPorts: fnePack.FnePackPorts = {
     revealHidden(s);
     s.player.deck = shuffle(s, s.player.deck);
   },
+};
+const cwhPorts: cwh.CwHeroesPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: (s) => {
+    revealHidden(s);
+    s.player.deck = shuffle(s, s.player.deck);
+  },
+  enemies: (s, attack) => targets(s, "enemy", attack),
+  schemes: (s, thwart) => targets(s, "scheme", false, thwart),
+  attack: niAttackProgram,
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  cardCost: (s, p) => cardCost(s, card(p), p),
+  canPayCard: (s, p) =>
+    canPay(
+      s,
+      cardCost(s, card(p), p),
+      sinisterPlayRequirements(p),
+      p.id,
+      p.code,
+    ),
+  canStatus: (s, id, status) => fnePackPorts.canStatus(s, id, status),
+  canAttach: (s, p, target) => fnePackPorts.canAttach(s, p, target),
+  defeat: (s, id, source) => {
+    const p = find(s, id);
+    if (p) defeatCharacter(s, p, source, true);
+  },
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  transferControl: (s, id, playerId) =>
+    hulkPackPorts.transferControl(s, id, playerId),
+  canFlip: (s) => canChangeIdentityForm(s, "alter"),
 };
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
@@ -27594,6 +27717,7 @@ function boostEffects(s: GameState, p: Piece) {
     cw.cwBoost(s, p) ??
     daredevil.daredevilBoost(s, p) ??
     echo.echoBoost(s, p) ??
+    cwh.cwhBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
     hela.helaBoost(s, p) ??
     loki.lokiBoost(s, p) ??
@@ -29151,6 +29275,12 @@ function finishAttackAfterDamage(
             pursuit: a.fnePursuit,
             stakes: a.fneStakes,
           }),
+          ...cwh.cwhAfterAttack(s, {
+            token: a.id!,
+            attackerId: a.attacker,
+            damage: a.damage || 0,
+            identityDamage: a.identityDamage || 0,
+          }),
           ...cw.cwAfterAttack(s, {
             token: a.id!,
             attackerId: a.attacker,
@@ -30422,6 +30552,7 @@ function reveal(
       redSkullModules.redSkullReveal(s, p) ??
       zzzax.zzzaxReveal(s, p) ??
       daredevil.daredevilEncounter(s, p) ??
+      cwh.cwhEncounter(s, p) ??
       domino.dominoEncounter(s, p) ??
       gambit.gambitEncounter(s, p) ??
       cyclops.cyclopsEncounterReveal(s, p) ??
@@ -30545,6 +30676,7 @@ function reveal(
     redSkullModules.redSkullReveal(s, p) ??
     daredevil.daredevilEncounter(s, p) ??
     echo.echoEncounter(s, p) ??
+    cwh.cwhEncounter(s, p) ??
     domino.dominoEncounter(s, p) ??
     psylocke.psylockeEncounterReveal(s, p) ??
     bishop.bishopEncounter(s, p) ??
@@ -30893,6 +31025,10 @@ function obligation(s: GameState, p: Piece) {
   }
   if (p.code === "35027") {
     add(s, ...wolverine.wolverineEncounterReveal(s, p)!);
+    return;
+  }
+  if (p.code === cwh.IN_TOO_DEEP) {
+    add(s, ...cwh.cwhObligation(s, p)!);
     return;
   }
   const second: Effect[] =
@@ -32217,6 +32353,7 @@ function resolve(s: GameState, e: Effect) {
   if (gol.resolveGodOfLiesEffect(s, e, golPorts)) return;
   if (fne.resolveFearNoEvilEffect(s, e, fnePorts)) return;
   if (cw.resolveCivilWarEffect(s, e, cwPorts)) return;
+  if (cwh.resolveCwHeroesEffect(s, e, cwhPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -33559,6 +33696,28 @@ function resolve(s: GameState, e: Effect) {
           break;
         }
       }
+      if (!replaced && power === "attack" && !e.cwhBasicHandled) {
+        const packet = {
+          ...continuation,
+          grootBasicHandled: true,
+          gmwBasicHandled: true,
+        };
+        const options = cwh.cwhBasicAttackOptions(s, packet, [], cwhPorts);
+        if (options.length) {
+          choose(
+            s,
+            "Basic attack interrupts",
+            "Use Sharp Claws or play Savage Strike before resolving this basic attack?",
+            [
+              ...options,
+              option("continue", "Continue", [
+                { ...packet, cwhBasicHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
       if (!replaced && power === "attack" && !e.draxBasicHandled) {
         const packet = {
           ...continuation,
@@ -34166,6 +34325,9 @@ function resolve(s: GameState, e: Effect) {
         }),
         ...(e.draxBasicAttack
           ? cw.cwAfterBasicAttack(s, e.target, cwPorts)
+          : []),
+        ...(e.draxBasicAttack
+          ? cwh.cwhAfterBasicAttack(s, e.target, cwhPorts)
           : []),
         ...(e.draxBasicAttack
           ? unus.unusAfterBasicAttack(s, e.target, unusPorts)
@@ -39929,6 +40091,12 @@ function resolve(s: GameState, e: Effect) {
             },
             [E("damageWindow")],
           ),
+          ...cwh.cwhDamageOptions(
+            s,
+            undefined,
+            nativeIncomingAttackDamage(s, a),
+            [E("damageWindow")],
+          ),
         );
       if (heroTarget)
         opts.unshift(
@@ -40141,6 +40309,12 @@ function resolve(s: GameState, e: Effect) {
               attack: true,
               packet: { type: "damage", kind: "overkill" },
             },
+            [E("damageWindow")],
+          ),
+          ...cwh.cwhDamageOptions(
+            s,
+            { type: "damage", kind: "overkill" },
+            excess,
             [E("damageWindow")],
           ),
         );
@@ -41111,6 +41285,11 @@ function resolve(s: GameState, e: Effect) {
         ...playerOrder(s).flatMap((seat) =>
           wolverine
             .wolverinePhaseBegan(seatView(s, seat), wolverinePorts)
+            .map((e) => ({ ...e, actorId: seat.id })),
+        ),
+        ...playerOrder(s).flatMap((seat) =>
+          cwh
+            .cwhPhaseBegan(seatView(s, seat))
             .map((e) => ({ ...e, actorId: seat.id })),
         ),
       );

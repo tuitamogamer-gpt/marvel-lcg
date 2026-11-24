@@ -5,6 +5,7 @@ import { sabretoothKelly } from "./sabretooth.js";
 import { isTextBlank } from "./card-text.js";
 import { printedCardMetadata } from "./printed-card-metadata.js";
 import { expansionErrata } from "./expansion-errata.js";
+import { rulesCode } from "./rules-code.js";
 import type { PaymentSource } from "./payment.js";
 import type { Card, Effect, GameState, Option, Piece } from "./types.js";
 
@@ -116,7 +117,8 @@ export function draxPackPlayRestriction(
     !statusCards(s, "confused")
   )
     return "Athletic Conditioning requires a stun or confuse status card.";
-  if (p.code === "19030") {
+  // "Bring It!" reprints (Civil War's 56015) share the native rules.
+  if (rulesCode(p) === "19030") {
     if (
       playerOrder(s).some(
         (seat) => seatView(s, seat).flags.draxPackBringPhase === phaseKey(s),
@@ -140,7 +142,7 @@ export function draxPackCardEntered(_s: GameState, p: Piece): Effect[] {
   return [];
 }
 export function draxPackEvent(s: GameState, p: Piece): Effect[] | null {
-  switch (p.code) {
+  switch (rulesCode(p) === "19030" ? "19030" : p.code) {
     case "19015":
     case "19017":
     case "19018":

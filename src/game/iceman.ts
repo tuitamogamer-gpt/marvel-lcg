@@ -6,6 +6,7 @@ import { allInPlay, controller, playerOrder, seatView } from "./team.js";
 import type { PaymentSource } from "./payment.js";
 import type { Effect, GameState, Option, Piece } from "./types.js";
 import { otrSchemeIcon } from "./on-the-run.js";
+import { rulesCode } from "./rules-code.js";
 
 const E = (type: string, args: Record<string, unknown> = {}): Effect => ({
   type,
@@ -367,14 +368,17 @@ export function icemanAttachmentTargets(
   p: Piece,
   ports: IcemanPorts,
 ): { id: string; label: string; code?: string }[] | null {
-  if (!["46007", "46014"].includes(p.code)) return null;
+  // Suppressing Fire reprints (Civil War's 56014) share the native rules.
+  const code = rulesCode(p);
+  if (!["46007", "46014"].includes(code)) return null;
   return ports
     .enemies(s, false)
     .filter(
       (t) =>
-        (p.code !== "46014" || s.minions.some((m) => m.id === t.id)) &&
+        (code !== "46014" || s.minions.some((m) => m.id === t.id)) &&
         !allInPlay(s).some(
-          (q) => q.id !== p.id && q.code === p.code && q.attachedTo === t.id,
+          (q) =>
+            q.id !== p.id && rulesCode(q) === code && q.attachedTo === t.id,
         ),
     );
 }
@@ -395,7 +399,7 @@ export function icemanPlayRestriction(
   if (p.code === "46007" && s.player.form !== "hero")
     return "Frozen Solid requires hero form.";
   if (
-    ["46007", "46014"].includes(p.code) &&
+    ["46007", "46014"].includes(rulesCode(p)) &&
     !icemanAttachmentTargets(s, p, ports)?.length
   )
     return "There is no legal enemy attachment target.";
@@ -437,7 +441,7 @@ export function icemanEntered(
 ): Effect[] {
   if (isTextBlank(s, p) || (card(p).type_code === "ally" && !allyEntry))
     return [];
-  if (["46007", "46014"].includes(p.code) && !p.attachedTo)
+  if (["46007", "46014"].includes(rulesCode(p)) && !p.attachedTo)
     return [I("attach-upgrade", { id: p.id })];
   if (p.code === "46013") return [optional("Glob", [I("glob")])];
   if (p.code === "46019" && fromHand && s.sideSchemes.length)
@@ -475,7 +479,8 @@ export function icemanMinionDefeated(
     s.player.form !== "hero"
   )
     return [];
-  return live(s, "46014")
+  return s.player.inPlay
+    .filter((q) => rulesCode(q) === "46014" && !isTextBlank(s, q))
     .filter((q) => q.attachedTo === p.id)
     .map((q) =>
       optional("Suppressing Fire", [

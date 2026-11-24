@@ -511,7 +511,8 @@ export function mtsPlayerPackResourcesSpent(
   if (s.player.form !== "hero") return [];
   return pieces.flatMap((p) => {
     let effects: Effect[];
-    if (p.code === "21046")
+    // Audacity reprints (Civil War's 56018) share the native rules.
+    if (rulesCode(p) === "21046")
       effects = [
         E("damage", { target: s.villain.id, amount: 1, source: "audacity" }),
       ];

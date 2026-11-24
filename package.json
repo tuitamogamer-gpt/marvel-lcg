@@ -111,6 +111,7 @@
     "test:fear-no-evil": "node scripts/fear-no-evil-check.mjs",
     "test:daredevil": "node scripts/daredevil-check.mjs",
     "test:echo": "node scripts/echo-check.mjs",
+    "test:tigra": "node scripts/tigra-check.mjs",
     "test:civil-war": "node scripts/civil-war-check.mjs"
   },
   "dependencies": {

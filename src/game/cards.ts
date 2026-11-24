@@ -53,6 +53,7 @@ import {
 import { spectrumStats } from "./spectrum.js";
 import { daredevilHasTrait, daredevilStats } from "./daredevil.js";
 import { fnePackHeroStats } from "./fne-player-pack.js";
+import { cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
 import { warlockStats } from "./warlock.js";
 import { mtsPlayerPackHeroStats } from "./mts-player-pack.js";
 import { nebulaStats, nebulaNamedCharacterModifiers } from "./nebula.js";
@@ -984,6 +985,20 @@ export const HEROES = [
       "Tuck the events your team plays under Echo, then replay them with Photographic Reflexes.",
     style: "Tucked events · Protection",
     complexity: 3,
+  },
+  {
+    id: "tigra",
+    code: "56001a",
+    alter: "56001b",
+    name: "Tigra",
+    identity: "Greer Nelson",
+    aspect: "aggression" as Aspect,
+    color: "#c2661f",
+    tag: "On the hunt.",
+    description:
+      "Hunt minions with Hunted, then turn every minion engaged with you into cards, resources and claws.",
+    style: "Minion hunting · Aggression",
+    complexity: 2,
   },
 ];
 export const VILLAINS = [
@@ -2355,6 +2370,7 @@ export function deckCodes(
       (hero === "nick_fury" && aspect === "justice") ||
       (hero === "daredevil" && aspect === "justice") ||
       (hero === "echo" && aspect === "protection") ||
+      (hero === "tigra" && aspect === "aggression") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2514,7 +2530,8 @@ export function maxHP(s: GameState) {
     ironheartSignatureHPBonus(s, { isTextBlank }) +
     novaIronheartCharacterModifiers(s, "hero").health +
     sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).health +
-    captainPackModifiers(s, "hero").hp
+    captainPackModifiers(s, "hero").hp +
+    cwhMaxHP(s)
   );
 }
 export function aerial(s: GameState, visited: string[] = []): boolean {
@@ -2568,177 +2585,180 @@ export function heroStats(s: GameState) {
         : card(HEROES.find((h) => h.id === s.heroId)!.code);
   s = textActiveState(s);
   // Innate Reflexes, Ronin and The Best Offense... (Fear No Evil).
-  return fnePackHeroStats(s, {
-    attack:
-      h.attack! +
-      collectorIdentityStats(s).attack +
-      stormGlobal(s).attack +
-      hoodModularGlobal(s).attack +
-      mojoGenreGlobal(s).attack +
-      s.attachments
-        .filter(
+  return cwhHeroStats(
+    s,
+    fnePackHeroStats(s, {
+      attack:
+        h.attack! +
+        collectorIdentityStats(s).attack +
+        stormGlobal(s).attack +
+        hoodModularGlobal(s).attack +
+        mojoGenreGlobal(s).attack +
+        s.attachments
+          .filter(
+            (p) =>
+              p.code === "22030" && p.attachedTo === `hero:${s.activePlayerId}`,
+          )
+          .reduce((n, p) => n + (card(p).attack || 0), 0) -
+        // Inhibitor Collar: -1 ATK.
+        s.attachments.filter(
           (p) =>
-            p.code === "22030" && p.attachedTo === `hero:${s.activePlayerId}`,
-        )
-        .reduce((n, p) => n + (card(p).attack || 0), 0) -
-      // Inhibitor Collar: -1 ATK.
-      s.attachments.filter(
-        (p) =>
-          p.code === "40092" &&
-          p.attachedTo === `hero:${s.activePlayerId}` &&
-          !isTextBlank(s, p),
-      ).length +
-      (has(s, "01057") ? 1 : 0) +
-      s.player.inPlay.filter((p) => rulesCode(p) === "01028").length * 2 +
-      Number(s.flags.lead || 0) +
-      scriptedModifier(s, "attack") -
-      // Psychic Inertia: -1 ATK.
-      stryfeIdentityPenalty(s, s.activePlayerId) +
-      hulkStats(s).atk +
-      msMarvelStats(s).atk +
-      thorStats(s).atk +
-      doctorStrangeStats(s).attack +
-      daredevilStats(s).attack +
-      hawkeyeStats(s).atk +
-      antManStats(s).attack +
-      waspStats(s).attack +
-      quicksilverStats(s).attack +
-      rocketStats(s).attack +
-      starLordStats(s).attack +
-      starLordPackModifiers(s, "hero").attack +
-      draxStats(s).attack +
-      spectrumStats(s).attack +
-      warlockStats(s).attack +
-      mtsPlayerPackHeroStats(s).attack +
-      nebulaStats(s).attack +
-      valkyrieStats(s).attack +
-      visionStats(s).attack +
-      sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).attack +
-      novaIronheartCharacterModifiers(s, "hero").attack +
-      spiderHamStats(s, { isTextBlank }).attack +
-      spiderHamPackCharacterModifiers(s, "hero").attack +
-      spdrPackCharacterModifiers(s, "hero").attack +
-      deadpoolAttackBonus(s) +
-      colossusStats(s, { isTextBlank }).attack +
-      rogueModifiers(s).attack +
-      phoenixStats(s).attack +
-      wolverineStats(s).attack +
-      psylockeStats(s).attack +
-      bishopCharacterBonus(s, "hero") +
-      cableStatBonus(s) +
-      magikStats(s).attack +
-      magnetoHeroStats(s).attack +
-      x23Stats(s).attack +
-      icemanStats(s).attack +
-      jubileeStats(s).attack +
-      nightcrawlerStats(s).attack +
-      x23Mad(s, card(HEROES.find((h) => h.id === s.heroId)!.code).health!) +
-      nebulaNamedCharacterModifiers(s, h.name).attack +
-      quicksilverPackHeroStatBonus(s, "attack") +
-      antManPackStats(s).attack +
-      spiderWomanStats(s).attack +
-      captainPackStats(s).attack +
-      mansionAttackModifiers(s, "hero", { isTextBlank }).attack +
-      thunderboltsIdentityStats(
-        s,
-        s.activePlayerId,
-        h.traits || "",
-        s.player.form === "hero",
-      ).attack,
-    thwart:
-      h.thwart! +
-      thunderboltsIdentityStats(
-        s,
-        s.activePlayerId,
-        h.traits || "",
-        s.player.form === "hero",
-      ).thwart -
-      // Psychic Inertia: -1 THW.
-      stryfeIdentityPenalty(s, s.activePlayerId) +
-      collectorIdentityStats(s).thwart +
-      stormStats(s).thwart +
-      hoodModularGlobal(s).thwart +
-      mojoGenreGlobal(s).thwart +
-      (has(s, "01065") ? 1 : 0) +
-      Number(s.flags.lead || 0) +
-      captainStats(s).thw +
-      msMarvelStats(s).thw +
-      doctorStrangeStats(s).thwart +
-      spiderWomanStats(s).thwart +
-      antManPackStats(s).thwart +
-      waspStats(s).thwart +
-      quicksilverStats(s).thwart +
-      rocketStats(s).thwart +
-      starLordStats(s).thwart +
-      spectrumStats(s).thwart +
-      warlockStats(s).thwart +
-      mtsPlayerPackHeroStats(s).thwart +
-      nebulaStats(s).thwart +
-      valkyrieStats(s).thwart +
-      visionStats(s).thwart +
-      sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).thwart +
-      novaIronheartCharacterModifiers(s, "hero").thwart +
-      spiderHamStats(s, { isTextBlank }).thwart +
-      spdrPackCharacterModifiers(s, "hero").thwart +
-      colossusStats(s, { isTextBlank }).thwart +
-      rogueModifiers(s).thwart +
-      phoenixStats(s).thwart +
-      psylockeStats(s).thwart +
-      bishopCharacterBonus(s, "hero") +
-      cableStatBonus(s) +
-      magikStats(s).thwart +
-      magnetoHeroStats(s).thwart +
-      icemanStats(s).thwart +
-      jubileeStats(s).thwart +
-      x23Stats(s).thwart -
-      x23Mad(s, card(HEROES.find((h) => h.id === s.heroId)!.code).health!) +
-      nebulaNamedCharacterModifiers(s, h.name).thwart +
-      starLordPackModifiers(s, "hero").thwart +
-      quicksilverPackHeroStatBonus(s, "thwart") +
-      scriptedModifier(s, "thwart") +
-      captainPackStats(s).thwart,
-    defense:
-      h.defense! +
-      collectorIdentityStats(s).defense +
-      stormStats(s).defense +
-      psylockeStats(s).defense +
-      cableStatBonus(s) +
-      magikStats(s).defense +
-      magnetoHeroStats(s).defense +
-      x23Stats(s).defense +
-      icemanStats(s).defense +
-      nightcrawlerStats(s).defense +
-      (has(s, "01081") ? 1 : 0) +
-      (has(s, "01016") ? (aerial(s) ? 2 : 1) : 0) +
-      captainStats(s).def +
-      msMarvelStats(s).def +
-      blackWidowStats(s).defense +
-      doctorStrangeStats(s).defense +
-      spiderWomanStats(s).defense +
-      antManPackStats(s).defense +
-      quicksilverStats(s).defense +
-      spectrumStats(s).defense +
-      warlockStats(s).defense +
-      mtsPlayerPackHeroStats(s).defense +
-      nebulaStats(s).defense +
-      valkyrieStats(s).defense +
-      visionStats(s).defense +
-      sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).defense +
-      novaIronheartCharacterModifiers(s, "hero").defense +
-      spdrPackCharacterModifiers(s, "hero").defense +
-      nebulaNamedCharacterModifiers(s, h.name).defense +
-      quicksilverPackHeroStatBonus(s, "defense") +
-      scriptedModifier(s, "defense"),
-    recover:
-      card(HEROES.find((h) => h.id === s.heroId)!.alter).recover! +
-      scriptedModifier(s, "recover") +
-      daredevilStats(s).recover +
-      nightcrawlerStats(s).recover +
-      hulkStats(s).recover +
-      msMarvelStats(s).recover +
-      visionAlterStats(s).recover +
-      sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).recover,
-  });
+            p.code === "40092" &&
+            p.attachedTo === `hero:${s.activePlayerId}` &&
+            !isTextBlank(s, p),
+        ).length +
+        (has(s, "01057") ? 1 : 0) +
+        s.player.inPlay.filter((p) => rulesCode(p) === "01028").length * 2 +
+        Number(s.flags.lead || 0) +
+        scriptedModifier(s, "attack") -
+        // Psychic Inertia: -1 ATK.
+        stryfeIdentityPenalty(s, s.activePlayerId) +
+        hulkStats(s).atk +
+        msMarvelStats(s).atk +
+        thorStats(s).atk +
+        doctorStrangeStats(s).attack +
+        daredevilStats(s).attack +
+        hawkeyeStats(s).atk +
+        antManStats(s).attack +
+        waspStats(s).attack +
+        quicksilverStats(s).attack +
+        rocketStats(s).attack +
+        starLordStats(s).attack +
+        starLordPackModifiers(s, "hero").attack +
+        draxStats(s).attack +
+        spectrumStats(s).attack +
+        warlockStats(s).attack +
+        mtsPlayerPackHeroStats(s).attack +
+        nebulaStats(s).attack +
+        valkyrieStats(s).attack +
+        visionStats(s).attack +
+        sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).attack +
+        novaIronheartCharacterModifiers(s, "hero").attack +
+        spiderHamStats(s, { isTextBlank }).attack +
+        spiderHamPackCharacterModifiers(s, "hero").attack +
+        spdrPackCharacterModifiers(s, "hero").attack +
+        deadpoolAttackBonus(s) +
+        colossusStats(s, { isTextBlank }).attack +
+        rogueModifiers(s).attack +
+        phoenixStats(s).attack +
+        wolverineStats(s).attack +
+        psylockeStats(s).attack +
+        bishopCharacterBonus(s, "hero") +
+        cableStatBonus(s) +
+        magikStats(s).attack +
+        magnetoHeroStats(s).attack +
+        x23Stats(s).attack +
+        icemanStats(s).attack +
+        jubileeStats(s).attack +
+        nightcrawlerStats(s).attack +
+        x23Mad(s, card(HEROES.find((h) => h.id === s.heroId)!.code).health!) +
+        nebulaNamedCharacterModifiers(s, h.name).attack +
+        quicksilverPackHeroStatBonus(s, "attack") +
+        antManPackStats(s).attack +
+        spiderWomanStats(s).attack +
+        captainPackStats(s).attack +
+        mansionAttackModifiers(s, "hero", { isTextBlank }).attack +
+        thunderboltsIdentityStats(
+          s,
+          s.activePlayerId,
+          h.traits || "",
+          s.player.form === "hero",
+        ).attack,
+      thwart:
+        h.thwart! +
+        thunderboltsIdentityStats(
+          s,
+          s.activePlayerId,
+          h.traits || "",
+          s.player.form === "hero",
+        ).thwart -
+        // Psychic Inertia: -1 THW.
+        stryfeIdentityPenalty(s, s.activePlayerId) +
+        collectorIdentityStats(s).thwart +
+        stormStats(s).thwart +
+        hoodModularGlobal(s).thwart +
+        mojoGenreGlobal(s).thwart +
+        (has(s, "01065") ? 1 : 0) +
+        Number(s.flags.lead || 0) +
+        captainStats(s).thw +
+        msMarvelStats(s).thw +
+        doctorStrangeStats(s).thwart +
+        spiderWomanStats(s).thwart +
+        antManPackStats(s).thwart +
+        waspStats(s).thwart +
+        quicksilverStats(s).thwart +
+        rocketStats(s).thwart +
+        starLordStats(s).thwart +
+        spectrumStats(s).thwart +
+        warlockStats(s).thwart +
+        mtsPlayerPackHeroStats(s).thwart +
+        nebulaStats(s).thwart +
+        valkyrieStats(s).thwart +
+        visionStats(s).thwart +
+        sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).thwart +
+        novaIronheartCharacterModifiers(s, "hero").thwart +
+        spiderHamStats(s, { isTextBlank }).thwart +
+        spdrPackCharacterModifiers(s, "hero").thwart +
+        colossusStats(s, { isTextBlank }).thwart +
+        rogueModifiers(s).thwart +
+        phoenixStats(s).thwart +
+        psylockeStats(s).thwart +
+        bishopCharacterBonus(s, "hero") +
+        cableStatBonus(s) +
+        magikStats(s).thwart +
+        magnetoHeroStats(s).thwart +
+        icemanStats(s).thwart +
+        jubileeStats(s).thwart +
+        x23Stats(s).thwart -
+        x23Mad(s, card(HEROES.find((h) => h.id === s.heroId)!.code).health!) +
+        nebulaNamedCharacterModifiers(s, h.name).thwart +
+        starLordPackModifiers(s, "hero").thwart +
+        quicksilverPackHeroStatBonus(s, "thwart") +
+        scriptedModifier(s, "thwart") +
+        captainPackStats(s).thwart,
+      defense:
+        h.defense! +
+        collectorIdentityStats(s).defense +
+        stormStats(s).defense +
+        psylockeStats(s).defense +
+        cableStatBonus(s) +
+        magikStats(s).defense +
+        magnetoHeroStats(s).defense +
+        x23Stats(s).defense +
+        icemanStats(s).defense +
+        nightcrawlerStats(s).defense +
+        (has(s, "01081") ? 1 : 0) +
+        (has(s, "01016") ? (aerial(s) ? 2 : 1) : 0) +
+        captainStats(s).def +
+        msMarvelStats(s).def +
+        blackWidowStats(s).defense +
+        doctorStrangeStats(s).defense +
+        spiderWomanStats(s).defense +
+        antManPackStats(s).defense +
+        quicksilverStats(s).defense +
+        spectrumStats(s).defense +
+        warlockStats(s).defense +
+        mtsPlayerPackHeroStats(s).defense +
+        nebulaStats(s).defense +
+        valkyrieStats(s).defense +
+        visionStats(s).defense +
+        sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).defense +
+        novaIronheartCharacterModifiers(s, "hero").defense +
+        spdrPackCharacterModifiers(s, "hero").defense +
+        nebulaNamedCharacterModifiers(s, h.name).defense +
+        quicksilverPackHeroStatBonus(s, "defense") +
+        scriptedModifier(s, "defense"),
+      recover:
+        card(HEROES.find((h) => h.id === s.heroId)!.alter).recover! +
+        scriptedModifier(s, "recover") +
+        daredevilStats(s).recover +
+        nightcrawlerStats(s).recover +
+        hulkStats(s).recover +
+        msMarvelStats(s).recover +
+        visionAlterStats(s).recover +
+        sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).recover,
+    }),
+  );
 }
 export function handSize(s: GameState) {
   const base =

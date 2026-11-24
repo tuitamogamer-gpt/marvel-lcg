@@ -105,6 +105,7 @@ import {
   IRON_MAN_COMPETITIVE_CODES,
   SPIDER_WOMAN_COMPETITIVE_CODES,
 } from "../src/game/civil-war";
+import { CW_HEROES_SCRIPT_CODES } from "../src/game/cw-heroes";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -203,6 +204,9 @@ const badoonCodes = new Set<string>([
   "60056",
   // Civil War in cooperative mode, part one.
   ...CIVIL_WAR_CODES,
+  // Civil War's heroes: Tigra, her starter deck's aspect and basic cards
+  // and the Spider-Girl, Suppressing Fire, "Bring It!" and Audacity reprints.
+  ...CW_HEROES_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -578,6 +582,7 @@ describe("complete expansion rules inventory", () => {
       ["aos", "nick_fury"],
       ["fne", "daredevil"],
       ["fne", "echo"],
+      ["cw", "tigra"],
     ])
       expect(
         inventory.heroes.find(
@@ -618,10 +623,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(3886);
-    expect(coverage.unsupportedFaces).toBe(665);
-    expect(coverage.dedicatedFaces).toBe(3448);
-    expect(coverage.registeredHeroIds).toHaveLength(59);
+    expect(coverage.executableFaces).toBe(3912);
+    expect(coverage.unsupportedFaces).toBe(639);
+    expect(coverage.dedicatedFaces).toBe(3474);
+    expect(coverage.registeredHeroIds).toHaveLength(60);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -693,9 +698,9 @@ describe("complete expansion rules inventory", () => {
     );
     expect(civilWar).toMatchObject({
       faceCount: 234,
-      // Part one's 51 faces, part two's 27, part three's 45 and part four's
-      // 29.
-      executableFaces: 152,
+      // Part one's 51 faces, part two's 27, part three's 45, part four's 29
+      // and Tigra's 26 with her starter deck's aspect and basic cards.
+      executableFaces: 178,
       installedCardClosure: false,
     });
     const sets = [
@@ -1307,6 +1312,9 @@ describe("complete expansion rules inventory", () => {
         // Civil War, part four: Spider-Woman, Spider-Man, Defenders, Hell's
         // Kitchen and Cloak and Dagger.
         29 -
+        // Civil War's Tigra, her nemesis set and her starter deck's aspect
+        // and basic cards, with four reprints.
+        26 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1910,7 +1918,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(181);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(182);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

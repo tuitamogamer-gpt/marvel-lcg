@@ -1164,6 +1164,7 @@ export async function generateAudit(
     "src/game/echo.ts",
     "src/game/fne-player-pack.ts",
     "src/game/civil-war.ts",
+    "src/game/cw-heroes.ts",
     "src/game/reveal-window.ts",
     "src/game/black-widow.ts",
     "src/game/doctor-strange.ts",

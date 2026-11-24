@@ -88,6 +88,7 @@ import { FEAR_NO_EVIL_CODES } from "./fear-no-evil.js";
 import { CIVIL_WAR_CODES } from "./civil-war.js";
 import { DAREDEVIL_SCRIPT_CODES } from "./daredevil.js";
 import { ECHO_SCRIPT_CODES } from "./echo.js";
+import { CW_HEROES_SCRIPT_CODES } from "./cw-heroes.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -250,6 +251,7 @@ export const SCRIPTED_HERO_IDS = new Set([
   "magneto",
   "daredevil",
   "echo",
+  "tigra",
 ]);
 export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...NIGHTCRAWLER_SCRIPT_CODES,
@@ -418,6 +420,10 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...DAREDEVIL_SCRIPT_CODES,
   ...ECHO_SCRIPT_CODES,
   ...FNE_PLAYER_PACK_SCRIPT_CODES,
+  // Civil War's heroes: Tigra and her starter deck's aspect and basic
+  // cards; Spider-Girl, Suppressing Fire and "Bring It!" reprint 04040,
+  // 46014 and 19030.
+  ...CW_HEROES_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",

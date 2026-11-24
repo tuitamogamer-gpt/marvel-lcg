@@ -2,6 +2,7 @@ import catalog from "../data/catalog-cards.json" with { type: "json" };
 import { controller, playerOrder, seatView } from "./team.js";
 import { isTextBlank } from "./card-text.js";
 import { uniqueConflict } from "./unique.js";
+import { rulesCode } from "./rules-code.js";
 import type { PaymentSource } from "./payment.js";
 import type { Card, Effect, GameState, Option, Piece } from "./types.js";
 
@@ -332,7 +333,9 @@ export function spiderWomanAllyEnter(
   fromHand = false,
 ): Effect[] | null {
   if (p.code === "04032") return [];
-  if (!["04040", "04045"].includes(p.code)) return null;
+  // Spider-Girl reprints (Civil War's 56011) share the native rules.
+  const code = rulesCode(p);
+  if (!["04040", "04045"].includes(code)) return null;
   if (!fromHand) return [];
   const actorId = controller(s, p.id)?.id || s.activePlayerId;
   return [
@@ -340,11 +343,11 @@ export function spiderWomanAllyEnter(
       actorId,
       title: cards.get(p.code)!.name,
       text:
-        p.code === "04040"
+        code === "04040"
           ? "Stun and confuse a minion?"
           : `Remove ${3 * s.playerCount} threat from a side scheme?`,
       effects: [
-        SW(p.code === "04040" ? "spider-girl" : "spider-man", {
+        SW(code === "04040" ? "spider-girl" : "spider-man", {
           actorId,
           source: p.id,
         }),

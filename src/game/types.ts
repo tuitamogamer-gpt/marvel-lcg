@@ -99,6 +99,8 @@ export interface Piece {
   fneArrived?: boolean;
   /** Mind Control changes the same physical minion into a blank Controlled ally. */
   treatedAsAlly?: boolean;
+  /** Coup de Grâce: the minion's "When Defeated" abilities are ignored. */
+  cwhIgnoreText?: boolean;
   /** Possessed turns this physical ally into a Controlled minion. */
   stormControlled?: boolean;
   /** Monotonic entry order of a physical control-changing attachment. */

@@ -46,6 +46,11 @@ const nativeAliases = new Map<string, string>([
   ["60025", "26034"],
   ["60051", "32014"],
   ["60056", "40059"],
+  // Civil War: Spider-Girl, Suppressing Fire, "Bring It!" and Audacity.
+  ["56011", "04040"],
+  ["56018", "21046"],
+  ["56014", "46014"],
+  ["56015", "19030"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));

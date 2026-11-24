@@ -177,6 +177,7 @@ export function deckErrors(
       "maria_hill",
       "daredevil",
       "echo",
+      "tigra",
     ].includes(heroId)
   ) {
     const selected = chosenAspects || heroDeckAspects(heroId, codes, aspect);

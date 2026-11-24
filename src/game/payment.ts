@@ -16,6 +16,7 @@ import {
   nightcrawlerCommittedIds,
   nightcrawlerResourceSources,
 } from "./nightcrawler.js";
+import { cwhResourceSources } from "./cw-heroes.js";
 import { deadpoolResources, deadpoolTriggeredBlocked } from "./deadpool.js";
 import { psylockeResourceSources } from "./psylocke.js";
 import { rogueResourceSources } from "./rogue.js";
@@ -219,6 +220,8 @@ function localPaymentSources(
   );
   sources.push(...icemanResourceSources(s, targetCode));
   sources.push(...nightcrawlerResourceSources(s, targetCode));
+  // Cat's Head Amulet: physical resources for the minions engaged with you.
+  sources.push(...cwhResourceSources(s));
   sources.push(...magnetoHeroResourceSources(s, targetCode));
   sources.push(...mariaHillResourceSources(s));
   sources.push(...cyclopsResourceSources(s, targetCode));
