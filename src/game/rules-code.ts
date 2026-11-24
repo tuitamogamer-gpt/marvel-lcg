@@ -58,6 +58,9 @@ const nativeAliases = new Map<string, string>([
   ["56048", "42016"],
   ["56051", "21064"],
   ["56053", "12033"],
+  // Synthezoid Smackdown: Rapid Response and Justice Like Lightning.
+  ["57015", "56110"],
+  ["57020", "56089"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));

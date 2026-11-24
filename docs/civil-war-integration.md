@@ -1,8 +1,9 @@
-# Civil War, cooperative mode: parts one to four
+# Civil War, cooperative mode: parts one to four and Synthezoid Smackdown's She-Hulk
 
 `src/game/civil-war.ts` adds Marvel Champions: Civil War's cooperative mode
-with its first four leaders. It covers 148 printed faces: 47 in part one, 27
-in part two, 45 in part three and 29 in part four.
+with its first four leaders, and Synthezoid Smackdown's Registration leader,
+She-Hulk. It covers 181 printed faces: 47 in part one, 27 in part two, 45 in
+part three, 29 in part four and 33 from Synthezoid Smackdown.
 
 Part one:
 
@@ -72,18 +73,39 @@ Part four:
   Street Defenders, Defend Hell's Kitchen) and Cloak and Dagger (Cloak, Dagger,
   Darkforce, Lightforce, Cloak and Dagger).
 
+Synthezoid Smackdown, part one:
+
+- **She-Hulk's leader set:** She-Hulk I–IV, Superhuman Strength (×2), Focused
+  Rage (×2), One-Two Punch (×2), Ground Stomp (×2), Gamma Slam and Legal
+  Practice. Her four player cards (You're Out of Order!, She-Hulk Smash, Make
+  Me Angry and Legal Counsel) belong to competitive mode and stay
+  unsupported.
+- **Two more Registration main schemes:** the pack's own Superhero
+  Registration Act (1A) with Enforce the Law (1B), and Pro-Registration
+  Tactics (2A) with Mighty Avengers (2B).
+- **Four more modular sets**, selectable in every scenario with modular sets:
+  S.H.I.E.L.D. Ops (S.H.I.E.L.D. Operator ×2, Strategic Overwatch, Rapid
+  Response, Homeland Security), Thunderbolts (Atlas, Songbird, Penance,
+  Justice Like Lightning, The Thunderbolts), Taskmaster (Taskmaster,
+  Taskmaster's Sword, Taskmaster's Shield, Mimicked Move, Taskmaster's
+  Academy) and Deadly Duo (Jester, Jack O'Lantern, Mad Jack's Platform,
+  Jester's Yo-Yo, Deadly Duo). Their Rapid Response and Justice Like
+  Lightning are exact reprints of part two's and part one's, and resolve as
+  those cards.
+
 ## The scenarios
 
 The Iron Man (`cw_iron_man`), Captain Marvel (`cw_captain_marvel`), Captain
-America (`cw_captain_america`) and Spider-Woman (`cw_spider_woman`) scenarios
-play the leader as the villain: stages I and II in Standard, III and IV in
+America (`cw_captain_america`), Spider-Woman (`cw_spider_woman`) and She-Hulk
+(`cw_she_hulk`) scenarios play the leader as the villain: stages I and II in Standard, III and IV in
 Expert, as the 1A face lists. The encounter deck is the leader's set, the core
 Standard set (or Standard II/III), the Expert set in Expert, and three modular
 sets. Mighty Avengers, The Initiative and Maria Hill are preselected for Iron
 Man; Cape-Killer, Martial Law and Heroes for Hire for Captain Marvel; New
 Avengers, Secret Avengers and Namor for Captain America; Spider-Man, Defenders
-and Hell's Kitchen for Spider-Woman. Captain America and Spider-Woman play the
-Resistance main schemes.
+and Hell's Kitchen for Spider-Woman; S.H.I.E.L.D. Ops, Thunderbolts and
+Taskmaster for She-Hulk. Captain America and Spider-Woman play the Resistance
+main schemes.
 
 Each side's four stage 1 and four stage 2 main schemes share the same A
 faces. The lobby offers each stage's four B faces; **Random** (the default)
@@ -91,18 +113,22 @@ picks them from the seed, so consecutive seeds cover all sixteen pairs, and a
 rematch with the same seed keeps them. The lobby help names the preconstructed
 pairs: S.H.I.E.L.D. Recruits and Hunting Rebel Heroes for Captain Marvel,
 Gathering Support and Secret Avengers for Captain America, Open Rebellion and
-Neighborhood Protectors for Spider-Woman. The
-chosen stage 1B starts with no threat, plus hinder 2 per hero with more than
-one player.
+Neighborhood Protectors for Spider-Woman, Enforce the Law and Mighty Avengers
+for She-Hulk. Synthezoid Smackdown adds Enforce the Law and Mighty Avengers to
+every Registration leader's choices; **Random** still picks from the Civil War
+box's four for Iron Man and Captain Marvel, so their seeds keep their pairs,
+and from all five of each stage for She-Hulk. The chosen stage 1B starts with
+no threat, plus hinder 2 per hero with more than one player.
 
 Setup runs after the opening hands, as every scenario's setup does here:
 Superhero Registration Act's (or Superhero Resistance's) cooperative Setup
 reveals the leader's side scheme (Stark Tower, Alpha Flight Station, Fearless
-Determination or Self-propelled Glide). Iron Man I's Setup (III's When
+Determination, Self-propelled Glide or Legal Practice). Iron Man I's Setup (III's When
 Revealed in Expert) reveals the Iron Man attachment the players choose from
 the encounter deck; Captain Marvel I's and III's Setup attaches Energy
 Channel to her, Captain America I's and III's attaches Cap's Shield to him,
-and Spider-Woman I's and III's attaches Finesse to her. S.H.I.E.L.D. Recruits
+Spider-Woman I's and III's attaches Finesse to her, and She-Hulk I's and III's
+attaches a Superhuman Strength from the encounter deck to her. S.H.I.E.L.D. Recruits
 and Gathering Support deal the minions the players choose facedown, one to
 each player.
 
@@ -114,12 +140,14 @@ each player.
   Recruits deals, which side schemes The Initiative deals, where a Life Model
   Decoy goes, which ally or upgrade Colleen Wing or Shang-Chi discards
   from an Unregistered identity, which character Daredevil exhausts and which
-  minion Resistance Fighter attaches to. Choices the card leaves to you, such
+  minion Resistance Fighter or Mad Jack's Platform attaches to. Choices the card leaves to you, such
   as the scheme Cloak places threat on, stay yours.
 - **"Your leader"** does not exist on a cooperative team. Venom activates
   against you, Bullseye makes you discard an upgrade, Luke Cage stuns you,
-  Jessica Jones confuses you, Iron Fist activates against you and Tangled Up
-  attaches to your hero. Excessive Force's and Iron Fist's boosts, which have
+  Jessica Jones confuses you, Iron Fist activates against you, Tangled Up
+  attaches to your hero, Atlas stuns you, Songbird confuses you and Penance
+  deals its damage to a character you control. Mimicked Move's Taskmaster has
+  no leader to attack, so its Otherwise part always resolves. Excessive Force's and Iron Fist's boosts, which have
   no Otherwise part, do nothing, and so does Darkforce's Forced Response, so
   Darkforce stays attached.
 - **"In competitive mode"** clauses (Spectacular!, Neighborhood Hero, Cloak)
@@ -127,7 +155,10 @@ each player.
 - **"Otherwise"** resolves when the first part could not: Justice Like
   Lightning has the villain activate against you, without a boost card, when
   no minion is in play, Excessive Force gains surge when no minion is in play,
-  Paladin's Pistol attaches to the villain when Paladin is not in play, and
+  Paladin's Pistol attaches to the villain when Paladin is not in play (and
+  Taskmaster's Sword and Shield when Taskmaster is not), Mad Jack's Platform
+  gains surge when no minion is in play, Jester's Yo-Yo when you control no
+  card to discard, and
   Bring Them In deals you Unregistered Super when no Unregistered identity is
   ready to be exhausted.
 - **"The enemy leader"** on any other card is the villain, in these scenarios
@@ -337,28 +368,88 @@ each player.
   deals you 3 indirect damage. Cloak and Dagger (hinder 1 per hero, crisis
   icon) heals the villain 3 and gives them a tough status card when defeated.
 
+## Rules notes: She-Hulk and Synthezoid Smackdown's Registration schemes
+
+- Every stage's Forced Response deals 1 damage to an alter-ego that changes to
+  hero form, before the other responses to the change. Stages II and IV have
+  steady; like the other leaders', they deal each player an encounter card and
+  cannot take damage during the phase they are revealed in.
+- Superhuman Strength (+2 ATK) gives her attacks overkill and is discarded
+  after the attack. Focused Rage (+1 SCH) gives her stalwart and is discarded
+  after she schemes. As boost cards both are revealed, so they attach and are
+  spent on that activation.
+- One-Two Punch has her attack a hero, or scheme against an alter-ego, then
+  gives her a tough status card. Ground Stomp exhausts each character you
+  control and gains surge when none was ready; as a boost card it exhausts the
+  character you choose. Gamma Slam discards the highest-cost ally or support
+  you control (you choose among ties) and places that much threat on the main
+  scheme, gaining surge when it would place none.
+- Legal Practice (3 threat) cannot lose threat to heroes or allies, from any
+  card. Its Alter-Ego Response, offered to a ready identity after it changes
+  to alter-ego form, exhausts the identity to remove 3 threat.
+- Enforce the Law makes the enemy leader steady. Mighty Avengers gives the
+  enemy leader +1 ATK while attacking (+2 if the attack is undefended), as
+  Secret Avengers does, and the players lose if it completes.
+
+## Rules notes: S.H.I.E.L.D. Ops, Thunderbolts, Taskmaster and Deadly Duo
+
+- S.H.I.E.L.D. Operator (patrol) places 2 threat on the main scheme.
+  Strategic Overwatch gives the villain and each minion a tough status card,
+  and as a boost card the activating enemy. Homeland Security (hinder 1 per
+  hero) gives surge to the first minion revealed each round, from any set.
+- Atlas stuns you and Songbird confuses you, as they are revealed and as boost
+  cards. Penance deals 2 damage to a character you control, 1 as a boost card.
+  The Thunderbolts (hinder 1 per hero) keeps its threat while a Thunderbolt
+  minion from any set is in play.
+- Taskmaster (retaliate 1, toughness, villainous) activates against you as he
+  is revealed. Taskmaster's Sword (+1 ATK) gives its holder's attacks piercing
+  and Taskmaster's Shield (+1 SCH) takes 1 off any damage its holder would
+  take; both attach to him, otherwise the villain, and each has a Hero Action
+  that spends a mental and a physical resource to discard it. Mimicked Move
+  gives the villain a tough status card and a facedown boost card, and as a
+  boost card adds another boost card to the activation. Taskmaster's Academy
+  (hinder 1 per hero) gives the villain a tough status card and a facedown
+  boost card when defeated.
+- Jester and Jack O'Lantern discard the top 3 cards of your deck: 1 indirect
+  damage or 1 threat for each card type among them. Mad Jack's Platform (+1
+  ATK, +1 SCH) gives its minion +4 hit points and stalwart, and as a boost card
+  attaches to a minion engaged with you. Jester's Yo-Yo discards the
+  highest-cost ally, support or upgrade you control; as a boost card it
+  discards an upgrade you choose. Deadly Duo (hinder 1 per hero) has each
+  player discard the top 8 cards of their deck when defeated.
+
 ## The table
 
 Energy Channel and Finesse show their counters, Mark V Armor its damage and
 Cap's Shield its effect on the character holding it; Tangled Up shows under
-the hero it holds. Unregistered Super, Neptune's Trident and Horn of Proteus
-offer their actions as buttons on the cards.
+the hero it holds. Unregistered Super, Neptune's Trident, Horn of Proteus,
+Taskmaster's Sword and Taskmaster's Shield offer their actions as buttons on
+the cards, and Legal Practice its response as a prompt after a change of
+form.
 
 ## Verification
 
-`tests/civil-war-engine.test.ts` exercises every card in 104 cases with the
+`tests/civil-war-engine.test.ts` exercises every card in 125 cases with the
 original physical cards across JSON save/reload boundaries, conserving every
 leader and modular card in exactly one zone. `scripts/civil-war-check.mjs`
-(`npm run test:civil-war`) drives the four lobbies and tables, the Hero
+(`npm run test:civil-war`) drives the five lobbies and tables, the Hero
 Responses against Iron Man's armor and Captain Marvel's Helmet, Cap's Shield
-changing hands, Tangled Up taking the place of a basic attack, Unregistered
-Super's and Neptune's Trident's actions and four crowded boards at four
-widths: 72 flows, 104 accessibility audits and 104 layout checks against the
-production build.
+changing hands, Tangled Up taking the place of a basic attack, She-Hulk's
+damage on a change to hero form, Legal Practice's response, Unregistered
+Super's, Neptune's Trident's and Taskmaster's Sword's actions and five crowded
+boards at four widths: 96 flows, 136 accessibility audits and 136 layout
+checks against the production build.
 
-The source matrix adds the Spider-Woman scenario with every modular set and
-the four part-four modular sets to every other scenario: 783,648
-configurations in twenty shards of 39,182 or 39,183. All 745,092 earlier names
+Synthezoid Smackdown's part one adds the She-Hulk scenario with every modular
+set, and its four modular sets to every other scenario: 853,552
+configurations in twenty shards of 42,677 or 42,678. All 812,672 earlier names
+and seeds hash identically to the complete grid of `ae3021d`. All 40,880 new
+cases (14,000 for the She-Hulk scenario and 26,880 for the four sets
+elsewhere) pass on the first run.
+
+Part four added the Spider-Woman scenario with every modular set and the four
+part-four modular sets to every other scenario: 783,648 configurations in
+twenty shards of 39,182 or 39,183. All 745,092 earlier names
 and seeds hash identically to the complete grid of `4909c84`, those of part
 three to the complete grid of `bb3218f`, those of part two to the complete
 grid of `8f2f56b` and those of part one to the complete grid of `f83e060`.

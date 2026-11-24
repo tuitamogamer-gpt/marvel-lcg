@@ -1,9 +1,8 @@
-/** Civil War in cooperative mode, parts one and two: Iron Man's and Captain
- * Marvel's leader sets, the Registration main schemes and the Mighty
- * Avengers, The Initiative, Maria Hill, Dangerous Recruits, Cape-Killer,
- * Martial Law, Heroes for Hire and Paladin modular sets, exercised with the
- * original physical cards. Every command crosses a JSON save/reload
- * boundary. */
+/** Civil War in cooperative mode: the leader sets of Iron Man, Captain
+ * Marvel, Captain America, Spider-Woman and (from Synthezoid Smackdown)
+ * She-Hulk, both sides' main schemes and their twenty modular sets,
+ * exercised with the original physical cards. Every command crosses a JSON
+ * save/reload boundary. */
 import { describe, expect, it } from "vitest";
 import {
   CATALOG_CARDS,
@@ -28,6 +27,9 @@ import {
   CW_CAPTAIN_AMERICA_ID,
   CW_CAPTAIN_MARVEL_ID,
   CW_PART_FOUR_MODULAR_SETS,
+  CW_PART_FIVE_MODULAR_SETS,
+  CW_SHE_HULK_ID,
+  SHE_HULK_COMPETITIVE_CODES,
   CW_SPIDER_WOMAN_ID,
   SPIDER_WOMAN_COMPETITIVE_CODES,
   CW_IRON_MAN_ID,
@@ -40,6 +42,7 @@ import {
   REGISTRATION_STAGE_TWO,
   cwKeyword,
   cwPreviewCode,
+  cwSchemeChoices,
   cwTrait,
 } from "../src/game/civil-war";
 import type { GameState, Piece } from "../src/game/types";
@@ -167,6 +170,34 @@ const DAGGER = "56195";
 const DARKFORCE = "56196";
 const LIGHTFORCE = "56197";
 const CLOAK_SCHEME = "56198";
+const SH_STAGES = ["57001", "57002", "57003", "57004"];
+const ENFORCE = "57005b";
+const MIGHTY_STAGE = "57006b";
+const SUPERHUMAN = "57007";
+const RAGE = "57008";
+const ONE_TWO = "57009";
+const STOMP = "57010";
+const SLAM = "57011";
+const PRACTICE = "57012";
+const OPERATOR = "57013";
+const OVERWATCH = "57014";
+const RAPID_REPRINT = "57015";
+const HOMELAND_SECURITY = "57016";
+const ATLAS = "57017";
+const SONGBIRD = "57018";
+const PENANCE = "57019";
+const JUSTICE_REPRINT = "57020";
+const THUNDERBOLTS = "57021";
+const TASKMASTER = "57022";
+const SWORD = "57023";
+const TM_SHIELD = "57024";
+const MIMICKED = "57025";
+const ACADEMY = "57026";
+const JESTER = "57027";
+const JACK = "57028";
+const PLATFORM = "57029";
+const YOYO = "57030";
+const DUO = "57031";
 const ADVANCE = "01186";
 const ENERGY = "01088";
 const GENIUS = "01089";
@@ -180,6 +211,7 @@ const players3 = [
 const CM = CW_CAPTAIN_MARVEL_ID;
 const CA = CW_CAPTAIN_AMERICA_ID;
 const SW = CW_SPIDER_WOMAN_ID;
+const SH = CW_SHE_HULK_ID;
 function setup(
   options: {
     villain?: string;
@@ -200,7 +232,9 @@ function setup(
         ? [...CW_PART_THREE_MODULAR_SETS]
         : options.villain === SW
           ? [...CW_PART_FOUR_MODULAR_SETS]
-          : [...CW_PART_ONE_MODULAR_SETS];
+          : options.villain === SH
+            ? [...CW_PART_FIVE_MODULAR_SETS]
+            : [...CW_PART_ONE_MODULAR_SETS];
   const resistance = options.villain === CA || options.villain === SW;
   return newGame({
     heroId: "spider_man",
@@ -308,7 +342,9 @@ function exact(s: GameState) {
         ? "captain_america_leader"
         : s.civilWar?.leader === SW
           ? "spider_woman_leader"
-          : "iron_man_leader";
+          : s.civilWar?.leader === SH
+            ? "she_hulk_leader"
+            : "iron_man_leader";
   // Ten physical encounter cards besides the stages in each leader set.
   expect(all.filter((p) => card(p).set_code === leaderSet)).toHaveLength(10);
   for (const set of s.modules || [])
@@ -384,13 +420,15 @@ const option = (s: GameState, pattern: RegExp) =>
   s.prompt?.options.find((o) => pattern.test(o.label))?.id;
 
 describe("Civil War: registration and setup", () => {
-  it("registers every face of the four leaders, both sides' schemes and the sixteen modular sets", () => {
+  it("registers every face of the five leaders, both sides' schemes and the twenty modular sets", () => {
     const sets = [
       "iron_man_leader",
       "captain_marvel_leader",
       "captain_america_leader",
       "spider_woman_leader",
+      "she_hulk_leader",
       "registration",
+      "synthezoid_registration",
       "resistance",
       ...CW_MODULAR_SETS,
     ];
@@ -400,12 +438,13 @@ describe("Civil War: registration and setup", () => {
       ...CAPTAIN_MARVEL_COMPETITIVE_CODES,
       ...CAPTAIN_AMERICA_COMPETITIVE_CODES,
       ...SPIDER_WOMAN_COMPETITIVE_CODES,
+      ...SHE_HULK_COMPETITIVE_CODES,
     ];
     expect(
       faces.map((c) => c.code).sort(),
       "every face except the leaders' competitive player cards",
     ).toEqual([...CIVIL_WAR_CODES, ...competitive].sort());
-    expect(CIVIL_WAR_CODES).toHaveLength(148);
+    expect(CIVIL_WAR_CODES).toHaveLength(181);
     for (const code of CIVIL_WAR_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
     for (const code of competitive)
@@ -2235,6 +2274,462 @@ describe("Civil War: Hell's Kitchen and Cloak and Dagger", () => {
     stack(s, CLOAK);
     s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
     expect(s.minions.some((p) => p.code === CLOAK)).toBe(true);
+    exact(s);
+  });
+});
+
+const strengthOf = (s: GameState) =>
+  s.attachments.find((p) => p.code === SUPERHUMAN);
+const threatOn = (s: GameState, id: string) =>
+  s.sideSchemes.find((p) => p.id === id)!.counters;
+
+describe("Civil War: She-Hulk", () => {
+  it("plays She-Hulk I and II with Superhuman Strength, Legal Practice and her preconstructed schemes", () => {
+    let s = settle(setup({ villain: SH, one: ENFORCE, two: MIGHTY_STAGE }));
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    expect(s.villain.code).toBe("57001");
+    expect(s.villain.hp).toBe(16);
+    expect(s.civilWar).toMatchObject({
+      leader: SH,
+      codes: ["57001", "57002"],
+      schemes: [ENFORCE, MIGHTY_STAGE],
+    });
+    expect(strengthOf(s)?.attachedTo).toBe(s.villain.id);
+    expect(s.sideSchemes.map((p) => p.code)).toContain(PRACTICE);
+    // Enforce the Law: the enemy leader gains steady.
+    expect(cwKeyword(s, s.villain, "Steady")).toBe(1);
+    exact(s);
+    const expert = settle(
+      command(settle(setup({ villain: SH, difficulty: "expert" })), {
+        type: "MULLIGAN",
+        ids: [],
+      }),
+    );
+    expect(expert.villain.code).toBe("57003");
+    expect(expert.villain.hp).toBe(20);
+    expect(expert.civilWar!.codes).toEqual(["57001", "57003", "57004"]);
+    expect(strengthOf(expert)?.attachedTo).toBe(expert.villain.id);
+    exact(expert);
+    expect(VILLAINS.find((v) => v.id === SH)).toMatchObject({
+      codes: SH_STAGES,
+      schemes: [ENFORCE, MIGHTY_STAGE],
+      fixedSets: ["she_hulk_leader"],
+      moduleCount: 3,
+      defaultModules: [
+        "shield_ops",
+        "thunderbolts_modular",
+        "taskmaster_modular",
+      ],
+    });
+  });
+  it("offers Synthezoid Smackdown's schemes to every Registration leader; only She-Hulk draws them at random", () => {
+    for (const id of [CW_IRON_MAN_ID, CM, SH]) {
+      expect(cwSchemeChoices(id)!.stageOne).toContain(ENFORCE);
+      expect(cwSchemeChoices(id)!.stageTwo).toContain(MIGHTY_STAGE);
+    }
+    expect(cwSchemeChoices(CA)!.stageOne).not.toContain(ENFORCE);
+    const chosen = setup({ one: ENFORCE, two: MIGHTY_STAGE });
+    expect(chosen.civilWar!.schemes).toEqual([ENFORCE, MIGHTY_STAGE]);
+    const picks = new Set<string>();
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = newGame({
+        heroId: "spider_man",
+        aspect: "justice",
+        villainId: SH,
+        seed,
+        pacing: "expert",
+      });
+      picks.add(s.civilWar!.schemes[0]).add(s.civilWar!.schemes[1]);
+    }
+    expect(picks.size).toBe(10);
+    expect(picks).toContain(ENFORCE);
+    expect(picks).toContain(MIGHTY_STAGE);
+  });
+  it("Superhuman Strength: +2 ATK, her attack gains overkill, and it is discarded after the attack", () => {
+    let s = started({ villain: SH });
+    const strength = attach(s, SUPERHUMAN);
+    expect(enemyStats(s, s.villain).attack).toBe(2 + 2);
+    const cat = playerCard(s, "01002");
+    cat.damage = 1;
+    s.player.inPlay.push(cat);
+    stack(s, ADVANCE);
+    s = settle(
+      native(s, {
+        type: "enemyAttack",
+        id: s.villain.id,
+        originalTarget: cat.id,
+        actorId: "p1",
+      }),
+    );
+    // 4 ATK against Black Cat's last hit point: 3 overkill damage.
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    expect(s.player.hp).toBe(10 - 3);
+    expect(s.attachments.some((p) => p.id === strength.id)).toBe(false);
+    // Its boost reveals it: it attaches and is spent on this attack.
+    stack(s, SUPERHUMAN);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.hp).toBe(10 - 3 - 4);
+    expect(strengthOf(s)).toBeUndefined();
+    exact(s);
+  });
+  it("Focused Rage: +1 SCH and stalwart; it is discarded after she schemes", () => {
+    let s = started({ villain: SH });
+    const rage = attach(s, RAGE);
+    expect(enemyStats(s, s.villain).scheme).toBe(1 + 1);
+    expect(cwKeyword(s, s.villain, "Stalwart")).toBe(1);
+    // An attack does not spend it.
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.attachments.some((p) => p.id === rage.id)).toBe(true);
+    s.player.form = "alter";
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.scheme.threat).toBe(1 + 1);
+    expect(s.attachments.some((p) => p.id === rage.id)).toBe(false);
+    expect(s.encounter.discard.some((p) => p.id === rage.id)).toBe(true);
+    exact(s);
+  });
+  it("deals 1 damage to an alter-ego changing to hero form; only Legal Practice's own response removes its threat", () => {
+    let s = started({ villain: SH });
+    const practice = scheme(s, PRACTICE, 5);
+    s = settle(native(s, { type: "thwart", target: practice.id, amount: 2 }));
+    expect(threatOn(s, practice.id)).toBe(5);
+    s.player.form = "alter";
+    s.player.flipped = false;
+    s = settle(command(s, { type: "FLIP" }));
+    expect(s.player.form).toBe("hero");
+    expect(s.player.hp).toBe(10 - 1);
+    s.player.flipped = false;
+    s = settle(command(s, { type: "FLIP" }), (v) =>
+      v.prompt?.title === "Legal Practice" ? "yes" : undefined,
+    );
+    // Changing to alter-ego form costs no damage.
+    expect(s.player.hp).toBe(10 - 1);
+    expect(s.player.exhausted).toBe(true);
+    expect(threatOn(s, practice.id)).toBe(2);
+    // An exhausted identity cannot pay the cost.
+    s.player.flipped = false;
+    s = settle(command(s, { type: "FLIP" }));
+    expect(s.player.hp).toBe(10 - 2);
+    s.player.flipped = false;
+    let offered = false;
+    s = settle(command(s, { type: "FLIP" }), (v) => {
+      if (v.prompt?.title === "Legal Practice") offered = true;
+      return undefined;
+    });
+    expect(offered).toBe(false);
+    expect(threatOn(s, practice.id)).toBe(2);
+    exact(s);
+  });
+  it("One-Two Punch: she attacks a hero or schemes against an alter-ego, then gets a tough status card", () => {
+    let s = started({ villain: SH });
+    stack(s, ADVANCE);
+    s = settle(reveal(s, ONE_TWO));
+    expect(s.player.hp).toBe(10 - 2);
+    expect(s.villain.tough).toBe(true);
+    s.villain.tough = false;
+    s.villain.toughCards = 0;
+    s.player.form = "alter";
+    stack(s, ADVANCE);
+    s = settle(reveal(s, ONE_TWO));
+    expect(s.scheme.threat).toBe(1);
+    expect(s.villain.tough).toBe(true);
+    exact(s);
+  });
+  it("Ground Stomp exhausts each character you control or surges; its boost exhausts the character you choose", () => {
+    let s = started({ villain: SH });
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(cat);
+    s = settle(reveal(s, STOMP));
+    expect(s.player.exhausted).toBe(true);
+    expect(s.player.inPlay.find((p) => p.id === cat.id)!.exhausted).toBe(true);
+    expect(s.encounter.dealt).toHaveLength(0);
+    s = settle(reveal(s, STOMP));
+    expect(s.encounter.dealt).toHaveLength(1);
+    for (const p of [...s.encounter.dealt]) toDiscard(s, p);
+    s.player.exhausted = false;
+    s.player.inPlay.find((p) => p.id === cat.id)!.exhausted = false;
+    s.player.form = "alter";
+    stack(s, STOMP);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }), (v) =>
+      v.prompt?.title === "Ground Stomp" ? cat.id : undefined,
+    );
+    expect(s.player.inPlay.find((p) => p.id === cat.id)!.exhausted).toBe(true);
+    expect(s.player.exhausted).toBe(false);
+    exact(s);
+  });
+  it("Gamma Slam discards your highest-cost ally or support for that much threat, or surges", () => {
+    let s = started({ villain: SH });
+    const may = playerCard(s, "01006");
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(may, cat);
+    s = settle(reveal(s, SLAM));
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    expect(s.scheme.threat).toBe(card(cat).cost!);
+    s = settle(reveal(s, SLAM));
+    expect(s.player.discard.some((p) => p.id === may.id)).toBe(true);
+    expect(s.scheme.threat).toBe(card(cat).cost! + card(may).cost!);
+    expect(s.encounter.dealt).toHaveLength(0);
+    s = settle(reveal(s, SLAM));
+    expect(s.encounter.dealt).toHaveLength(1);
+    exact(s);
+  });
+  it("Enforce the Law makes her steady; Mighty Avengers gives her +1 ATK while attacking, +2 if undefended", () => {
+    let s = started({ villain: SH, one: ENFORCE, two: MIGHTY_STAGE });
+    expect(s.scheme.code).toBe(ENFORCE);
+    s = settle(
+      native(s, { type: "status", target: s.villain.id, status: "stunned" }),
+    );
+    s = settle(
+      native(s, { type: "status", target: s.villain.id, status: "stunned" }),
+    );
+    expect(s.villain.stunCards).toBe(2);
+    s.villain.stunned = false;
+    s.villain.stunCards = 0;
+    s.scheme = { code: MIGHTY_STAGE, threat: 0, index: 1 };
+    expect(cwKeyword(s, s.villain, "Steady")).toBe(0);
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.hp).toBe(10 - 4);
+    s.player.exhausted = false;
+    stack(s, ADVANCE);
+    // Defended by Spider-Man's 3 DEF: 2 + 1 ATK.
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }), (v) =>
+      v.prompt?.options.some((o) => o.id === "hero") ? "hero" : undefined,
+    );
+    expect(s.player.hp).toBe(10 - 4);
+    exact(s);
+  });
+});
+
+describe("Civil War: S.H.I.E.L.D. Ops and Thunderbolts", () => {
+  it("S.H.I.E.L.D. Operator places 2 threat; Strategic Overwatch toughens the villain and each minion, and its boost the activating enemy", () => {
+    let s = started({ villain: SH });
+    s = settle(reveal(s, OPERATOR));
+    expect(s.scheme.threat).toBe(2);
+    const operator = s.minions.find((p) => p.code === OPERATOR)!;
+    expect(cwKeyword(s, operator, "Patrol")).toBe(0);
+    s = settle(reveal(s, OVERWATCH));
+    expect(s.villain.tough).toBe(true);
+    expect(s.minions.find((p) => p.id === operator.id)!.tough).toBe(true);
+    s.villain.tough = false;
+    s.villain.toughCards = 0;
+    stack(s, OVERWATCH);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.villain.tough).toBe(true);
+    exact(s);
+  });
+  it("Homeland Security gives surge to the first minion revealed each round", () => {
+    let s = started({ villain: SH });
+    scheme(s, HOMELAND_SECURITY, 3);
+    s = settle(reveal(s, OPERATOR));
+    expect(s.encounter.dealt).toHaveLength(1);
+    for (const p of [...s.encounter.dealt]) toDiscard(s, p);
+    s = settle(reveal(s, OPERATOR));
+    expect(s.encounter.dealt).toHaveLength(0);
+    s.round += 1;
+    s = settle(reveal(s, OPERATOR));
+    expect(s.encounter.dealt).toHaveLength(1);
+    exact(s);
+  });
+  it("Rapid Response and Justice Like Lightning resolve as the Civil War box's cards", () => {
+    let s = started({ villain: SH });
+    stack(s, ADVANCE, OPERATOR);
+    s = settle(reveal(s, RAPID_REPRINT));
+    expect(s.player.hp).toBe(10 - 2);
+    let t = started({ villain: SH });
+    stack(t, ADVANCE);
+    t = settle(reveal(t, JUSTICE_REPRINT));
+    // No minion: She-Hulk attacks without a boost card.
+    expect(t.player.hp).toBe(10 - 2);
+    expect(t.encounter.deck[0].code).toBe(ADVANCE);
+    exact(s);
+    exact(t);
+  });
+  it("Atlas stuns you, Songbird confuses you and Penance deals damage to a character you control, as they arrive and as boosts", () => {
+    let s = started({ villain: SH });
+    s = settle(reveal(s, ATLAS));
+    expect(s.player.stunned).toBe(true);
+    s = settle(reveal(s, SONGBIRD));
+    expect(s.player.confused).toBe(true);
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(cat);
+    s = settle(reveal(s, PENANCE), (v) =>
+      v.prompt?.title === "Penance" ? "hero" : undefined,
+    );
+    expect(s.player.hp).toBe(10 - 2);
+    s.player.stunned = s.player.confused = false;
+    s.player.stunCards = s.player.confuseCards = 0;
+    s.player.form = "alter";
+    stack(s, PENANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }), (v) =>
+      v.prompt?.title === "Penance" ? cat.id : undefined,
+    );
+    expect(s.player.inPlay.find((p) => p.id === cat.id)!.damage).toBe(1);
+    stack(s, SONGBIRD);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.confused).toBe(true);
+    exact(s);
+  });
+  it("The Thunderbolts keeps its threat while a Thunderbolt minion is in play", () => {
+    let s = started({ villain: SH });
+    const bolts = scheme(s, THUNDERBOLTS, 3);
+    const songbird = engage(s, SONGBIRD);
+    s = settle(native(s, { type: "thwart", target: bolts.id, amount: 2 }));
+    expect(threatOn(s, bolts.id)).toBe(3);
+    s = settle(native(s, { type: "damage", target: songbird.id, amount: 3 }));
+    s = settle(native(s, { type: "thwart", target: bolts.id, amount: 2 }));
+    expect(threatOn(s, bolts.id)).toBe(1);
+    exact(s);
+  });
+});
+
+describe("Civil War: Taskmaster and Deadly Duo", () => {
+  it("Taskmaster activates against you; his Sword gives piercing and his Shield takes 1 from each damage", () => {
+    let s = started({ villain: SH });
+    stack(s, ADVANCE, ADVANCE);
+    s = settle(reveal(s, TASKMASTER));
+    // Villainous: an Advance as his boost card, then his 1 ATK.
+    expect(s.player.hp).toBe(10 - 1);
+    const tm = s.minions.find((p) => p.code === TASKMASTER)!;
+    s = settle(reveal(s, SWORD));
+    expect(s.attachments.find((p) => p.code === SWORD)?.attachedTo).toBe(tm.id);
+    s = settle(reveal(s, TM_SHIELD));
+    expect(s.attachments.find((p) => p.code === TM_SHIELD)?.attachedTo).toBe(
+      tm.id,
+    );
+    const live = () => s.minions.find((p) => p.id === tm.id)!;
+    live().tough = false;
+    live().toughCards = 0;
+    s = settle(native(s, { type: "damage", target: tm.id, amount: 3 }));
+    expect(live().damage).toBe(2);
+    s.player.tough = true;
+    s.player.toughCards = 1;
+    stack(s, ADVANCE);
+    s = settle(
+      native(s, {
+        type: "cw:activate-against",
+        id: tm.id,
+        playerId: "p1",
+        actorId: "p1",
+      }),
+    );
+    // Piercing: the tough status card does not stop his 1 + 1 ATK.
+    expect(s.player.tough).toBe(false);
+    expect(s.player.hp).toBe(10 - 1 - 2);
+    exact(s);
+  });
+  it("Taskmaster's Sword and Shield attach to the villain without him, and leave for their Hero Actions", () => {
+    let s = started({ villain: SH });
+    s = settle(reveal(s, SWORD));
+    const sword = s.attachments.find((p) => p.code === SWORD)!;
+    expect(sword.attachedTo).toBe(s.villain.id);
+    expect(enemyStats(s, s.villain).attack).toBe(2 + 1);
+    s = settle(reveal(s, TM_SHIELD));
+    expect(enemyStats(s, s.villain).scheme).toBe(1 + 1);
+    const hp = s.villain.hp;
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 3 }));
+    expect(s.villain.hp).toBe(hp - 2);
+    const mental = resource(s, "mental");
+    const physical = resource(s, "physical");
+    s.player.hand.push(mental, physical);
+    s = command(s, { type: "ABILITY", id: sword.id, action: "discard" });
+    s = settle(pay(s, [mental, physical]));
+    expect(s.attachments.some((p) => p.id === sword.id)).toBe(false);
+    exact(s);
+  });
+  it("Mimicked Move and Taskmaster's Academy give the villain a tough status card and a facedown boost card; Mimicked Move's boost adds a boost card", () => {
+    let s = started({ villain: SH });
+    engage(s, TASKMASTER);
+    s = settle(reveal(s, MIMICKED));
+    expect(s.villain.tough).toBe(true);
+    expect(stored(s)).toBe(1);
+    s.villain.tough = false;
+    s.villain.toughCards = 0;
+    const academy = scheme(s, ACADEMY, 1);
+    s = settle(native(s, { type: "thwart", target: academy.id, amount: 1 }));
+    expect(s.sideSchemes.some((p) => p.id === academy.id)).toBe(false);
+    expect(s.villain.tough).toBe(true);
+    expect(stored(s)).toBe(2);
+    let t = started({ villain: SH });
+    stack(t, MIMICKED, ADVANCE);
+    t = settle(native(t, { type: "villainActivate", actorId: "p1" }));
+    // Mimicked Move's 1 boost icon and an Advance as the additional card.
+    expect(t.player.hp).toBe(10 - 2 - 1);
+    exact(s);
+    exact(t);
+  });
+  it("Jester and Jack O'Lantern discard your top 3 cards for indirect damage or threat per card type", () => {
+    let s = started({ villain: SH, modules: ["deadly_duo"] });
+    const top3 = s.player.deck.slice(0, 3);
+    const types = new Set(top3.map((p) => card(p).type_code)).size;
+    s = settle(reveal(s, JESTER));
+    expect(s.player.discard.map((p) => p.id)).toEqual(
+      expect.arrayContaining(top3.map((p) => p.id)),
+    );
+    expect(s.player.hp).toBe(10 - types);
+    const next3 = s.player.deck.slice(0, 3);
+    const more = new Set(next3.map((p) => card(p).type_code)).size;
+    s = settle(reveal(s, JACK));
+    expect(s.scheme.threat).toBe(more);
+    exact(s);
+  });
+  it("Mad Jack's Platform attaches to a minion: +4 hit points, stalwart, +1 ATK and SCH; or surges", () => {
+    let s = started({ villain: SH, modules: ["deadly_duo"] });
+    s = settle(reveal(s, PLATFORM));
+    expect(s.encounter.dealt).toHaveLength(1);
+    let t = started({ villain: SH, modules: ["deadly_duo"] });
+    const jester = engage(t, JESTER);
+    t = settle(reveal(t, PLATFORM));
+    expect(t.attachments.find((p) => p.code === PLATFORM)?.attachedTo).toBe(
+      jester.id,
+    );
+    const live = t.minions.find((p) => p.id === jester.id)!;
+    expect(pieceHP(t, live)).toBe(3 + 4);
+    expect(cwKeyword(t, live, "Stalwart")).toBe(1);
+    expect(enemyStats(t, live).attack).toBe(2 + 1);
+    expect(enemyStats(t, live).scheme).toBe(1 + 1);
+    // Its boost attaches it to a minion engaged with you.
+    t = settle(native(t, { type: "damage", target: jester.id, amount: 7 }));
+    const jack = engage(t, JACK);
+    stack(t, PLATFORM);
+    t = settle(native(t, { type: "villainActivate", actorId: "p1" }));
+    expect(t.attachments.find((p) => p.code === PLATFORM)?.attachedTo).toBe(
+      jack.id,
+    );
+    exact(s);
+    exact(t);
+  });
+  it("Jester's Yo-Yo discards the highest-cost card you control, or surges; its boost discards an upgrade you choose", () => {
+    let s = started({ villain: SH, modules: ["deadly_duo"] });
+    const may = playerCard(s, "01006");
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(may, cat);
+    s = settle(reveal(s, YOYO));
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    s = settle(reveal(s, YOYO));
+    expect(s.player.discard.some((p) => p.id === may.id)).toBe(true);
+    expect(s.encounter.dealt).toHaveLength(0);
+    s = settle(reveal(s, YOYO));
+    expect(s.encounter.dealt).toHaveLength(1);
+    for (const p of [...s.encounter.dealt]) toDiscard(s, p);
+    const tracer = playerCard(s, "01007");
+    s.player.inPlay.push(tracer);
+    s.player.form = "alter";
+    stack(s, YOYO);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.discard.some((p) => p.id === tracer.id)).toBe(true);
+    exact(s);
+  });
+  it("Deadly Duo's When Defeated has each player discard the top 8 cards of their deck", () => {
+    let s = started({ villain: SH, modules: ["deadly_duo"], players: 2 });
+    const duo = scheme(s, DUO, 1);
+    const decks = s.players.map((seat) => seatView(s, seat).player.deck.length);
+    s = settle(native(s, { type: "thwart", target: duo.id, amount: 1 }));
+    expect(s.sideSchemes.some((p) => p.id === duo.id)).toBe(false);
+    expect(
+      s.players.map((seat) => seatView(s, seat).player.deck.length),
+    ).toEqual(decks.map((n) => n - 8));
     exact(s);
   });
 });

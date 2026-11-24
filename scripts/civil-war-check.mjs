@@ -6,14 +6,17 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
-// Civil War in cooperative mode (parts one to four) through the public UI:
-// the Iron Man, Captain Marvel, Captain America and Spider-Woman scenarios'
-// lobbies with their main scheme choices and the tables they set up, the
-// Hero Responses that strip Iron Man's armor and Captain Marvel's Helmet,
-// Cap's Shield changing hands after a basic attack, Tangled Up taking the
-// place of a basic attack, Unregistered Super's and Neptune's Trident's
-// actions, and boards with both sides' schemes and the sixteen modular sets,
-// at four widths, with accessibility and layout audits and exact reloads.
+// Civil War in cooperative mode (parts one to four, and Synthezoid
+// Smackdown's She-Hulk) through the public UI: the Iron Man, Captain Marvel,
+// Captain America, Spider-Woman and She-Hulk scenarios' lobbies with their
+// main scheme choices and the tables they set up, the Hero Responses that
+// strip Iron Man's armor and Captain Marvel's Helmet, Cap's Shield changing
+// hands after a basic attack, Tangled Up taking the place of a basic attack,
+// She-Hulk's damage on a change to hero form and Legal Practice's response
+// on a change to alter-ego form, Unregistered Super's, Neptune's Trident's
+// and Taskmaster's Sword's actions, and boards with both sides' schemes and
+// the twenty modular sets, at four widths, with accessibility and layout
+// audits and exact reloads.
 // Card rules are covered by the engine tests.
 const output = process.env.OUTPUT_DIR || "output/civil-war/browser";
 const url = process.env.BASE_URL || "http://127.0.0.1:5174";
@@ -35,8 +38,8 @@ await build({
       "import {syncSeat} from './src/game/team.ts';",
       "export {cwMainNote} from './src/game/civil-war.ts';",
       "export function fixture(kind){",
-      " const cm=kind.startsWith('cm-');const ca=kind.startsWith('ca-');const sw=kind.startsWith('sw-');",
-      " const config={heroId:'spider_man',aspect:'justice',villainId:sw?'cw_spider_woman':ca?'cw_captain_america':cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:sw?'56172b':ca?'56141b':cm?'56096b':'56122b',cwStageTwo:sw?'56173b':ca?'56142b':cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:ca?{modules:['new_avengers','namor_modular','atlanteans']}:sw?{modules:['spider_man_modular','defenders','cloak_and_dagger_modular']}:{})};",
+      " const cm=kind.startsWith('cm-');const ca=kind.startsWith('ca-');const sw=kind.startsWith('sw-');const sh=kind.startsWith('sh-');",
+      " const config={heroId:'spider_man',aspect:'justice',villainId:sh?'cw_she_hulk':sw?'cw_spider_woman':ca?'cw_captain_america':cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:sh?'57005b':sw?'56172b':ca?'56141b':cm?'56096b':'56122b',cwStageTwo:sh?'57006b':sw?'56173b':ca?'56142b':cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:ca?{modules:['new_avengers','namor_modular','atlanteans']}:sw?{modules:['spider_man_modular','defenders','cloak_and_dagger_modular']}:sh?{modules:['shield_ops','taskmaster_modular','deadly_duo']}:{})};",
       " let s=newGame(config);",
       " function command(c){s=dispatch(s,c);if(s.error)throw Error(s.error);}",
       " for(let n=0;n<200;n++){",
@@ -63,6 +66,10 @@ await build({
       " else if(kind==='ca-board'){s.scheme={code:'56142b',threat:3,index:1};attach('56143','hero:'+s.activePlayerId);attach('56144',s.villain.id);attach('56145',s.villain.id);const namor=enemy('56160');attach('56161',namor.id);attach('56162',namor.id);enemy('56150');scheme('56164',3);const atlantis=scheme('56167',3);atlantis.accelerationTokens=2;}",
       " else if(kind==='sw-tangled'){result.tangled=attach('56181','hero:'+s.activePlayerId).id;result.hp=s.villain.hp;}",
       " else if(kind==='sw-board'){s.scheme={code:'56173b',threat:3,index:1};const finesse=attach('56174',s.villain.id);finesse.counters=2;attach('56175',s.villain.id);attach('56196',s.villain.id);s.villain.tough=true;s.villain.toughCards=1;enemy('56180');attach('56181','hero:'+s.activePlayerId);enemy('56184');enemy('56194');scheme('56188',3);scheme('56198',2);}",
+      " else if(kind==='sh-flip'){s.player.form='alter';s.player.flipped=false;result.hp=s.player.hp;}",
+      " else if(kind==='sh-practice'){const practice=s.sideSchemes.find(p=>p.code==='57012');practice.counters=3;s.player.flipped=false;result.practice=practice.id;}",
+      " else if(kind==='sh-sword'){result.sword=attach('57023',s.villain.id).id;const genius=makePiece(s,'01089');const strength=makePiece(s,'01090');s.player.hand.push(genius,strength);result.cards=['Genius','Strength'];}",
+      " else if(kind==='sh-board'){s.scheme={code:'57006b',threat:3,index:1};attach('57007',s.villain.id);attach('57008',s.villain.id);s.villain.tough=true;s.villain.toughCards=1;const taskmaster=enemy('57022');attach('57023',taskmaster.id);attach('57024',taskmaster.id);const jester=enemy('57027');attach('57029',jester.id);enemy('57013');scheme('57016',2);scheme('57026',3);scheme('57031',2);}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
       "}",
@@ -561,6 +568,151 @@ try {
     await audit("sw-board", width);
     await resumeExact();
     checks.push(`${width}: the Spider-Woman board passes its audits`);
+
+    // She-Hulk with her preconstructed schemes, or ones from the seed.
+    for (const [difficulty, one, two] of [
+      ["standard", "Enforce the Law", "Mighty Avengers"],
+      ["expert", "Random", "Random"],
+    ]) {
+      await open(width);
+      await page
+        .locator(".villain-tabs")
+        .getByRole("button", { name: "She-Hulk", exact: true })
+        .click();
+      await page
+        .getByText(/^Civil War in cooperative mode, from Synthezoid Smackdown/)
+        .waitFor();
+      await line("Difficulty")
+        .getByRole("button", {
+          name: difficulty === "expert" ? "Expert" : "Standard",
+          exact: true,
+        })
+        .click();
+      await line("Stage 1 scheme")
+        .getByRole("button", { name: one, exact: true })
+        .click();
+      await line("Stage 2 scheme")
+        .getByRole("button", { name: two, exact: true })
+        .click();
+      await audit(`sh-lobby-${difficulty}`, width);
+      await page.locator("#mission-seed").fill("57001");
+      await page.locator("#start-btn").click();
+      let s = await settle();
+      await page
+        .getByRole("button", { name: "Keep hand & begin", exact: true })
+        .click();
+      s = await settle();
+      assert.equal(s.phase, "player");
+      assert.equal(s.villainId, "cw_she_hulk");
+      assert.equal(
+        s.villain.code,
+        difficulty === "expert" ? "57003" : "57001",
+        "She-Hulk I, or III in expert mode",
+      );
+      if (one !== "Random")
+        assert.deepEqual(s.civilWar.schemes, ["57005b", "57006b"]);
+      assert.ok(
+        s.sideSchemes.some((p) => p.code === "57012"),
+        "Legal Practice is in play",
+      );
+      assert.equal(
+        s.attachments.find((p) => p.code === "57007")?.attachedTo,
+        s.villain.id,
+        "Superhuman Strength is on She-Hulk",
+      );
+      await onBoard("Superhuman Strength");
+      await onBoard("Legal Practice");
+      await audit(`sh-table-${difficulty}`, width);
+      await resumeExact();
+      checks.push(`${width}: the ${difficulty} lobby sets up She-Hulk`);
+    }
+
+    // She-Hulk's Forced Response: an alter-ego changing to hero form takes
+    // 1 damage.
+    data = fixture("sh-flip");
+    await open(width, data.state);
+    await page.locator(".flip-button").click();
+    s = await until((v) => v.player.form === "hero", "hero form");
+    s = await settle();
+    assert.equal(s.player.hp, data.hp - 1, "1 damage to the hero");
+    await audit("sh-flip", width);
+    await resumeExact();
+    checks.push(`${width}: She-Hulk deals 1 damage on a change to hero form`);
+
+    // Legal Practice: after a change to alter-ego form, exhaust the identity
+    // to remove 3 threat from it.
+    data = fixture("sh-practice");
+    await open(width, data.state);
+    await page.locator(".flip-button").click();
+    await until((v) => v.prompt?.title === "Legal Practice", "Legal Practice");
+    await page
+      .getByRole("button", { name: /^Use ability/ })
+      .first()
+      .click();
+    s = await settle();
+    assert.equal(s.player.form, "alter");
+    assert.equal(s.player.exhausted, true, "the identity is exhausted");
+    assert.ok(
+      !s.sideSchemes.some((p) => p.id === data.practice),
+      "Legal Practice is defeated",
+    );
+    await audit("sh-practice", width);
+    await resumeExact();
+    checks.push(`${width}: Legal Practice's Alter-Ego Response`);
+
+    // Taskmaster's Sword: its Hero Action discards it.
+    data = fixture("sh-sword");
+    await open(width, data.state);
+    await page
+      .getByRole("button", {
+        name: "Hero Action · spend mental and physical: discard Taskmaster's Sword",
+        exact: true,
+      })
+      .first()
+      .click();
+    assert.equal((await saved()).prompt.kind, "payment");
+    for (const name of data.cards)
+      await page
+        .getByRole("button", { name: new RegExp("^" + name + " ·") })
+        .first()
+        .click();
+    await page
+      .getByRole("button", { name: "Confirm payment", exact: true })
+      .click();
+    s = await settle();
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.sword),
+      "Taskmaster's Sword is discarded",
+    );
+    await audit("sh-sword", width);
+    await resumeExact();
+    checks.push(`${width}: Taskmaster's Sword's Hero Action`);
+
+    // She-Hulk's board: Mighty Avengers, Superhuman Strength and Focused
+    // Rage on her, Taskmaster with his Sword and Shield, Jester on Mad Jack's
+    // Platform, a S.H.I.E.L.D. Operator, Legal Practice, Homeland Security,
+    // Taskmaster's Academy and Deadly Duo.
+    data = fixture("sh-board");
+    await open(width, data.state);
+    for (const name of [
+      "Mighty Avengers",
+      "Superhuman Strength",
+      "Focused Rage",
+      "Taskmaster",
+      "Taskmaster's Sword",
+      "Taskmaster's Shield",
+      "Jester",
+      "Mad Jack's Platform",
+      "S.H.I.E.L.D. Operator",
+      "Legal Practice",
+      "Homeland Security",
+      "Taskmaster's Academy",
+      "Deadly Duo",
+    ])
+      await onBoard(name);
+    await audit("sh-board", width);
+    await resumeExact();
+    checks.push(`${width}: the She-Hulk board passes its audits`);
 
     // Captain Marvel's Helmet: after a basic attack against her, Energy
     // Channel gains a counter, then 3 energy discard the Helmet.

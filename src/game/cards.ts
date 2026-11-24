@@ -2047,6 +2047,29 @@ export const VILLAINS = [
       "Spider-Woman fights for the Resistance with venom and finesse. Every treachery adds a skill counter to Finesse, and each one makes her next attack harder to survive, so keep the encounter deck quiet while the Defenders hold the streets.",
     color: "#a8273b",
   },
+  {
+    id: "cw_she_hulk",
+    name: "She-Hulk",
+    // Synthezoid Smackdown in cooperative mode: She-Hulk leads the
+    // Registration side with Superhuman Strength; Enforce the Law and
+    // Mighty Avengers are her preconstructed main schemes.
+    codes: ["57001", "57002", "57003", "57004"],
+    schemes: ["57005b", "57006b"],
+    fixedSets: ["she_hulk_leader"],
+    module: "shield_ops",
+    moduleCount: 3,
+    defaultModules: [
+      "shield_ops",
+      "thunderbolts_modular",
+      "taskmaster_modular",
+    ],
+    difficulty: 4,
+    title: "Superhero Registration Act",
+    location: "Legal Practice",
+    description:
+      "She-Hulk argues for registration with gamma strength. Every alter-ego that changes to hero form takes a hit, Superhuman Strength gives her attacks overkill, and only an alter-ego can clear Legal Practice, so choose when to change form before the Mighty Avengers close the case.",
+    color: "#3f8f4a",
+  },
 ];
 export const MODULES = [
   { id: "a_mess_of_things", name: "A Mess of Things", difficulty: 2 },
@@ -2179,6 +2202,10 @@ export const MODULES = [
   { id: "defenders", name: "Defenders", difficulty: 3 },
   { id: "hells_kitchen", name: "Hell's Kitchen", difficulty: 3 },
   { id: "cloak_and_dagger_modular", name: "Cloak and Dagger", difficulty: 3 },
+  { id: "shield_ops", name: "S.H.I.E.L.D. Ops", difficulty: 2 },
+  { id: "thunderbolts_modular", name: "Thunderbolts", difficulty: 3 },
+  { id: "taskmaster_modular", name: "Taskmaster", difficulty: 3 },
+  { id: "deadly_duo", name: "Deadly Duo", difficulty: 3 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(

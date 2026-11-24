@@ -104,6 +104,7 @@ import {
   CIVIL_WAR_CODES,
   IRON_MAN_COMPETITIVE_CODES,
   SPIDER_WOMAN_COMPETITIVE_CODES,
+  SHE_HULK_COMPETITIVE_CODES,
 } from "../src/game/civil-war";
 import { CW_HEROES_SCRIPT_CODES } from "../src/game/cw-heroes";
 import { hasExecutableScript } from "../src/game/script-registry";
@@ -594,7 +595,7 @@ describe("complete expansion rules inventory", () => {
         installedCardClosure: true,
         installedUnsupportedDependencies: [],
       });
-    expect(MODULES).toHaveLength(118);
+    expect(MODULES).toHaveLength(122);
     expect(MODULES.map((module) => module.id)).toEqual(
       expect.arrayContaining([
         "temporal",
@@ -624,9 +625,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(3942);
-    expect(coverage.unsupportedFaces).toBe(609);
-    expect(coverage.dedicatedFaces).toBe(3504);
+    expect(coverage.executableFaces).toBe(3975);
+    expect(coverage.unsupportedFaces).toBe(576);
+    expect(coverage.dedicatedFaces).toBe(3537);
     expect(coverage.registeredHeroIds).toHaveLength(61);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -808,6 +809,46 @@ describe("complete expansion rules inventory", () => {
       )?.registered ?? true,
     ).toBe(true);
     for (const set of sets.slice(1))
+      expect(
+        inventory.installedRegistryCoverage.registeredModules.some(
+          (module: { id: string }) => module.id === set,
+        ),
+        set,
+      ).toBe(true);
+  });
+  it("closes Synthezoid Smackdown part one: She-Hulk, its Registration main schemes and the S.H.I.E.L.D. Ops, Thunderbolts, Taskmaster and Deadly Duo modular sets", () => {
+    const synthezoid = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "synthezoid",
+    );
+    expect(synthezoid).toMatchObject({
+      faceCount: 88,
+      // Part one's 33 faces; She-Hulk's competitive player cards and the
+      // Resistance side's part two remain.
+      executableFaces: 33,
+      installedCardClosure: false,
+    });
+    const sets = [
+      "she_hulk_leader",
+      "synthezoid_registration",
+      "shield_ops",
+      "thunderbolts_modular",
+      "taskmaster_modular",
+      "deadly_duo",
+    ];
+    const faces = cards.filter((entry: { set_code?: string }) =>
+      sets.includes(entry.set_code || ""),
+    );
+    expect(faces).toHaveLength(37);
+    for (const entry of faces as { code: string }[])
+      expect(hasExecutableScript(entry.code), entry.code).toBe(
+        !SHE_HULK_COMPETITIVE_CODES.includes(entry.code),
+      );
+    expect(
+      inventory.scenarioSets.find(
+        (scenario: { id: string }) => scenario.id === "cw_she_hulk",
+      )?.registered ?? true,
+    ).toBe(true);
+    for (const set of sets.slice(2))
       expect(
         inventory.installedRegistryCoverage.registeredModules.some(
           (module: { id: string }) => module.id === set,
@@ -1320,6 +1361,10 @@ describe("complete expansion rules inventory", () => {
         // Civil War's Hulkling, his nemesis set and his starter deck's
         // protection and basic cards, with five reprints.
         30 -
+        // Synthezoid Smackdown, part one: She-Hulk, the Registration main
+        // schemes, S.H.I.E.L.D. Ops, Thunderbolts, Taskmaster and Deadly Duo,
+        // with two reprints.
+        33 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1492,7 +1537,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.registeredModuleIds).toEqual(
       MODULES.map((module) => module.id).sort(),
     );
-    expect(coverage.registeredModules).toHaveLength(118);
+    expect(coverage.registeredModules).toHaveLength(122);
     for (const module of coverage.registeredModules) {
       const source = cards
         .filter(
@@ -1676,7 +1721,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(
       inventory.installedRegistryCoverage.registeredScenarioIds,
-    ).toHaveLength(63);
+    ).toHaveLength(64);
     expect(
       inventory.installedRegistryCoverage.registeredScenarios.find(
         (entry: { id: string }) => entry.id === "venom_goblin",

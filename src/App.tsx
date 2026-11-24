@@ -496,6 +496,8 @@ import {
 import {
   HORN_OF_PROTEUS,
   NEPTUNES_TRIDENT,
+  TASKMASTERS_SHIELD,
+  TASKMASTERS_SWORD,
   cwAttachmentCaption,
   cwMainNote,
   cwPreviewCode,
@@ -3158,6 +3160,24 @@ export default function App() {
                           phase they arrive. Spider-Man, Defenders and
                           Hell&apos;s Kitchen are preselected.
                         </p>
+                      ) : villain.id === "cw_she_hulk" ? (
+                        <p className="setting-help">
+                          Civil War in cooperative mode, from Synthezoid
+                          Smackdown: She-Hulk is the villain, through stages I
+                          and II (III and IV in Expert). One of five stage 1 and
+                          one of five stage 2 Registration schemes is played;
+                          her preconstructed pair is Enforce the Law and Mighty
+                          Avengers, and with more than one player stage 1 starts
+                          with 2 threat per hero. Legal Practice starts in play
+                          and Superhuman Strength on her, giving her next attack
+                          overkill. Each alter-ego that changes to hero form
+                          takes 1 damage, and only Legal Practice&apos;s own
+                          response (exhaust your identity after changing to
+                          alter-ego form) removes its threat. Stages II and IV
+                          deal each player an encounter card and cannot be
+                          damaged in the phase they arrive. S.H.I.E.L.D. Ops,
+                          Thunderbolts and Taskmaster are preselected.
+                        </p>
                       ) : villain.id === "cw_captain_america" ? (
                         <p className="setting-help">
                           Civil War in cooperative mode: Captain America is the
@@ -3178,33 +3198,35 @@ export default function App() {
                         <p className="setting-help">
                           Civil War in cooperative mode: Captain Marvel is the
                           villain, through stages I and II (III and IV in
-                          Expert). One of four stage 1 and one of four stage 2
-                          Registration schemes is played; her preconstructed
-                          pair is S.H.I.E.L.D. Recruits and Hunting Rebel
-                          Heroes, and with more than one player stage 1 starts
-                          with 2 threat per hero. Alpha Flight Station starts in
-                          play and Energy Channel on her: each attack against
-                          her adds an energy counter, and at 4 she spends them
-                          to attack that character with overkill. Several of her
-                          cards punish Unregistered identities. Stages II and IV
-                          deal each player an encounter card and cannot be
-                          damaged in the phase they arrive. Cape-Killer, Martial
-                          Law and Heroes for Hire are preselected.
+                          Expert). A stage 1 and a stage 2 Registration scheme
+                          is played, at random from the Civil War box&apos;s
+                          four unless one is chosen; her preconstructed pair is
+                          S.H.I.E.L.D. Recruits and Hunting Rebel Heroes, and
+                          with more than one player stage 1 starts with 2 threat
+                          per hero. Alpha Flight Station starts in play and
+                          Energy Channel on her: each attack against her adds an
+                          energy counter, and at 4 she spends them to attack
+                          that character with overkill. Several of her cards
+                          punish Unregistered identities. Stages II and IV deal
+                          each player an encounter card and cannot be damaged in
+                          the phase they arrive. Cape-Killer, Martial Law and
+                          Heroes for Hire are preselected.
                         </p>
                       ) : (
                         <p className="setting-help">
                           Civil War in cooperative mode: Iron Man is the
                           villain, through stages I and II (III and IV in
-                          Expert). One of four stage 1 and one of four stage 2
-                          Registration schemes is played; with more than one
-                          player stage 1 starts with 2 threat per hero. Stark
-                          Tower and an Iron Man attachment start in play, and
-                          each Tech attachment gives him +1 SCH: after a basic
-                          attack against him, spend the resources an attachment
-                          shows to discard it. Stages II and IV deal each player
-                          an encounter card and cannot be damaged in the phase
-                          they arrive. Mighty Avengers, The Initiative and Maria
-                          Hill are preselected.
+                          Expert). A stage 1 and a stage 2 Registration scheme
+                          is played, at random from the Civil War box&apos;s
+                          four unless one is chosen; with more than one player
+                          stage 1 starts with 2 threat per hero. Stark Tower and
+                          an Iron Man attachment start in play, and each Tech
+                          attachment gives him +1 SCH: after a basic attack
+                          against him, spend the resources an attachment shows
+                          to discard it. Stages II and IV deal each player an
+                          encounter card and cannot be damaged in the phase they
+                          arrive. Mighty Avengers, The Initiative and Maria Hill
+                          are preselected.
                         </p>
                       )}
                     </>
@@ -7049,9 +7071,12 @@ function AttachedCards({
                 // Fear No Evil: the Art pieces, Electric Charge, Hardheaded
                 // and Flight Serum.
                 ...FNE_ACTION_CODES,
-                // Civil War: Neptune's Trident and Horn of Proteus.
+                // Civil War: Neptune's Trident and Horn of Proteus;
+                // Synthezoid Smackdown: Taskmaster's Sword and Shield.
                 NEPTUNES_TRIDENT,
                 HORN_OF_PROTEUS,
+                TASKMASTERS_SWORD,
+                TASKMASTERS_SHIELD,
               ].includes(p.code)
                 ? abilityOptions(game, p)
                 : []),

@@ -3836,6 +3836,9 @@ function dealDamage(
   // Cosmic Flight: Captain Marvel takes no more than 3 damage from an attack.
   if (attack && !traits.noDamageInstance)
     n = cw.cwAttackCap(s, target, n, cwPorts);
+  // Taskmaster's Shield: the attached character takes 1 less damage.
+  if (!traits.noDamageInstance)
+    n = Math.max(0, n - cw.cwDamageReduction(s, target));
 
   const code = original?.code;
   const originalStage = target === s.villain.id ? s.villain.stage : undefined;
@@ -6694,7 +6697,7 @@ function thwart(
     !gamora.gamoraCanRemoveThreat(s, target) ||
     venom.venomSchemeLocked(s, target) ||
     warlock.warlockSchemeLocked(s, target) ||
-    cw.cwSchemeLocked(s, target)
+    cw.cwSchemeLocked(s, target, source)
   )
     return 0;
   if (target === "main") {
@@ -9917,7 +9920,7 @@ export function newGame(config: {
                                       : (
                                             cw.CW_MODULAR_SETS as readonly string[]
                                           ).includes(c.set_code || "")
-                                        ? "cw"
+                                        ? cw.cwModularPack(c.set_code || "")
                                         : [
                                               "temporal",
                                               "anachronauts",
@@ -13161,6 +13164,8 @@ function flip(
   add(s, ...colossus.colossusFormChanged(s, colossusPorts));
   // Hidden Base (Alter-Ego Response): after you change form.
   add(s, ...cwh.cwhFormChanged(s));
+  // She-Hulk's Forced Response and Legal Practice's Alter-Ego Response.
+  add(s, ...cw.cwFormChanged(s, previousForm));
   log(
     s,
     `Change form to ${heroCard(s).name}${["ant", "wsp"].includes(s.heroId) && s.player.form === "hero" ? ` (${s.player.heroForm})` : ""}.`,
@@ -28373,6 +28378,8 @@ function finishScheme(s: GameState) {
       ? [E("damage", { target: "hero", amount: 1, source: p.id })]
       : []),
     E("bwMinionSchemeResponses", { id }),
+    // Focused Rage: discarded after She-Hulk schemes.
+    ...cw.cwAfterScheme(s, id),
     E("endScheme"),
   ];
   schemeWindow(s, id, amount, after);
