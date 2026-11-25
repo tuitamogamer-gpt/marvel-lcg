@@ -312,14 +312,20 @@ const hasTrait = (c: Card, trait: string) =>
     .split(/\.\s+/)
     .some((s) => s.trim().toLowerCase() === trait.toLowerCase());
 
-/** Gamora's exception changes eligible events, not the chosen aspect count. */
+/** Gamora's exception changes eligible events, not the chosen aspect count;
+ * Wonder Man may include events with a printed energy resource from any
+ * aspect. */
 export function heroAllowsOffAspectEvent(idOrCode: string, c: Card): boolean {
-  return (
-    heroDeckRule(idOrCode)?.exception === "six-attack-thwart-events" &&
-    HERO_ASPECTS.includes(c.faction_code as HeroAspect) &&
-    c.type_code === "event" &&
-    (hasTrait(c, "Attack") || hasTrait(c, "Thwart"))
-  );
+  const exception = heroDeckRule(idOrCode)?.exception;
+  if (
+    !HERO_ASPECTS.includes(c.faction_code as HeroAspect) ||
+    c.type_code !== "event"
+  )
+    return false;
+  if (exception === "six-attack-thwart-events")
+    return hasTrait(c, "Attack") || hasTrait(c, "Thwart");
+  if (exception === "energy-events") return Number(c.resource_energy || 0) > 0;
+  return false;
 }
 
 export interface HeroDeckValidation {

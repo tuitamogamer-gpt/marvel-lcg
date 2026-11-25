@@ -288,6 +288,10 @@ export function winterMaxHP(s: GameState): number {
     attachedTo(s, SHIELD_DEPUTY, `hero:${playerId}`).length
   );
 }
+/** Winter Armor's hit points raise the identity's as it enters play. */
+export function winterRaisesHitPoints(p: Piece): boolean {
+  return p.code === WINTER_ARMOR;
+}
 /** Winter Armor: you gain steady. */
 export function winterSteady(s: GameState): boolean {
   return own(s, s.activePlayerId, WINTER_ARMOR).length > 0;

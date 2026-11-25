@@ -116,6 +116,7 @@ import { FALCON_ALL_SCRIPT_CODES } from "../src/game/falcon";
 import { TECHNO_CODES } from "../src/game/techno";
 import { WINTER_ALL_SCRIPT_CODES } from "../src/game/winter-soldier";
 import { WHITEOUT_CODES } from "../src/game/whiteout";
+import { WONDER_ALL_SCRIPT_CODES } from "../src/game/wonder-man";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -240,6 +241,9 @@ const badoonCodes = new Set<string>([
   ),
   // Winter Soldier's pack: the Whiteout modular set.
   ...WHITEOUT_CODES,
+  // Wonder Man, his starter deck's justice and basic cards, the energy
+  // events from other aspects, the pack's other cards and a reprint.
+  ...WONDER_ALL_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -661,10 +665,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4158);
-    expect(coverage.unsupportedFaces).toBe(393);
-    expect(coverage.dedicatedFaces).toBe(3723);
-    expect(coverage.registeredHeroIds).toHaveLength(65);
+    expect(coverage.executableFaces).toBe(4192);
+    expect(coverage.unsupportedFaces).toBe(359);
+    expect(coverage.dedicatedFaces).toBe(3757);
+    expect(coverage.registeredHeroIds).toHaveLength(66);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -1038,6 +1042,28 @@ describe("complete expansion rules inventory", () => {
       installedUnsupportedDependencies: [],
     });
     for (const code of [...WINTER_ALL_SCRIPT_CODES, ...WHITEOUT_CODES])
+      expect(hasExecutableScript(code), code).toBe(true);
+  });
+  it("closes Wonder Man's hero pack: his nemesis set, his starter deck and the pack's other cards", () => {
+    const wonder = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "wonder_man",
+    );
+    expect(wonder).toMatchObject({
+      faceCount: 35,
+      executableFaces: 35,
+      installedCardClosure: true,
+    });
+    expect(wonder.unsupportedFaceCodes).toEqual([]);
+    expect(
+      inventory.heroes.find(
+        (hero: { id: string }) => hero.id === "wonder_man:wonder_man",
+      ),
+    ).toMatchObject({
+      registeredHeroIds: ["wonder_man"],
+      installedCardClosure: true,
+      installedUnsupportedDependencies: [],
+    });
+    for (const code of WONDER_ALL_SCRIPT_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1574,6 +1600,9 @@ describe("complete expansion rules inventory", () => {
         28 -
         // Winter Soldier's pack: the Whiteout modular set.
         4 -
+        // Wonder Man, his nemesis set, his starter deck's justice and basic
+        // cards and the pack's other cards, with a reprint.
+        34 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2177,7 +2206,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(190);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(191);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

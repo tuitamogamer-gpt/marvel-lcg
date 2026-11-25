@@ -266,7 +266,7 @@ export function angelPlayRestriction(
     return "Your identity needs the printed X-Force or X-Men trait.";
   if (p.code === "42015" && !ports.hasTrait(s, "hero", "Aerial"))
     return "Your identity needs Aerial.";
-  if (p.code === "42029" && !aerialReady(s, ports).length)
+  if (rulesCode(p) === "42029" && !aerialReady(s, ports).length)
     return "A ready Aerial character is required.";
   if (
     p.code === "42031" &&
@@ -319,7 +319,9 @@ export function angelEvent(s: GameState, p: Piece): Effect[] | null {
       }),
     ];
   // Taunt reprints (Civil War's 56048) share the native rules.
-  const code = rulesCode(p) === "42016" ? "42016" : p.code;
+  const code = ["42016", "42029"].includes(rulesCode(p))
+    ? rulesCode(p)
+    : p.code;
   return types[code] ? [A(types[code], { piece: p })] : null;
 }
 export function angelCardEntered(_s: GameState, p: Piece): Effect[] {

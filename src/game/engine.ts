@@ -55,6 +55,7 @@ import * as er from "./extreme-risk.js";
 import * as falcon from "./falcon.js";
 import * as ws from "./winter-soldier.js";
 import * as whiteout from "./whiteout.js";
+import * as wm from "./wonder-man.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -398,6 +399,7 @@ import {
   suggestPayment,
   paidResourceAllocations,
   generatedResourceAllocations,
+  paymentTotal,
   venomPaymentDamageCostAvailable,
   type PaymentSource,
 } from "./payment.js";
@@ -1971,6 +1973,7 @@ function movePieceFromPlay(
   // Resource Reserve and Spectrum: their tucked player cards go to their
   // owners' discard piles.
   if (removedSource) falcon.falconLeavingPlay(s, removedSource);
+  if (removedSource) wm.wonderLeavingPlay(s, removedSource);
   // Silk Sense Overload: the cards tucked under it are discarded.
   if (removedSource) silk.silkLeavingPlay(s, removedSource);
   // The Raft: the minions tucked under it are discarded.
@@ -2908,6 +2911,9 @@ function check(s: GameState) {
   // God of Lies: a defeated identity changes to alter-ego once the attack,
   // activation or card in progress has finished.
   if (s.godOfLies?.alterEgo?.length) add(s, ...gol.godOfLiesFlush(s));
+  // "What Are You?": the identity changes to alter-ego once nothing is in
+  // progress.
+  add(s, ...wm.wonderFlush(s));
   // The Getaway: Out Front flips once the main scheme has no threat.
   if (s.fearNoEvil && (s.phase === "player" || s.phase === "villain"))
     fne.fneCheck(s, fnePorts);
@@ -3027,6 +3033,13 @@ function check(s: GameState) {
     if (seat.player.hp > 0 || seat.eliminated || s.phase === "won") continue;
     const view = seatView(s, seat);
     if (deadpool.deadpoolRescue(view, deadpoolPorts)) continue;
+    // "What Are You?": Wonder Man's hit point dial is set to 4 and he
+    // changes to alter-ego form instead.
+    const wonderDefeat = wm.wonderWouldBeDefeated(s, seat.id, wonderPorts);
+    if (wonderDefeat) {
+      add(s, ...wonderDefeat);
+      continue;
+    }
     // God of Lies: Mischief and Mayhem changes the identity to alter-ego
     // with 1 hit point and places 1 threat on Worlds Collide instead.
     const golDefeat = gol.godOfLiesIdentityWouldBeDefeated(
@@ -7336,6 +7349,8 @@ export function targets(
       ].filter(
         (t) =>
           (!iceLimit || iceLimit.includes(t.id)) &&
+          // Brother vs. Brother: no card in hand to discard.
+          (!attack || !wm.wonderAttackBlocked(s, t.id)) &&
           cable.cableCanDamage(s, t.id) &&
           (!attack ||
             (globalMagnetoHeroAttackAllowed(s, t.id) &&
@@ -7981,7 +7996,8 @@ function attackAction(
       !valkyrie.valkyrieCanAttackTarget(s, target) ||
       !vision.visionCanAttack(s) ||
       !shadowcat.shadowcatCanAttack(s) ||
-      !cyclops.cyclopsCanAttack(s))
+      !cyclops.cyclopsCanAttack(s) ||
+      !wm.wonderCanAttack(s))
   )
     return;
   // Bear Hug: a grip counter comes off instead of the attack.
@@ -8055,6 +8071,13 @@ function attackAction(
     nickFury.nickFurySuit(s)?.code === "50035b"
   )
     nickFury.nickFuryChangeSuit(s, "assault", nickFuryPorts);
+  // Caught in the Crossfire: 1 damage to each attached minion as a
+  // friendly character attacks.
+  if (!traits.initiated) {
+    const crossfire = wm.wonderCrossfire(s);
+    for (const id of crossfire) dealDamage(s, id, 1, source);
+    if (crossfire.length && target !== s.villain.id && !find(s, target)) return;
+  }
   const attacker = combatCharacter(s, source);
   const defender = combatCharacter(s, target);
   const previousEffects = new Set(s.queue);
@@ -8594,7 +8617,9 @@ function requestPayment(
   if (!abilityCost && starLordApplyDiscount && piece)
     cost = Math.max(0, cost - starLord.starLordCardCostReduction(s, piece));
   const alliance =
-    !abilityCost && !!paymentTarget && keyword(paymentTarget!, "Alliance");
+    (!abilityCost && !!paymentTarget && keyword(paymentTarget!, "Alliance")) ||
+    // Coordinated Effort: any player may help pay an encounter card's cost.
+    (!piece && wm.wonderCoordinatedPayment(s));
   const retainOneOfIds =
     !abilityCost && piece?.code === "23017"
       ? warmPack
@@ -8627,6 +8652,10 @@ function requestPayment(
         warMachine.warMachineAmmo(state) >= neededAmmo,
     })
   )
+    forcePayment = true;
+  // Overpaying: a card that reads the resources overpaid for it opens its
+  // payment even when it costs nothing.
+  if (cost === 0 && !abilityCost && piece && wm.wonderOverpayWanted(piece))
     forcePayment = true;
   if (cost === 0 && !requirements.length && !forcePayment) {
     const zeroAfter = after.map((e) => ({
@@ -8895,6 +8924,8 @@ function pay(
     );
   const {
     printed,
+    overpayOnly,
+    exclusive,
     missing,
     retained,
     retainedAlternative,
@@ -8912,6 +8943,7 @@ function pay(
     sourceRequirementMet,
     p.sourceRequirement?.label || "The additional cost is not funded.",
   );
+  need(exclusive, "Choose one way to spend each card.");
   need(
     retained,
     p.card?.code === "03006"
@@ -9123,7 +9155,7 @@ function pay(
   }
   if (
     !trackGeneration &&
-    [
+    ([
       "14015",
       "20002",
       "20003",
@@ -9134,7 +9166,10 @@ function pay(
       "27032",
       "27033",
       "27034",
-    ].includes(p.card?.code || "")
+    ].includes(p.card?.code || "") ||
+      // Active Altruism, Ionic Blast and Starstruck read the energy
+      // resources overpaid for them.
+      wm.wonderTracksOverpay(p.card))
   ) {
     const allocations = paidResourceAllocations(
       printed,
@@ -9488,6 +9523,8 @@ function pay(
         spentResponses.push(
           ...(magik.magikResourceSpent(s, id, magikPorts) || []),
         );
+      } else if (wm.wonderSpendResource(s, id)) {
+        // Jet Belt exhausts; Mr. Hollywood's resource only overpays.
       } else if (falcon.falconSpendResource(s, id, discardPiece)) {
         // Falcon's Flock: a bird counter comes off.
       } else if (falcon.falconSpendReserve(s, id, p.card)) {
@@ -9526,6 +9563,8 @@ function pay(
         const toSpend = s.player.hand.find((q) => q.id === id)!;
         mariaHill.mariaHillOrgSpend(s, toSpend, mariaHillPorts);
         const spent = discardHand(s, id);
+        // Energy Siphon: the damage its interrupt takes.
+        wm.wonderSiphonSpent(s, info.id, wonderPorts);
         // Spectrum tucks 1 card used to pay for her.
         falcon.falconRecordPaid(s, p.card, spent);
         phoenix.phoenixPayment(seatView(s, paymentActor), spent, p.card);
@@ -9678,14 +9717,25 @@ function pay(
     `Paid ${printed.length} resource${printed.length === 1 ? "" : "s"} for ${p.title}: ${selected.map((x) => x!.name).join(", ")}.`,
   );
   for (const commit of p.paymentCommit || []) resolve(s, commit);
+  // Overpaying: the resources beyond the cost, Mr. Hollywood's included.
+  if (p.card && !p.abilityCost)
+    wm.wonderRecordOverpay(
+      s,
+      p.card,
+      printed,
+      spentAssignment ?? paid,
+      paidForCard,
+      p.cost || 0,
+      overpayOnly,
+    );
   const after = (p.after || []).map((e) => ({
     ...e,
     paid: spentAssignment ?? paid,
     ...(paidForCard !== undefined ? { paidForCard } : {}),
     ...(generatedForCard !== undefined ? { generatedForCard } : {}),
     syncPaid,
-    generated: [...printed],
-    overpaid: Math.max(0, printed.length - (p.cost || 0)),
+    generated: [...printed, ...overpayOnly],
+    overpaid: Math.max(0, printed.length + overpayOnly.length - (p.cost || 0)),
   }));
   if (p.card && ["21043", "21050", "21055"].includes(p.card.code)) {
     // Printed costs before the arrow and resource costs are paid together.
@@ -9975,6 +10025,8 @@ export function newGame(config: {
     // set-aside zones that start empty.
     bps.bpsInitialize(s, makePiece);
     falcon.falconInitialize(s, makePiece);
+    // Ionic Physiology and Cameo begin the game in play.
+    wm.wonderInitialize(s, makePiece);
     // Extract the SAME three source-composition IDs before drawing an opening
     // hand. The ordinary40-card deck never contains the setup upgrades.
     for (const effect of spectrum.spectrumSetup(s))
@@ -11243,6 +11295,8 @@ function initialSetup(s: GameState) {
   setup.push(...mdk.modokSetupEffects(s));
   setup.push(...tb.thunderboltsSetupEffects(s));
   setup.push(...cw.cwSetupEffects(s));
+  // Cameo's Setup ability.
+  setup.push(...wm.wonderSetupEffects(s));
   // Queue stage setup after scenario setup and before the first turn.
   add(
     s,
@@ -11331,7 +11385,8 @@ export function playable(s: GameState, p: Piece): string | null {
       "thwart" &&
     (!vision.visionCanAttack(s) ||
       !shadowcat.shadowcatCanAttack(s, shadowcatPorts) ||
-      !cyclops.cyclopsCanAttack(s))
+      !cyclops.cyclopsCanAttack(s) ||
+      !wm.wonderCanAttack(s))
   )
     return "This identity cannot attack in its current form.";
   if (
@@ -11410,6 +11465,7 @@ export function playable(s: GameState, p: Piece): string | null {
       captainPackHasTrait(s, id, trait),
     ) ||
     ws.winterPlayRestriction(s, p, winterPorts) ||
+    wm.wonderPlayRestriction(s, p, wonderPorts) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -11553,24 +11609,17 @@ export function playable(s: GameState, p: Piece): string | null {
         (x) =>
           card(x).type_code === "ally" &&
           !allInPlay(s).some((p) => card(p).name === card(x).name) &&
-          paymentSources(s, p.id, x.code).reduce(
-            (n, p) => n + p.resources.length,
-            0,
-          ) >= card(x).cost!,
+          paymentTotal(paymentSources(s, p.id, x.code)) >= card(x).cost!,
       )
   )
     return "No affordable ally in your discard pile.";
   // The Bamf! that 'Port Away's additional cost discards cannot pay for it.
   const costCard = nightcrawler.nightcrawlerCostCard(s, p);
-  const available = paymentSources(
-    s,
-    p.id,
-    p.code,
-    false,
-    keyword(p.code, "Alliance"),
-  )
-    .filter((source) => source.id !== costCard)
-    .reduce((n, p) => n + p.resources.length, 0);
+  const available = paymentTotal(
+    paymentSources(s, p.id, p.code, false, keyword(p.code, "Alliance")).filter(
+      (source) => source.id !== costCard,
+    ),
+  );
   if (
     available <
     cardCost(s, c, p) +
@@ -11694,6 +11743,18 @@ function requestPlay(s: GameState, p: Piece, discountHandled = false) {
   const masterInvocationId = doctorStrangeMasterInvocation(s, p!)?.id;
   const cost =
     cardCost(s, card(p!), p) + doctorStrangeAdditionalPlayCost(s, p!);
+  // Everywhere All at Once: choose X (the number of schemes), then pay X.
+  const wonderX = wm.wonderXCostOptions(
+    s,
+    p,
+    (x) => cardCost(s, { ...card(p), cost: x }, p),
+    (xCost) => canPay(s, xCost, [], p.id, p.code, false),
+  );
+  if (wonderX) {
+    need(wonderX.length, "Everywhere All at Once requires a payable X.");
+    choose(s, card(p).name, "Choose X before paying its cost.", wonderX, true);
+    return;
+  }
   if (p.code === "22010") {
     const techniques = s.player.inPlay.filter(
       (piece) =>
@@ -12103,6 +12164,8 @@ function play(
     .some((x) => x.id === p.id);
   // Photographic Reflexes plays an event tucked under Echo.
   const storedEcho = echo.echoStoredPlayable(s).some((x) => x.id === p.id);
+  // Avengers Compound's action plays the ally tucked there.
+  const storedCompound = wm.wonderCompoundPlayable(s, p.id);
   const stagedMinionCost =
     !!s.flags[`nightcrawlerMinionCostPaid:${p.id}`] &&
     s.resolving.some((q) => q.id === p.id);
@@ -12116,6 +12179,7 @@ function play(
     storedSense ||
     storedTuck ||
     storedEcho ||
+    storedCompound ||
     stagedMinionCost ||
     cwhStaged;
   const magikOrigin = magik.magikPending(s, p);
@@ -12164,6 +12228,11 @@ function play(
     need(
       echo.echoTakeTucked(s, p.id, echoPorts),
       "The event is no longer tucked under Echo.",
+    );
+  else if (storedCompound)
+    need(
+      wm.wonderTakeCompound(s, p.id),
+      "The ally is no longer tucked under Avengers Compound.",
     );
   else if (magikOrigin)
     need(magik.magikTakePending(s, p.id), "The staged top-card play changed.");
@@ -12354,6 +12423,7 @@ function play(
       ...bps.bpsEntered(s, p),
       ...falcon.falconEntered(s, p, true),
       ...ws.winterEntered(s, p, fromHand),
+      ...wm.wonderEntered(s, p, fromHand),
       ...whiteout.whiteoutAllyEntered(s, p),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
@@ -12408,12 +12478,15 @@ function play(
       p.code === "25007" ||
       p.code === "27191" ||
       ["29012", "29013", "35004", "43009", "43036", "46004"].includes(p.code) ||
-      cwh.cwhRaisesHitPoints(p)
+      cwh.cwhRaisesHitPoints(p) ||
+      wm.wonderRaisesHitPoints(p) ||
+      ws.winterRaisesHitPoints(p)
     )
       s.player.hp += maxHP(s) - healthBefore;
     if (
       (["01057", "01065", "01081"].includes(rulesCode(p)) ||
-        cwh.cwhAnyPlayerControl(s, p)) &&
+        cwh.cwhAnyPlayerControl(s, p) ||
+        wm.wonderAnyPlayerControl(s, p)) &&
       s.playerCount > 1
     )
       choosePlayer(
@@ -12852,6 +12925,7 @@ function event(
     bps.bpsEvent(s, p) ??
     falcon.falconEvent(s, p) ??
     ws.winterEvent(s, p, paid) ??
+    wm.wonderEvent(s, p, lightningX) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13120,10 +13194,7 @@ function event(
           (x) =>
             card(x).type_code === "ally" &&
             !uniqueConflict(s, card(x)) &&
-            paymentSources(s, undefined, x.code).reduce(
-              (n, p) => n + p.resources.length,
-              0,
-            ) >= card(x).cost!,
+            paymentTotal(paymentSources(s, undefined, x.code)) >= card(x).cost!,
         )
         .map((x) =>
           option(
@@ -13393,6 +13464,8 @@ function flip(
   add(s, ...cwh.cwhFormChanged(s));
   // She-Hulk's Forced Response and Legal Practice's Alter-Ego Response.
   add(s, ...cw.cwFormChanged(s, previousForm));
+  // Signature Sunglasses and Jarvis.
+  add(s, ...wm.wonderFormChanged(s, previousForm, wonderPorts));
   log(
     s,
     `Change form to ${heroCard(s).name}${["ant", "wsp"].includes(s.heroId) && s.player.form === "hero" ? ` (${s.player.heroForm})` : ""}.`,
@@ -13848,6 +13921,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...falcon.falconAbilityOptions(s, id, falconPorts),
     ...techno.technoAbilityOptions(s, id, technoPorts),
     ...ws.winterAbilityOptions(s, id, winterPorts),
+    ...wm.wonderAbilityOptions(s, id, wonderPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -15029,6 +15103,8 @@ function openMsDamageWindow(s: GameState, packet: Effect): boolean {
     ...silk.silkDamageOptions(s, packet, amount, [packet], silkPorts),
     // Aerial Evacuation, Vibranium Microweave and Ops Room.
     ...falcon.falconDamageOptions(s, packet, amount, falconPorts),
+    // Stronger Together.
+    ...wm.wonderDamageOptions(s, packet, amount, wonderPorts),
     ...scarletWitch.scarletWitchDamageOptions(
       s,
       packet,
@@ -17348,6 +17424,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...falcon.falconAbilityOptions(s, id, falconPorts),
     ...techno.technoAbilityOptions(s, id, technoPorts),
     ...ws.winterAbilityOptions(s, id, winterPorts),
+    ...wm.wonderAbilityOptions(s, id, wonderPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -24307,7 +24384,9 @@ function nativePutAttachmentTargets(s: GameState, p: Piece) {
       captainPackHasTrait(s, id, trait),
     ) ??
     // Bambino, S.H.I.E.L.D. Sidearm and S.H.I.E.L.D. Deputy.
-    ws.winterAttachmentTargets(s, p, winterPorts);
+    ws.winterAttachmentTargets(s, p, winterPorts) ??
+    // Caught in the Crossfire and Coordinated Effort.
+    wm.wonderAttachmentTargets(s, p);
   if (native !== null)
     return native.filter((t) => playerAttachmentTarget(s, p, t.id));
   const ally = allyUpgradeTargets(s, p);
@@ -24413,6 +24492,7 @@ export function nativePutIntoPlay(
     ...bps.bpsEntered(s, p),
     ...falcon.falconEntered(s, p),
     ...ws.winterEntered(s, p),
+    ...wm.wonderEntered(s, p),
     ...whiteout.whiteoutAllyEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
@@ -25862,6 +25942,85 @@ const whiteoutPorts: whiteout.WhiteoutPorts = {
     check(s);
   },
 };
+const wonderPorts: wm.WonderPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: (s, playerId) => {
+    revealHidden(s);
+    const view = seatView(s, playerId);
+    view.player.deck = shuffle(s, view.player.deck);
+  },
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  identityTraits: (s, playerId) =>
+    (heroCard(seatView(s, playerId)).traits || "")
+      .replace(/\.$/, "")
+      .split(/\.\s*/)
+      .filter(Boolean),
+  heroSideTraits: (s, playerId) => {
+    const hero = HEROES.find((h) => h.id === seatView(s, playerId).heroId);
+    return (card(hero?.code || "").traits || "")
+      .replace(/\.$/, "")
+      .split(/\.\s*/)
+      .filter(Boolean);
+  },
+  heroStat: (s, playerId, stat) => heroStats(seatView(s, playerId))[stat],
+  cardCost: (s, p) => cardCost(s, card(p), p),
+  requirements: (p) => sinisterPlayRequirements(p),
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  form: (s, playerId) => seatView(s, playerId).player.form,
+  canChangeToAlter: (s, playerId) =>
+    canChangeIdentityForm(seatView(s, playerId), "alter"),
+  takeDamageCost: (s, playerId, amount) => {
+    const view = playerId === s.activePlayerId ? s : seatView(s, playerId);
+    if (!venomPaymentDamageCostAvailable(view, amount)) return false;
+    view.player.hp -= amount;
+    track(s, "damageTaken", amount);
+    return true;
+  },
+  afterThisActivation: (s, e) => {
+    if (s.attack || s.scheming) {
+      const boundary = s.queue.findIndex((q) =>
+        ["defenseResponses", "endScheme"].includes(q.type),
+      );
+      if (boundary >= 0) s.queue.splice(boundary + 1, 0, effectContext(s, e));
+      else
+        ((s.scheming || s.attack)!.afterActivation ||= []).push(
+          effectContext(s, e),
+        );
+      return;
+    }
+    add(s, e);
+  },
+  resolveWhenRevealed: (s, p, playerId) =>
+    add(
+      s,
+      E("repeatWhenRevealed", {
+        piece: p,
+        whenRevealedOnly: true,
+        actorId: playerId,
+      }),
+    ),
+  makePiece: (s, code) => makePiece(s, code),
+  cameoAllies: (s) =>
+    CATALOG_CARDS.filter(
+      (c) =>
+        c.type_code === "ally" &&
+        c.faction_code === "hero" &&
+        !!c.set_code &&
+        !!heroRuntime(c.set_code) &&
+        !s.players.some((seat) => seat.heroId === c.set_code) &&
+        !ench.LINKED_ALLIES.includes(c.code) &&
+        hasExecutableScript(c.code),
+    )
+      .filter((c, i, a) => a.findIndex((d) => d.name === c.name) === i)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((c) => c.code),
+  playCard: (s, p) => add(s, E("playRequest", { piece: p })),
+  canPayX: (s, p, x) =>
+    canPay(s, cardCost(s, { ...card(p), cost: x }, p), [], p.id, p.code, false),
+};
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
   log: (s, text, kind) => log(s, text, kind),
@@ -26266,6 +26425,7 @@ const jubileePorts: jubilee.JubileePorts = {
       return (["attack", "thwart"] as const).filter((power) =>
         power === "attack"
           ? cyclops.cyclopsCanAttack(s) &&
+            wm.wonderCanAttack(s) &&
             !valkyrie.valkyrieCannotBasicAttack(s) &&
             vision.visionCanAttack(s) &&
             (s.player.stunned || targets(s, "enemy", true).length > 0)
@@ -26313,6 +26473,7 @@ const jubileePorts: jubilee.JubileePorts = {
       need(
         power !== "attack" ||
           (cyclops.cyclopsCanAttack(s) &&
+            wm.wonderCanAttack(s) &&
             !valkyrie.valkyrieCannotBasicAttack(s) &&
             vision.visionCanAttack(s)),
         "This hero cannot make a basic attack.",
@@ -28434,6 +28595,8 @@ function boostEffects(s: GameState, p: Piece) {
     falcon.falconBoost(s, p) ??
     techno.technoBoost(s, p) ??
     whiteout.whiteoutBoost(s, p) ??
+    // Death Cannot Die: Grim Reaper activates after this activation.
+    wm.wonderBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
     hela.helaBoost(s, p) ??
     loki.lokiBoost(s, p) ??
@@ -30008,6 +30171,21 @@ function finishAttackAfterDamage(
               a.gmwReturnedDefender !== target &&
               !find(s, target),
           }),
+          ...wm.wonderAfterAttack(s, {
+            token: a.id!,
+            attackerId: a.attacker,
+            playerId: recipientId,
+            targetId: target === "hero" ? `hero:${recipientId}` : target,
+            damageTaken: a.damage || 0,
+            performed: !!a.completionRecorded,
+            textBlank: !p || isTextBlank(s, p),
+            defeatedAlly:
+              target !== "hero" &&
+              !target.startsWith("hero:") &&
+              before > 0 &&
+              a.gmwReturnedDefender !== target &&
+              !find(s, target),
+          }),
           ...hela.helaAfterAttack(s, {
             token: a.id!,
             attackerId: a.attacker,
@@ -30956,6 +31134,7 @@ function reveal(
         ...techno.TECHNO_CODES,
         ...ws.WINTER_ENCOUNTER_CODES,
         ...whiteout.WHITEOUT_CODES,
+        ...wm.WONDER_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -31039,7 +31218,8 @@ function reveal(
         (bps.BPS_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
         (falcon.FALCON_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
           p.code,
-        ))
+        ) ||
+        (wm.WONDER_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
       if (!s.player.inPlay.some((x) => x.id === p.id)) {
@@ -32133,6 +32313,137 @@ function shadowOfThePast(s: GameState, surge: () => void) {
   );
   log(s, `Your nemesis enters the fight!`, "bad");
 }
+/** The When Revealed abilities installed by the scenario, modular set and
+ * hero modules, or null when none answers this card. The reveal window
+ * resolves them, and a card whose When Revealed ability resolves again
+ * (Scarlet Witch) falls back to them. */
+function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
+  return (
+    magneto.magnetoReveal(state, piece, { isTextBlank }) ??
+    acolytes.acolytesReveal(state, piece) ??
+    mansionAttack.mansionAttackReveal(state, piece, { isTextBlank }) ??
+    masterMold.masterMoldReveal(state, piece, { isTextBlank }) ??
+    wideawake.projectWideawakeReveal(state, piece, { isTextBlank }) ??
+    zeroTolerance.zeroToleranceReveal(state, piece, zeroTolerancePorts) ??
+    sentinels.sentinelsReveal(state, piece, sentinelsPorts) ??
+    sabretooth.sabretoothReveal(state, piece) ??
+    brotherhood.brotherhoodReveal(state, piece, { isTextBlank }) ??
+    mystique.mystiqueReveal(state, piece) ??
+    ironspider.ironspiderSinisterReveal(state, piece) ??
+    armadillo.armadilloReveal(state, piece) ??
+    experimentalWeapons.experimentalWeaponsReveal(state, piece) ??
+    escape.escapeReveal(state, piece) ??
+    nebulaVillain.nebulaReveal(state, piece) ??
+    ronan.ronanReveal(state, piece) ??
+    ebonyMaw.ebonyMawReveal(state, piece) ??
+    towerDefense.towerDefenseReveal(state, piece) ??
+    thanos.thanosReveal(state, piece) ??
+    hela.helaReveal(state, piece) ??
+    loki.lokiReveal(state, piece) ??
+    wreckingCrew.wreckingCrewReveal(state, piece) ??
+    kang.kangReveal(state, piece) ??
+    hood.hoodReveal(state, piece) ??
+    hoodModular.hoodModularReveal(state, piece) ??
+    sandman.sandmanReveal(state, piece) ??
+    venomVillain.venomReveal(state, piece) ??
+    mysterio.mysterioReveal(state, piece) ??
+    sinisterSix.sixReveal(state, piece) ??
+    venomGoblin.venomGoblinReveal(state, piece) ??
+    sinisterModulars.sinisterModularReveal(state, piece) ??
+    kreeFanatic.kreeFanaticReveal(state, piece) ??
+    mojoGenres.mojoGenreReveal(state, piece) ??
+    magog.magogReveal(state, piece) ??
+    spiral.spiralReveal(state, piece) ??
+    mojoVillain.mojoReveal(state, piece) ??
+    morlock.morlockReveal(state, piece) ??
+    otr.otrReveal(state, piece) ??
+    jug.jugReveal(state, piece) ??
+    sin.sinisterReveal(state, piece) ??
+    sty.stryfeReveal(state, piece) ??
+    unus.unusReveal(state, piece) ??
+    horsemen.horsemenReveal(state, piece) ??
+    apoc.apocalypseReveal(state, piece) ??
+    db.darkBeastReveal(state, piece) ??
+    esn.esnReveal(state, piece) ??
+    std3.standardIIIReveal(state, piece) ??
+    bwv.blackWidowReveal(state, piece) ??
+    btc.batrocReveal(state, piece) ??
+    mdk.modokReveal(state, piece) ??
+    tb.thunderboltsReveal(state, piece) ??
+    zemo.zemoReveal(state, piece) ??
+    ench.enchantressReveal(state, piece) ??
+    gol.godOfLiesReveal(state, piece) ??
+    fne.fneReveal(state, piece) ??
+    cw.cwReveal(state, piece) ??
+    silk.silkEncounter(state, piece) ??
+    gs.growingStrongReveal(state, piece) ??
+    bps.bpsEncounter(state, piece) ??
+    er.extremeRiskReveal(state, piece) ??
+    falcon.falconReveal(state, piece) ??
+    techno.technoReveal(state, piece) ??
+    whiteout.whiteoutReveal(state, piece) ??
+    // Scythe Strike and Death Cannot Die.
+    wm.wonderEncounter(state, piece) ??
+    collector.collectorReveal(state, piece) ??
+    badoon.badoonReveal(state, piece) ??
+    redSkull.redSkullReveal(state, piece) ??
+    zola.zolaReveal(state, piece) ??
+    taskmaster.taskmasterReveal(state, piece) ??
+    absorbingMan.absorbingReveal(state, piece) ??
+    crossbones.crossbonesReveal(state, piece) ??
+    redSkullModules.redSkullReveal(state, piece) ??
+    zzzax.zzzaxReveal(state, piece) ??
+    inheritors.inheritorsReveal(state, piece) ??
+    goblinModuleReveal(state, piece) ??
+    riskyEncounterReveal(state, piece) ??
+    mutagenEncounterReveal(state, piece) ??
+    blackWidowEncounterReveal(state, piece) ??
+    doctorStrangeEncounterReveal(state, piece) ??
+    starLord.starLordEncounterReveal(state, piece) ??
+    gamora.gamoraEncounterReveal(state, piece) ??
+    drax.draxEncounterReveal(state, piece) ??
+    venom.venomEncounterReveal(state, piece) ??
+    nebula.nebulaEncounterReveal(state, piece) ??
+    spectrum.spectrumEncounterReveal(state, piece) ??
+    warMachine.warMachineEncounterReveal(state, piece) ??
+    valkyrie.valkyrieEncounterReveal(state, piece) ??
+    vision.visionEncounterReveal(state, piece) ??
+    psylocke.psylockeEncounterReveal(state, piece) ??
+    wolverine.wolverineEncounterReveal(state, piece) ??
+    shadowcat.shadowcatEncounterReveal(state, piece) ??
+    miles.milesEncounterReveal(state, piece) ??
+    ghostSpider.ghostSpiderEncounterReveal(state, piece) ??
+    nova.novaEncounterReveal(state, piece) ??
+    gambit.gambitEncounter(state, piece) ??
+    cyclops.cyclopsEncounterReveal(state, piece) ??
+    bishop.bishopEncounter(state, piece) ??
+    magnetoHero.magnetoHeroEncounter(state, piece) ??
+    magik.magikEncounter(state, piece) ??
+    cable.cableEncounter(state, piece) ??
+    nickFury.nickFuryEncounter(state, piece) ??
+    mariaHill.mariaHillEncounter(state, piece) ??
+    jubilee.jubileeEncounter(state, piece) ??
+    x23.x23Encounter(state, piece) ??
+    deadpool.deadpoolEncounter(state, piece) ??
+    angel.angelEncounter(state, piece) ??
+    storm.stormEncounterReveal(state, piece) ??
+    colossus.colossusEncounterReveal(state, piece) ??
+    rogue.rogueEncounterReveal(state, piece) ??
+    phoenix.phoenixEncounterReveal(state, piece) ??
+    spdr.spdrEncounterReveal(state, piece) ??
+    spiderHam.spiderHamEncounterReveal(state, piece) ??
+    ironheart.ironheartEncounterReveal(state, piece) ??
+    warlock.warlockEncounterReveal(state, piece) ??
+    rocket.rocketEncounterReveal(state, piece) ??
+    groot.grootEncounterReveal(state, piece) ??
+    scarletWitch.scarletWitchEncounterReveal(state, piece) ??
+    quicksilver.quicksilverEncounterReveal(state, piece) ??
+    wasp.waspEncounterReveal(state, piece) ??
+    antMan.antManEncounterReveal(state, piece) ??
+    hawkeyeEncounterReveal(state, piece) ??
+    spiderWomanEncounterReveal(state, piece)
+  );
+}
 function treachery(s: GameState, p: Piece) {
   const nightcrawlerReveal = nightcrawlerEncounter.nightcrawlerEncounter(s, p);
   if (nightcrawlerReveal !== null) {
@@ -32493,8 +32804,16 @@ function treachery(s: GameState, p: Piece) {
     case "01193":
       add(s, E("revealNext"));
       break;
-    default:
+    default: {
+      // A When Revealed ability resolved again outside the reveal window
+      // (Scarlet Witch) belongs to a scenario, modular set or hero module.
+      const moduleText = moduleRevealText(s, p);
+      if (moduleText !== null) {
+        add(s, ...moduleText);
+        break;
+      }
       throw Error(`No encounter script for ${p.code}.`);
+    }
   }
 }
 /** Continuous Retaliate grants are read when their after-attack window opens,
@@ -32945,128 +33264,7 @@ function resolve(s: GameState, e: Effect) {
       resolveText: (state, piece, windowId) => {
         const previous = state.currentRevealWindowId;
         state.currentRevealWindowId = windowId;
-        const effects =
-          magneto.magnetoReveal(state, piece, { isTextBlank }) ??
-          acolytes.acolytesReveal(state, piece) ??
-          mansionAttack.mansionAttackReveal(state, piece, { isTextBlank }) ??
-          masterMold.masterMoldReveal(state, piece, { isTextBlank }) ??
-          wideawake.projectWideawakeReveal(state, piece, { isTextBlank }) ??
-          zeroTolerance.zeroToleranceReveal(state, piece, zeroTolerancePorts) ??
-          sentinels.sentinelsReveal(state, piece, sentinelsPorts) ??
-          sabretooth.sabretoothReveal(state, piece) ??
-          brotherhood.brotherhoodReveal(state, piece, { isTextBlank }) ??
-          mystique.mystiqueReveal(state, piece) ??
-          ironspider.ironspiderSinisterReveal(state, piece) ??
-          armadillo.armadilloReveal(state, piece) ??
-          experimentalWeapons.experimentalWeaponsReveal(state, piece) ??
-          escape.escapeReveal(state, piece) ??
-          nebulaVillain.nebulaReveal(state, piece) ??
-          ronan.ronanReveal(state, piece) ??
-          ebonyMaw.ebonyMawReveal(state, piece) ??
-          towerDefense.towerDefenseReveal(state, piece) ??
-          thanos.thanosReveal(state, piece) ??
-          hela.helaReveal(state, piece) ??
-          loki.lokiReveal(state, piece) ??
-          wreckingCrew.wreckingCrewReveal(state, piece) ??
-          kang.kangReveal(state, piece) ??
-          hood.hoodReveal(state, piece) ??
-          hoodModular.hoodModularReveal(state, piece) ??
-          sandman.sandmanReveal(state, piece) ??
-          venomVillain.venomReveal(state, piece) ??
-          mysterio.mysterioReveal(state, piece) ??
-          sinisterSix.sixReveal(state, piece) ??
-          venomGoblin.venomGoblinReveal(state, piece) ??
-          sinisterModulars.sinisterModularReveal(state, piece) ??
-          kreeFanatic.kreeFanaticReveal(state, piece) ??
-          mojoGenres.mojoGenreReveal(state, piece) ??
-          magog.magogReveal(state, piece) ??
-          spiral.spiralReveal(state, piece) ??
-          mojoVillain.mojoReveal(state, piece) ??
-          morlock.morlockReveal(state, piece) ??
-          otr.otrReveal(state, piece) ??
-          jug.jugReveal(state, piece) ??
-          sin.sinisterReveal(state, piece) ??
-          sty.stryfeReveal(state, piece) ??
-          unus.unusReveal(state, piece) ??
-          horsemen.horsemenReveal(state, piece) ??
-          apoc.apocalypseReveal(state, piece) ??
-          db.darkBeastReveal(state, piece) ??
-          esn.esnReveal(state, piece) ??
-          std3.standardIIIReveal(state, piece) ??
-          bwv.blackWidowReveal(state, piece) ??
-          btc.batrocReveal(state, piece) ??
-          mdk.modokReveal(state, piece) ??
-          tb.thunderboltsReveal(state, piece) ??
-          zemo.zemoReveal(state, piece) ??
-          ench.enchantressReveal(state, piece) ??
-          gol.godOfLiesReveal(state, piece) ??
-          fne.fneReveal(state, piece) ??
-          cw.cwReveal(state, piece) ??
-          silk.silkEncounter(state, piece) ??
-          gs.growingStrongReveal(state, piece) ??
-          bps.bpsEncounter(state, piece) ??
-          er.extremeRiskReveal(state, piece) ??
-          falcon.falconReveal(state, piece) ??
-          techno.technoReveal(state, piece) ??
-          whiteout.whiteoutReveal(state, piece) ??
-          collector.collectorReveal(state, piece) ??
-          badoon.badoonReveal(state, piece) ??
-          redSkull.redSkullReveal(state, piece) ??
-          zola.zolaReveal(state, piece) ??
-          taskmaster.taskmasterReveal(state, piece) ??
-          absorbingMan.absorbingReveal(state, piece) ??
-          crossbones.crossbonesReveal(state, piece) ??
-          redSkullModules.redSkullReveal(state, piece) ??
-          zzzax.zzzaxReveal(state, piece) ??
-          inheritors.inheritorsReveal(state, piece) ??
-          goblinModuleReveal(state, piece) ??
-          riskyEncounterReveal(state, piece) ??
-          mutagenEncounterReveal(state, piece) ??
-          blackWidowEncounterReveal(state, piece) ??
-          doctorStrangeEncounterReveal(state, piece) ??
-          starLord.starLordEncounterReveal(state, piece) ??
-          gamora.gamoraEncounterReveal(state, piece) ??
-          drax.draxEncounterReveal(state, piece) ??
-          venom.venomEncounterReveal(state, piece) ??
-          nebula.nebulaEncounterReveal(state, piece) ??
-          spectrum.spectrumEncounterReveal(state, piece) ??
-          warMachine.warMachineEncounterReveal(state, piece) ??
-          valkyrie.valkyrieEncounterReveal(state, piece) ??
-          vision.visionEncounterReveal(state, piece) ??
-          psylocke.psylockeEncounterReveal(state, piece) ??
-          wolverine.wolverineEncounterReveal(state, piece) ??
-          shadowcat.shadowcatEncounterReveal(state, piece) ??
-          miles.milesEncounterReveal(state, piece) ??
-          ghostSpider.ghostSpiderEncounterReveal(state, piece) ??
-          nova.novaEncounterReveal(state, piece) ??
-          gambit.gambitEncounter(state, piece) ??
-          cyclops.cyclopsEncounterReveal(state, piece) ??
-          bishop.bishopEncounter(state, piece) ??
-          magnetoHero.magnetoHeroEncounter(state, piece) ??
-          magik.magikEncounter(state, piece) ??
-          cable.cableEncounter(state, piece) ??
-          nickFury.nickFuryEncounter(state, piece) ??
-          mariaHill.mariaHillEncounter(state, piece) ??
-          jubilee.jubileeEncounter(state, piece) ??
-          x23.x23Encounter(state, piece) ??
-          deadpool.deadpoolEncounter(state, piece) ??
-          angel.angelEncounter(state, piece) ??
-          storm.stormEncounterReveal(state, piece) ??
-          colossus.colossusEncounterReveal(state, piece) ??
-          rogue.rogueEncounterReveal(state, piece) ??
-          phoenix.phoenixEncounterReveal(state, piece) ??
-          spdr.spdrEncounterReveal(state, piece) ??
-          spiderHam.spiderHamEncounterReveal(state, piece) ??
-          ironheart.ironheartEncounterReveal(state, piece) ??
-          warlock.warlockEncounterReveal(state, piece) ??
-          rocket.rocketEncounterReveal(state, piece) ??
-          groot.grootEncounterReveal(state, piece) ??
-          scarletWitch.scarletWitchEncounterReveal(state, piece) ??
-          quicksilver.quicksilverEncounterReveal(state, piece) ??
-          wasp.waspEncounterReveal(state, piece) ??
-          antMan.antManEncounterReveal(state, piece) ??
-          hawkeyeEncounterReveal(state, piece) ??
-          spiderWomanEncounterReveal(state, piece);
+        const effects = moduleRevealText(state, piece);
         if (effects !== null) add(state, ...effects);
         else treachery(state, piece);
         state.currentRevealWindowId = previous;
@@ -33191,6 +33389,7 @@ function resolve(s: GameState, e: Effect) {
   if (techno.resolveTechnoEffect(s, e, technoPorts)) return;
   if (ws.resolveWinterEffect(s, e, winterPorts)) return;
   if (whiteout.resolveWhiteoutEffect(s, e, whiteoutPorts)) return;
+  if (wm.resolveWonderEffect(s, e, wonderPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -34890,6 +35089,8 @@ function resolve(s: GameState, e: Effect) {
     case "dvBasicDamageAfter":
       add(
         s,
+        // Wonder Man discards the cards tucked under Ionic Physiology.
+        ...wm.wonderBasicAttacked(s),
         ...draxPack.draxPackBasicAttackDamageResolved(
           s,
           e.packet,
@@ -35436,6 +35637,8 @@ function resolve(s: GameState, e: Effect) {
         );
         // Watch and Learn follows the event player's own responses.
         add(s, ...echo.echoEventFinished(s, p));
+        // Ionic Physiology: tuck an event with a printed energy resource.
+        add(s, ...wm.wonderEventFinished(s, p));
         add(
           s,
           E("nativeEventPlayResponses", {
@@ -36606,6 +36809,8 @@ function resolve(s: GameState, e: Effect) {
             ),
             // Aerial Evacuation and Ops Room.
             ...falcon.falconAllyDamageOptions(s, e, amount),
+            // Stronger Together.
+            ...wm.wonderAllyDamageOptions(s, e, amount, wonderPorts),
           ];
           if (options.length) {
             choose(
@@ -36862,6 +37067,16 @@ function resolve(s: GameState, e: Effect) {
         }
       }
       if (e.attack) {
+        // Brother vs. Brother: discard a card to attack Grim Reaper.
+        if (
+          !e.attackInitiated &&
+          !e.attackAlreadyInitiated &&
+          !e.wonderBrotherPaid &&
+          wm.wonderAttackCostDue(s, e.target)
+        ) {
+          add(s, ...wm.wonderAttackCost(s, e));
+          break;
+        }
         const targetPiece = find(s, e.target);
         const receiptSnapshot = {
           id: e.target,
@@ -38112,6 +38327,16 @@ function resolve(s: GameState, e: Effect) {
       const p = find(s, e.id);
       if (!p) break;
       const attack = e.kind === "attack";
+      // Brother vs. Brother: discard a card to attack Grim Reaper.
+      if (
+        attack &&
+        !p.stunned &&
+        !e.wonderBrotherPaid &&
+        wm.wonderAttackCostDue(s, e.target)
+      ) {
+        add(s, ...wm.wonderAttackCost(s, e));
+        break;
+      }
       const printed = card(p);
       if (
         attack &&
@@ -38189,6 +38414,23 @@ function resolve(s: GameState, e: Effect) {
               ...options,
               option("continue", "Continue", [
                 { ...packet, winterAllyHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
+      if (!e.wonderAllyHandled && !(attack ? p.stunned : p.confused)) {
+        const options = wm.wonderAllyPowerOptions(s, p, e, attack, wonderPorts);
+        if (options.length) {
+          choose(
+            s,
+            "Unified Strike",
+            `Add a hero's ${attack ? "ATK" : "THW"} to this ally's basic power?`,
+            [
+              ...options,
+              option("continue", "Continue", [
+                { ...e, wonderAllyHandled: true },
               ]),
             ],
           );
@@ -38676,6 +38918,8 @@ function resolve(s: GameState, e: Effect) {
       if (attack && p.code === "32172b")
         delete s.flags[`masterMoldMinionDefeat:${p.id}`];
       if (attack && p.code === "47002" && !isTextBlank(s, p)) e.piercing = true;
+      // Swordsman's basic attacks gain piercing.
+      if (attack && wm.wonderAllyPiercing(s, p)) e.piercing = true;
       const bonus = attack
         ? scarletPack.scarletWitchPackAllyAttackBonus(s, p)
         : 0;
@@ -38693,6 +38937,8 @@ function resolve(s: GameState, e: Effect) {
           ? jubilee.jubileeGenerationBonus(s, p.id, e.target, jubileePorts)
           : 0) +
         Number(e.stormBonus || 0) +
+        // Unified Strike: the hero's matching power.
+        Number(e.wonderBonus || 0) +
         sinisterBonus +
         (e.amount ?? allyStat(s, p, attack ? "attack" : "thwart") - bonus) +
         bonus +
@@ -38797,6 +39043,8 @@ function resolve(s: GameState, e: Effect) {
           );
       } else {
         const removed = thwartAction(s, e.target, amount, p.id);
+        // Hawkeye: after an ally makes a basic thwart.
+        if (removed !== undefined) add(s, ...wm.wonderAllyThwarted(s, p));
         // Flying Inhuman and Psionic Inhuman: after this ally thwarts.
         if (Number(removed) > 0)
           add(s, ...mdk.modokAllyThwarted(s, p, e.target));
@@ -38878,39 +39126,42 @@ function resolve(s: GameState, e: Effect) {
           nebulaPackCosmoHandled: e.nebulaPackCosmoHandled,
           nebulaPackCosmoId: e.nebulaPackCosmoId,
           nebulaPackCosmoSafe: e.nebulaPackCosmoSafe,
-          amount: starLordPack.starLordPackConsequentialDamage(
-            e,
-            attack
-              ? Math.max(
-                  0,
-                  (card(p).attack_cost || 0) +
-                    Number(!!e.cyclopsDust) -
-                    Number(e.cyclopsConsequenceReduction || 0) -
-                    Number(e.jubileeChamberConsequence || 0) -
-                    psylocke.psylockeConsequence(s, p, e.target, true) -
-                    mojoGenres.mojoGenreConsequentialReduction(
-                      s,
-                      !!minionTarget,
-                    ) -
-                    icemanSnowReduction -
-                    fnePack.fnePackConsequentialReduction(s, p) +
-                    captainPackModifiers(s, p.id).consequentialAttack +
-                    Number(e.stormHavok || 0) +
-                    Number(
-                      p.code === "36016" &&
-                        e.target === s.villain.id &&
-                        !isTextBlank(s, p),
+          // Unified Strike: no consequential damage for this use.
+          amount: e.wonderNoConsequence
+            ? 0
+            : starLordPack.starLordPackConsequentialDamage(
+                e,
+                attack
+                  ? Math.max(
+                      0,
+                      (card(p).attack_cost || 0) +
+                        Number(!!e.cyclopsDust) -
+                        Number(e.cyclopsConsequenceReduction || 0) -
+                        Number(e.jubileeChamberConsequence || 0) -
+                        psylocke.psylockeConsequence(s, p, e.target, true) -
+                        mojoGenres.mojoGenreConsequentialReduction(
+                          s,
+                          !!minionTarget,
+                        ) -
+                        icemanSnowReduction -
+                        fnePack.fnePackConsequentialReduction(s, p) +
+                        captainPackModifiers(s, p.id).consequentialAttack +
+                        Number(e.stormHavok || 0) +
+                        Number(
+                          p.code === "36016" &&
+                            e.target === s.villain.id &&
+                            !isTextBlank(s, p),
+                        ),
+                    )
+                  : Math.max(
+                      0,
+                      ((e.x23AssaultHandled || e.redHouseAttack
+                        ? card(p).attack_cost
+                        : card(p).thwart_cost) || 0) -
+                        psylocke.psylockeConsequence(s, p, e.target, false) -
+                        fnePack.fnePackConsequentialReduction(s, p),
                     ),
-                )
-              : Math.max(
-                  0,
-                  ((e.x23AssaultHandled || e.redHouseAttack
-                    ? card(p).attack_cost
-                    : card(p).thwart_cost) || 0) -
-                    psylocke.psylockeConsequence(s, p, e.target, false) -
-                    fnePack.fnePackConsequentialReduction(s, p),
-                ),
-          ),
+              ),
         }),
         ...(attack ? [E("scarletAfterAllyAttack", { id: p.id })] : []),
       );
@@ -39153,6 +39404,8 @@ function resolve(s: GameState, e: Effect) {
         ...falcon.falconConsequentialOptions(s, receipt, [e], (id, trait) =>
           captainPackHasTrait(s, id, trait),
         ),
+        // Firebird: heal all damage from her instead of being defeated.
+        ...wm.wonderConsequentialOptions(s, receipt, [e], (q) => pieceHP(s, q)),
       ];
       if (options.length) {
         choose(
@@ -40194,6 +40447,24 @@ function resolve(s: GameState, e: Effect) {
           break;
         }
       }
+      if (e.id === "hero" && s.attack && !e.wonderDisarmingHandled) {
+        const packet = { ...e, amount: e.amount ?? heroStats(s).defense };
+        const options = wm.wonderDefenseOptions(s, packet, wonderPorts);
+        if (options.length) {
+          choose(
+            s,
+            "Basic defense interrupts",
+            "Play Disarming Defense as your hero defends?",
+            [
+              ...options,
+              option("continue", "Continue defense", [
+                { ...packet, wonderDisarmingHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
       if (e.id === "hero" && !e.falconBasicHandled) {
         const packet = { ...e, amount: e.amount ?? heroStats(s).defense };
         const options = falcon.falconBasicOptions(s, packet, "defense", []);
@@ -40292,7 +40563,7 @@ function resolve(s: GameState, e: Effect) {
             valkyrie.valkyrieDefenseBonusForAttacker(s, s.attack.attacker);
         } else if (e.id !== "none") {
           const p = find(s, e.id);
-          if (p) p.exhausted = true;
+          if (p && !e.withoutExhaust) p.exhausted = true;
         }
         if (e.id !== "none" && e.id !== "hero")
           add(
@@ -40536,6 +40807,8 @@ function resolve(s: GameState, e: Effect) {
           after.map((x) => ({ ...x, actorId: original })),
         ),
       );
+      // Swordsman defends an undefended attack without exhausting.
+      if (!e.scheme) options.push(...wm.wonderBoostOptions(s, after));
       if (e.scheme && bwPorts.numericBoostIcons(s, e.piece.id) > 0)
         options.push(
           ...playerOrder(s).flatMap((seat) =>
@@ -41118,6 +41391,17 @@ function resolve(s: GameState, e: Effect) {
             nativeIncomingAttackDamage(s, a),
             [E("damageWindow")],
             gmwPorts,
+          ),
+        );
+      // Stronger Together.
+      if (!(heroTarget ? s.player.tough : find(s, shieldTarget)?.tough))
+        opts.unshift(
+          ...wm.wonderAttackDamageOptions(
+            s,
+            heroTarget ? "hero" : shieldTarget,
+            nativeIncomingAttackDamage(s, a),
+            [E("damageWindow")],
+            wonderPorts,
           ),
         );
       // Vibranium Microweave, Aerial Evacuation and Ops Room.
@@ -43470,6 +43754,9 @@ export function dispatch(state: GameState, command: Command): GameState {
       need(seat, "That hero is not in the mission.");
       activateSeat(s, command.playerId);
     }
+    // Coordinated Effort: the encounter card's costs may be paid by any
+    // player.
+    if (command.type === "ABILITY") wm.wonderCoordinatedBegin(s, command.id);
     if (command.type === "ABILITY" && s.activePlayerId !== s.turnPlayerId) {
       const p =
         command.id === "identity"
@@ -43626,6 +43913,8 @@ export function dispatch(state: GameState, command: Command): GameState {
               cyclops.cyclopsCanAttack(s),
               "Lost Visor prevents Cyclops from attacking.",
             );
+          if (command.action === "attack")
+            need(wm.wonderCanAttack(s), "Pacifism: Wonder Man cannot attack.");
           need(!s.player.exhausted, "Your identity is exhausted.");
           need(
             !magneto.magnetoIdentityRestricted(s, s.activePlayerId, {
@@ -44256,6 +44545,7 @@ export function dispatch(state: GameState, command: Command): GameState {
         ? mergeReviews(promptContext, s.review)
         : promptContext;
     run(s);
+    wm.wonderCoordinatedEnd(s);
     spdr.spdrSyncIdentity(s);
     syncSeat(s);
     return s;

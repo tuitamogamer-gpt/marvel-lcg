@@ -64,6 +64,11 @@ import { msMarvelResourceSources } from "./ms-marvel.js";
 import { rulesCode } from "./rules-code.js";
 import { falconReserveSources, falconResourceSources } from "./falcon.js";
 import { winterResourceSources } from "./winter-soldier.js";
+import {
+  wonderDistinctSources,
+  wonderResourceSources,
+  wonderRichestSources,
+} from "./wonder-man.js";
 import { CARDS, card, heroCard, resources, maxHP } from "./cards.js";
 import { allInPlay, playerOrder, seatView } from "./team.js";
 import { captainResourceSources } from "./captain-america.js";
@@ -95,6 +100,12 @@ export interface PaymentSource {
   /** Alliance contributions retain their actual seat and native source ID. */
   playerId?: string;
   localId?: string;
+  /** Sources that spend the same card or exhaust the same card (Energy
+   * Siphon's damage, Jet Belt's two resources): at most one is selected. */
+  group?: string;
+  /** Mr. Hollywood: its resource only overpays for the card, never pays
+   * the cost. */
+  overpayOnly?: boolean;
 }
 
 /** TAKE costs require the full damage to reach the identity. Tough prevents
@@ -287,6 +298,12 @@ function localPaymentSources(
   sources.push(...falconResourceSources(s, targetCode));
   // Cybernetic Arm: a wild resource for an Attack event.
   sources.push(...winterResourceSources(s, targetCode));
+  // Energy Siphon, Jet Belt and Mr. Hollywood.
+  sources.push(
+    ...wonderResourceSources(s, targetCode, exclude, (n) =>
+      venomPaymentDamageCostAvailable(s, n),
+    ),
+  );
   sources.push(...hulkResourceSources(s));
   sources.push(
     ...captainPackResourceSources(s),
@@ -461,6 +478,15 @@ export function paymentSources(
   );
 }
 
+/** The resources these sources can put toward a cost: the richest way of
+ * spending each card (Energy Siphon, Jet Belt), without Mr. Hollywood's
+ * overpay-only resource. */
+export function paymentTotal(sources: PaymentSource[]): number {
+  return wonderRichestSources(sources)
+    .filter((source) => !source.overpayOnly)
+    .reduce((n, source) => n + source.resources.length, 0);
+}
+
 /**
  * Proposes a payment with the least overpayment, then the lowest total `rank`,
  * then the fewest sources. Printed types and wilds satisfy the requirements.
@@ -539,8 +565,22 @@ export function suggestPayment(
   const states = new Map<string, Selection>([
     [key([]), { ids: [], printed: [], value: 0 }],
   ]);
+  // One way of spending each card (Energy Siphon, Jet Belt).
+  const spendKey = (source: PaymentSource) => source.group ?? source.id;
+  const byId = new Map(sources.map((source) => [source.id, source]));
   for (const source of sources) {
     for (const current of [...states.values()]) {
+      if (
+        current.ids.some((id) => {
+          const other = byId.get(id);
+          return (
+            !!other &&
+            (!!other.group || !!source.group) &&
+            spendKey(other) === spendKey(source)
+          );
+        })
+      )
+        continue;
       const next = {
         ids: [...current.ids, source.id],
         printed: [...current.printed, ...source.resources],
@@ -588,7 +628,18 @@ export function paymentStatus(
   const selected = [...new Set(ids)]
     .map((id) => sources.find((source) => source.id === id))
     .filter((source): source is PaymentSource => !!source);
-  const printed = selected.flatMap((s) => s.resources);
+  // Energy Siphon and Jet Belt: one way of spending each card. When several
+  // are selected (an availability check selects every source), only the
+  // richest counts; a payment selects one.
+  const exclusive = wonderDistinctSources(selected);
+  const counted = exclusive ? selected : wonderRichestSources(selected);
+  // Mr. Hollywood's resource only overpays: it never pays the cost.
+  const printed = counted
+    .filter((s) => !s.overpayOnly)
+    .flatMap((s) => s.resources);
+  const overpayOnly = counted
+    .filter((s) => s.overpayOnly)
+    .flatMap((s) => s.resources);
   const available = [...printed];
   const missing: Resource[] = [];
   for (const resource of requirements) {
@@ -614,6 +665,8 @@ export function paymentStatus(
   return {
     selected,
     printed,
+    overpayOnly,
+    exclusive,
     sourceRequirementMet,
     retainedAlternative,
     total: printed.length,

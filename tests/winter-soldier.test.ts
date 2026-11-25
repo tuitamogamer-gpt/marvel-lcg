@@ -339,8 +339,13 @@ describe("Winter Soldier's signature cards", () => {
   it("Winter Armor gives +3 hit points and steady", () => {
     let s = base();
     const hp = maxHP(s);
-    put(s, ARMOR);
+    const current = s.player.hp;
+    const [armor, energy, strength] = hand(s, ARMOR, ENERGY, STRENGTH);
+    s = play(s, armor, [energy, strength]);
+    s = finish(s);
     expect(maxHP(s)).toBe(hp + 3);
+    // Its hit points raise the identity's as it enters play.
+    expect(s.player.hp).toBe(current + 3);
     s = native(s, { type: "status", target: "hero", status: "stunned" });
     expect(s.player.stunned).toBe(false);
     s = native(s, { type: "status", target: "hero", status: "stunned" });

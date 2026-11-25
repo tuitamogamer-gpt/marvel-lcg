@@ -44,6 +44,12 @@ import { ATLAS, ATLAS_LIMIT, GROW_INVULNERABLE } from "./game/growing-strong";
 import { ENERGY_TRUNCHEON } from "./game/extreme-risk";
 import { TECH_PAC } from "./game/techno";
 import { HIGH_TECH_ARMAMENT } from "./game/winter-soldier";
+import {
+  AVENGERS_COMPOUND,
+  IONIC_PHYSIOLOGY,
+  TUCK_LIMIT,
+  wonderCanAttack,
+} from "./game/wonder-man";
 import { ENCASED_IN_ICE, ICE_LIMIT } from "./game/whiteout";
 import {
   RESOURCE_RESERVE,
@@ -4611,9 +4617,17 @@ function PaymentDecision({
   );
   const discards = status.selected.filter((x) => x.kind === "card").length;
   const abilities = status.selected.length - discards;
+  // Energy Siphon and Jet Belt: selecting one way of spending a card
+  // replaces another way of spending the same card.
+  const groupOf = (id: string) => {
+    const x = sources.find((source) => source.id === id);
+    return x?.group ?? x?.localId ?? id;
+  };
   const toggle = (id: string) =>
     setSelected((ids) =>
-      ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
+      ids.includes(id)
+        ? ids.filter((x) => x !== id)
+        : [...ids.filter((x) => groupOf(x) !== groupOf(id)), id],
     );
   if (preview)
     return (
@@ -10543,12 +10557,13 @@ function Tabletop({
                     <section
                       key={host.id}
                       className="attached-event-area silk-tucked-area"
-                      aria-label={`${[RESOURCE_RESERVE, SPECTRUM_ALLY].includes(host.code) ? "Cards" : "Encounter cards"} tucked under ${card(host).name}`}
+                      aria-label={`${[RESOURCE_RESERVE, SPECTRUM_ALLY, IONIC_PHYSIOLOGY, AVENGERS_COMPOUND].includes(host.code) ? "Cards" : "Encounter cards"} tucked under ${card(host).name}`}
                     >
                       <span className="table-group-label">
                         TUCKED UNDER {card(host).name.toUpperCase()} ·{" "}
                         {(host.silkTucked || []).length}
                         {host.code === "51018" ? " OF 4 MINIONS" : ""}
+                        {host.code === IONIC_PHYSIOLOGY ? `/${TUCK_LIMIT}` : ""}
                       </span>
                       <div className="attached-card-list">
                         {(host.silkTucked || []).map((p) => (
@@ -10710,7 +10725,9 @@ function Tabletop({
                                   ? "Lost Visor prevents attack abilities."
                                   : stunNetted(s, `hero:${s.activePlayerId}`)
                                     ? "Stun Net: your identity cannot attack."
-                                    : "Attack an enemy. Exhaust your identity."
+                                    : !wonderCanAttack(s)
+                                      ? "Pacifism: Wonder Man cannot attack."
+                                      : "Attack an enemy. Exhaust your identity."
                       }
                       disabled={
                         !acting ||
@@ -10720,7 +10737,8 @@ function Tabletop({
                         !visionCanAttack(s) ||
                         !shadowcatCanAttack(s) ||
                         !cyclopsCanAttack(s) ||
-                        stunNetted(s, `hero:${s.activePlayerId}`)
+                        stunNetted(s, `hero:${s.activePlayerId}`) ||
+                        !wonderCanAttack(s)
                       }
                       onClick={() => send({ type: "BASIC", action: "attack" })}
                     >

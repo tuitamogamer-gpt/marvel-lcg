@@ -1173,6 +1173,7 @@ export async function generateAudit(
     "src/game/techno.ts",
     "src/game/winter-soldier.ts",
     "src/game/whiteout.ts",
+    "src/game/wonder-man.ts",
     "src/game/reveal-window.ts",
     "src/game/black-widow.ts",
     "src/game/doctor-strange.ts",

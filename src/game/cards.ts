@@ -58,6 +58,7 @@ import { silkHasTrait, silkHeroStats } from "./silk.js";
 import { bpsHeroStats } from "./black-panther-shuri.js";
 import { falconAllyHealth, falconHeroStats } from "./falcon.js";
 import { winterHealth, winterMaxHP } from "./winter-soldier.js";
+import { wonderHeroStats, wonderMaxHP, wonderRecover } from "./wonder-man.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -1075,6 +1076,20 @@ export const HEROES = [
       "Fuel Attack events with Cybernetic Arm, defeat enemies to remove threat and ready again, and arm S.H.I.E.L.D. characters with Bambino and Sidearms.",
     style: "Attack events · Aggression",
     complexity: 2,
+  },
+  {
+    id: "wonder_man",
+    code: "58001a",
+    alter: "58001b",
+    name: "Wonder Man",
+    identity: "Simon Williams",
+    aspect: "justice" as Aspect,
+    color: "#c8323c",
+    tag: "Power up, then let it all out.",
+    description:
+      "Tuck energy events under Ionic Physiology for ATK and healing, overpay for bigger blasts, and spend his health through Energy Siphon.",
+    style: "Overpaid energy events · Justice",
+    complexity: 3,
   },
 ];
 export const VILLAINS = [
@@ -2511,6 +2526,7 @@ export function deckCodes(
       (hero === "black_panther_shuri" && aspect === "justice") ||
       (hero === "falcon" && aspect === "leadership") ||
       (hero === "winter_soldier" && aspect === "aggression") ||
+      (hero === "wonder_man" && aspect === "justice") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2547,6 +2563,8 @@ export function deckCodes(
           (hero === "shadowcat" && c.code === "32031a") ||
           (hero === "phoenix" && c.code === "34002a") ||
           (hero === "nick_fury" && c.code === "50035a") ||
+          // Ionic Physiology begins in play through Simon Williams's Setup.
+          (hero === "wonder_man" && c.code === "58002") ||
           (hero === "vision" && c.code === "26002")),
     )
     .flatMap((c) => Array(c.quantity).fill(c.code)) as string[];
@@ -2673,7 +2691,9 @@ export function maxHP(s: GameState) {
     captainPackModifiers(s, "hero").hp +
     cwhMaxHP(s) +
     // Winter Armor and S.H.I.E.L.D. Deputy.
-    winterMaxHP(s)
+    winterMaxHP(s) +
+    // Heroic Conditioning.
+    wonderMaxHP(s)
   );
 }
 export function aerial(s: GameState, visited: string[] = []): boolean {
@@ -2726,11 +2746,15 @@ const silkCwhStats = <
   s: GameState,
   stats: T,
 ): T =>
-  falconHeroStats(
+  wonderHeroStats(
     s,
-    bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
-    () =>
-      aerial(s) || (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+    falconHeroStats(
+      s,
+      bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
+      () =>
+        aerial(s) ||
+        (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+    ),
   );
 export function heroStats(s: GameState) {
   const h =
@@ -2913,7 +2937,9 @@ export function heroStats(s: GameState) {
         hulkStats(s).recover +
         msMarvelStats(s).recover +
         visionAlterStats(s).recover +
-        sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).recover,
+        sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).recover +
+        // Jarvis: +2 REC until the end of the phase.
+        wonderRecover(s),
     }),
   );
 }

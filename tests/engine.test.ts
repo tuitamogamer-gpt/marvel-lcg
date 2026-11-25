@@ -30,6 +30,7 @@ import { deckSizeFor } from "../src/game/decks";
 import { heroRequiredCards, heroRuntime } from "../src/game/hero-runtime";
 import { visionCanAttack } from "../src/game/vision";
 import { cyclopsCanAttack } from "../src/game/cyclops";
+import { wonderCanAttack } from "../src/game/wonder-man";
 import { valkyrieCannotBasicAttack } from "../src/game/valkyrie";
 import { stunNetted } from "../src/game/black-widow-villain";
 import { fneImprisoned } from "../src/game/fear-no-evil";
@@ -740,6 +741,8 @@ describe("complete seeded missions", () => {
             const cannotAttack =
               !visionCanAttack(s) ||
               !cyclopsCanAttack(s) ||
+              // Pacifism: Wonder Man cannot attack.
+              !wonderCanAttack(s) ||
               valkyrieCannotBasicAttack(s) ||
               // Black Widow's Stun Net.
               stunNetted(s, `hero:${s.activePlayerId}`) ||
@@ -796,6 +799,9 @@ describe("complete seeded missions", () => {
                 p,
                 ...(p.droneCard ? walk(p.droneCard) : []),
                 ...(p.storedCards || []).flatMap(walk),
+                // Cards tucked under a card: Ionic Physiology, Avengers
+                // Compound, Spectrum, Resource Reserve and The Raft.
+                ...(p.silkTucked || []).flatMap(walk),
                 ...(p.captured || []).flatMap(walk),
               ];
             })
