@@ -52,6 +52,7 @@ import * as silk from "./silk.js";
 import * as gs from "./growing-strong.js";
 import * as bps from "./black-panther-shuri.js";
 import * as er from "./extreme-risk.js";
+import * as falcon from "./falcon.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
 import * as absorbingMan from "./absorbing-man.js";
@@ -1012,7 +1013,9 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           gmwPack.gmwPlayerPackRetaliate(textActiveState(s), gmwPorts) +
           fnePack.fnePackRetaliate(textActiveState(s)) +
           cw.cwHeroRetaliate(s, s.activePlayerId) +
-          cwh.cwhHeroRetaliate(s)
+          cwh.cwhHeroRetaliate(s) +
+          // Captain America's Shield.
+          falcon.falconHeroRetaliate(s)
         : 0)
     );
   const p = find(s, source);
@@ -1490,6 +1493,10 @@ export function allyLimit(s: GameState) {
     3 +
     cyclops.cyclopsAllyLimit(s, captainPackHasTrait) +
     Number(has(s, "01073")) +
+    // Flight Squadron with only Aerial allies.
+    falcon.falconAllyLimit(s, (id, trait) =>
+      captainPackHasTrait(s, id, trait),
+    ) +
     captainPackAllyLimit(s) +
     starLordPack.starLordPackAllyLimit(s) +
     mtsPlayerPack.mtsPlayerPackAllyLimit(s, mtsPlayerPackPorts) +
@@ -1955,6 +1962,9 @@ function movePieceFromPlay(
   const healthBefore = maxHP(viewBefore);
   const removedSource = find(s, id);
   if (removedSource && redSkull.redSkullLocked(s, removedSource)) return;
+  // Resource Reserve and Spectrum: their tucked player cards go to their
+  // owners' discard piles.
+  if (removedSource) falcon.falconLeavingPlay(s, removedSource);
   // Silk Sense Overload: the cards tucked under it are discarded.
   if (removedSource) silk.silkLeavingPlay(s, removedSource);
   // The Raft: the minions tucked under it are discarded.
@@ -7573,6 +7583,8 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       ) +
       // T'Challa's Shadow: each card you play costs 1 more.
       bps.bpsCostModifier(s) +
+      // Soup Kitchen: the next ally or support costs 2 less.
+      falcon.falconCostModifier(s, c) +
       fnePack.fnePackCostModifier(s, c, (trait) =>
         captainPackHasTrait(s, "hero", trait),
       ) +
@@ -9409,6 +9421,10 @@ function pay(
         spentResponses.push(
           ...(magik.magikResourceSpent(s, id, magikPorts) || []),
         );
+      } else if (falcon.falconSpendResource(s, id, discardPiece)) {
+        // Falcon's Flock: a bird counter comes off.
+      } else if (falcon.falconSpendReserve(s, id, p.card)) {
+        // Resource Reserve: the tucked resource card is spent.
       } else if (cwh.cwhSpendResource(s, id)) {
         // Cat's Head Amulet exhausts as its resource ability pays.
       } else if (nightcrawler.nightcrawlerSpendResource(s, id)) {
@@ -9443,6 +9459,8 @@ function pay(
         const toSpend = s.player.hand.find((q) => q.id === id)!;
         mariaHill.mariaHillOrgSpend(s, toSpend, mariaHillPorts);
         const spent = discardHand(s, id);
+        // Spectrum tucks 1 card used to pay for her.
+        falcon.falconRecordPaid(s, p.card, spent);
         phoenix.phoenixPayment(seatView(s, paymentActor), spent, p.card);
         spentResponses.push(...gambit.gambitPayment(s, spent));
         if (!p.abilityCost)
@@ -9888,6 +9906,7 @@ export function newGame(config: {
     // Show of Empathy: a Redemption is set aside for each copy, after the
     // set-aside zones that start empty.
     bps.bpsInitialize(s, makePiece);
+    falcon.falconInitialize(s, makePiece);
     // Extract the SAME three source-composition IDs before drawing an opening
     // hand. The ordinary40-card deck never contains the setup upgrades.
     for (const effect of spectrum.spectrumSetup(s))
@@ -11311,6 +11330,9 @@ export function playable(s: GameState, p: Piece): string | null {
     cwh.cwhPlayRestriction(s, p, cwhPorts) ||
     silk.silkPlayRestriction(s, p, silkPorts) ||
     bps.bpsPlayRestriction(s, p) ||
+    falcon.falconPlayRestriction(s, p, (id, trait) =>
+      captainPackHasTrait(s, id, trait),
+    ) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -12138,6 +12160,13 @@ function play(
   add(s, ...sty.stryfeCardPlayed(s, s.activePlayerId, c));
   // Move in Shadow: after you play a card (including this one).
   add(s, ...fnePack.fnePackCardPlayed(s, p));
+  // Eagle-Eyed and Flight Squadron after an Aerial card is played.
+  add(
+    s,
+    ...falcon.falconCardPlayed(s, p, (id, trait) =>
+      captainPackHasTrait(s, id, trait),
+    ),
+  );
   s.flags.basicAttack = false;
   s.flags.heroKill = false;
   if (c.type_code === "event") {
@@ -12244,6 +12273,7 @@ function play(
       ...cwh.cwhEntered(s, p, cwhPorts, fromHand),
       ...silk.silkEntered(s, p),
       ...bps.bpsEntered(s, p),
+      ...falcon.falconEntered(s, p, true),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
       ...phoenix.phoenixCardEntered(s, p),
@@ -12739,6 +12769,7 @@ function event(
     cwh.cwhEvent(s, p) ??
     silk.silkEvent(s, p) ??
     bps.bpsEvent(s, p) ??
+    falcon.falconEvent(s, p) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13573,6 +13604,10 @@ function allyStat(s: GameState, p: Piece, kind: "attack" | "thwart") {
     cyclops.cyclopsCharacterModifiers(s, p.id)[kind] +
     // Okoye: +1 THW and +1 ATK until the end of the phase.
     bps.bpsCharacterBonus(s, p.id) +
+    // Spectrum's tucked card and Aero.
+    falcon.falconAllyModifiers(s, p, (id, trait) =>
+      captainPackHasTrait(s, id, trait),
+    )[kind] +
     (kind === "attack" ? storm.stormGlobal(s).attack : 0) +
     hoodModular.hoodModularGlobal(s)[kind] +
     mojoGenres.mojoGenreGlobal(s)[kind] +
@@ -13728,6 +13763,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...silk.silkSinclairOptions(s, id, silkPorts),
     ...bps.bpsAbilityOptions(s, id, bpsPorts),
     ...er.extremeRiskAbilityOptions(s, id),
+    ...falcon.falconAbilityOptions(s, id, falconPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -14792,6 +14828,7 @@ const mutagenPorts: MutagenEnginePorts = {
     if (p) {
       revealHidden(s);
       s.encounter.discard.push(p);
+      falcon.falconTopDiscarded(s, [p], (text) => log(s, text, "bad"));
     }
     const emptied = !!p && !s.encounter.deck.length;
     recycleEncounter(s);
@@ -14899,6 +14936,8 @@ function openMsDamageWindow(s: GameState, packet: Effect): boolean {
     ...cwh.cwhDamageOptions(s, packet, amount, [packet]),
     // Scarlet Spider and Energy Shield.
     ...silk.silkDamageOptions(s, packet, amount, [packet], silkPorts),
+    // Aerial Evacuation, Vibranium Microweave and Ops Room.
+    ...falcon.falconDamageOptions(s, packet, amount, falconPorts),
     ...scarletWitch.scarletWitchDamageOptions(
       s,
       packet,
@@ -17211,6 +17250,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...silk.silkSinclairOptions(s, id, silkPorts),
     ...bps.bpsAbilityOptions(s, id, bpsPorts),
     ...er.extremeRiskAbilityOptions(s, id),
+    ...falcon.falconAbilityOptions(s, id, falconPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -22363,6 +22403,7 @@ const sinisterPlayerPackPorts: sinisterPlayerPack.SinisterPlayerPackPorts = {
       const p = drawEncounter(s);
       if (!p) break;
       s.encounter.discard.push(p);
+      falcon.falconTopDiscarded(s, [p], (text) => log(s, text, "bad"));
       ids.push(p.id);
     }
     add(s, ...after.map((e) => ({ ...e, discardedIds: ids })));
@@ -24159,7 +24200,11 @@ function nativePutAttachmentTargets(s: GameState, p: Piece) {
     ) ??
     daredevil.daredevilAttachmentTargets(s, p, ddPorts) ??
     fnePack.fnePackAttachmentTargets(s, p, fnePackPorts) ??
-    silk.silkAttachmentTargets(s, p, silkPorts);
+    silk.silkAttachmentTargets(s, p, silkPorts) ??
+    // Wingman: an Aerial ally without a Wingman.
+    falcon.falconAttachmentTargets(s, p, (id, trait) =>
+      captainPackHasTrait(s, id, trait),
+    );
   if (native !== null)
     return native.filter((t) => playerAttachmentTarget(s, p, t.id));
   const ally = allyUpgradeTargets(s, p);
@@ -24263,6 +24308,7 @@ export function nativePutIntoPlay(
     ...cwh.cwhEntered(s, p, cwhPorts),
     ...silk.silkEntered(s, p),
     ...bps.bpsEntered(s, p),
+    ...falcon.falconEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
     ...phoenix.phoenixCardEntered(s, p),
@@ -25586,6 +25632,38 @@ const erPorts: er.ExtremeRiskPorts = {
     const p = find(s, id);
     if (p) giveCharacterStatus(s, p, "tough");
   },
+};
+const falconPorts: falcon.FalconPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: (s, playerId) => {
+    revealHidden(s);
+    const view = seatView(s, playerId);
+    view.player.deck = shuffle(s, view.player.deck);
+  },
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  identityTraits: (s, playerId) =>
+    (heroCard(seatView(s, playerId)).traits || "")
+      .replace(/\.$/, "")
+      .split(/\.\s*/)
+      .filter(Boolean),
+  recover: (s, playerId) => heroStats(seatView(s, playerId)).recover,
+  canPayCard: (s, p) =>
+    canPay(
+      s,
+      cardCost(s, card(p), p),
+      sinisterPlayRequirements(p),
+      p.id,
+      p.code,
+    ),
+  cardCost: (s, p) => cardCost(s, card(p), p),
+  returnToHand: (s, id) => msPorts.returnAlly(s, id),
+  canChangeToAlter: (s, playerId) =>
+    canChangeIdentityForm(seatView(s, playerId), "alter"),
+  preventConsequential: (s, receipt, amount, after) =>
+    sinisterPlayerPackPorts.preventConsequential(s, receipt, amount, after),
 };
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
@@ -27897,7 +27975,14 @@ function declareDefense(s: GameState) {
           seat.id === s.activePlayerId ? "hero" : `hero:${seat.id}`,
           `Defend with ${heroCard(view).name} · ${heroStats(view).defense} DEF`,
           [
-            E("defender", { id: "hero", actorId: seat.id }),
+            E("defender", {
+              id: "hero",
+              actorId: seat.id,
+              // Draw Their Fire: Falcon does not exhaust to defend.
+              ...(falcon.falconDefendsWithoutExhaust(view)
+                ? { withoutExhaust: true }
+                : {}),
+            }),
             E("boostAttack", { actorId: seat.id }),
           ],
           "Exhaust this hero; this hero becomes the attack's target.",
@@ -28138,6 +28223,7 @@ function boostEffects(s: GameState, p: Piece) {
     // The Scream: you are stunned, or take 1 damage if you were.
     bps.bpsBoost(s, p) ??
     er.extremeRiskBoost(s, p) ??
+    falcon.falconBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
     hela.helaBoost(s, p) ??
     loki.lokiBoost(s, p) ??
@@ -28759,6 +28845,7 @@ function finishScheme(s: GameState) {
       againstPlayer: true,
     }),
     ...sty.stryfeActivated(s, id, s.activePlayerId),
+    ...falcon.falconActivated(s, id),
     ...spiral.spiralActivated(s, id),
     ...mojoVillain.mojoActivated(s, id, false, 0),
     ...iceman.icemanActivated(s, id),
@@ -29493,6 +29580,7 @@ function finishAttackAfterDamage(
         !find(s, target),
     ),
     ...sty.stryfeActivated(s, a.attacker, recipientId),
+    ...falcon.falconActivated(s, a.attacker),
     ...sinisterModulars.sinisterModularActivated(s, {
       enemyId: a.attacker,
       playerId: recipientId,
@@ -30636,6 +30724,7 @@ function reveal(
         ...bps.BPS_ENCOUNTER_CODES,
         ...gs.GROWING_STRONG_CODES,
         ...er.EXTREME_RISK_CODES,
+        ...falcon.FALCON_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -30716,7 +30805,10 @@ function reveal(
         (fne.FNE_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
         (cw.CW_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
         (silk.SILK_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
-        (bps.BPS_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
+        (bps.BPS_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
+        (falcon.FALCON_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
+          p.code,
+        ))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
       if (!s.player.inPlay.some((x) => x.id === p.id)) {
@@ -30724,6 +30816,7 @@ function reveal(
         tb.thunderboltsObligationEntered(p);
         fne.fneObligationEntered(p);
         bps.bpsObligationEntered(p);
+        falcon.falconObligationEntered(p);
       }
     }
     // After the reveal window: Hunting Rebel Heroes' Forced Response.
@@ -32663,6 +32756,7 @@ function resolve(s: GameState, e: Effect) {
           gs.growingStrongReveal(state, piece) ??
           bps.bpsEncounter(state, piece) ??
           er.extremeRiskReveal(state, piece) ??
+          falcon.falconReveal(state, piece) ??
           collector.collectorReveal(state, piece) ??
           badoon.badoonReveal(state, piece) ??
           redSkull.redSkullReveal(state, piece) ??
@@ -32841,6 +32935,7 @@ function resolve(s: GameState, e: Effect) {
   if (gs.resolveGrowingStrongEffect(s, e, gsPorts)) return;
   if (bps.resolveBpsEffect(s, e, bpsPorts)) return;
   if (er.resolveExtremeRiskEffect(s, e, erPorts)) return;
+  if (falcon.resolveFalconEffect(s, e, falconPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -33658,11 +33753,16 @@ function resolve(s: GameState, e: Effect) {
     case "mutantGenesisAttacksWindow": {
       const after = e.after || [];
       const again = { ...e };
-      const opts = mutantGenesisAttackOptions(
-        s,
-        e.type === "mutantGenesisInitiatedWindow" ? "initiated" : "attacks",
-        [again],
-      );
+      const opts = [
+        ...mutantGenesisAttackOptions(
+          s,
+          e.type === "mutantGenesisInitiatedWindow" ? "initiated" : "attacks",
+          [again],
+        ),
+        ...(e.type === "mutantGenesisInitiatedWindow"
+          ? []
+          : falcon.falconAttackBoostOptions(s, [again], falconPorts)),
+      ];
       if (opts.length)
         choose(
           s,
@@ -33886,6 +33986,10 @@ function resolve(s: GameState, e: Effect) {
           ...x,
           eventId: undefined,
         })),
+        // Eagle-Eyed after an Aerial reaction event.
+        ...falcon.falconCardPlayed(s, p, (id, trait) =>
+          captainPackHasTrait(s, id, trait),
+        ),
       );
       break;
     }
@@ -34243,6 +34347,32 @@ function resolve(s: GameState, e: Effect) {
               ...options,
               option("continue", "Continue", [
                 { ...packet, silkBasicHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
+      if (!replaced && !e.falconBasicHandled) {
+        const packet = {
+          ...continuation,
+          grootBasicHandled: true,
+          gmwBasicHandled: true,
+          cwhBasicHandled: true,
+          silkBasicHandled: true,
+        };
+        const options = falcon.falconBasicOptions(s, packet, power, []);
+        if (options.length) {
+          choose(
+            s,
+            power === "attack"
+              ? "Basic attack interrupts"
+              : "Basic thwart interrupts",
+            "Use Battlefield Awareness before resolving this basic power?",
+            [
+              ...options,
+              option("continue", "Continue", [
+                { ...packet, falconBasicHandled: true },
               ]),
             ],
           );
@@ -36184,6 +36314,8 @@ function resolve(s: GameState, e: Effect) {
               [e],
               scarletPorts,
             ),
+            // Aerial Evacuation and Ops Room.
+            ...falcon.falconAllyDamageOptions(s, e, amount),
           ];
           if (options.length) {
             choose(
@@ -37737,6 +37869,21 @@ function resolve(s: GameState, e: Effect) {
         ]);
         break;
       }
+      if (!attack && !e.falconMistyHandled && !p.confused) {
+        const packet = {
+          ...e,
+          falconMistyHandled: true,
+          amount: e.amount ?? allyStat(s, p, "thwart"),
+        };
+        const options = falcon.falconAllyThwartOptions(s, p, packet);
+        if (options.length) {
+          choose(s, "Misty Knight", "Use Misty Knight's interrupt?", [
+            ...options,
+            option("continue", "Continue", [packet]),
+          ]);
+          break;
+        }
+      }
       if (x23.x23Shatterstar(s, p, e, x23Ports)) break;
       const jubileeBefore = jubilee.jubileeBeforeAlly(s, p, e, jubileePorts);
       if (jubileeBefore) {
@@ -38514,6 +38661,19 @@ function resolve(s: GameState, e: Effect) {
       add(s, ...bps.bpsAfterAllyBasic(s, p, !!e.attack));
       add(
         s,
+        ...falcon.falconAfterAllyBasic(s, p, {
+          attack: !!e.attack,
+          defeatedMinion:
+            !!e.attackedMinion &&
+            !s.minions.some(
+              (minion) =>
+                minion.id === e.attackedMinion.id &&
+                minion.code === e.attackedMinion.code,
+            ),
+        }),
+      );
+      add(
+        s,
         ...starLordPack.starLordPackAfterAllyBasic(s, p, {
           attack: !!e.attack,
           defeatedMinion:
@@ -38671,12 +38831,18 @@ function resolve(s: GameState, e: Effect) {
       const p = find(s, e.id);
       const amount = Number(s.flags[`sinisterConsequential:${e.token}`] || 0);
       const receipt = { token: e.token, allyId: e.id, amount };
-      const options = sinisterPlayerPack.sinisterPlayerPackConsequentialOptions(
-        s,
-        receipt,
-        [e],
-        sinisterPlayerPackPorts,
-      );
+      const options = [
+        ...sinisterPlayerPack.sinisterPlayerPackConsequentialOptions(
+          s,
+          receipt,
+          [e],
+          sinisterPlayerPackPorts,
+        ),
+        // Wingman: prevent 1 for another Aerial ally.
+        ...falcon.falconConsequentialOptions(s, receipt, [e], (id, trait) =>
+          captainPackHasTrait(s, id, trait),
+        ),
+      ];
       if (options.length) {
         choose(
           s,
@@ -39717,6 +39883,24 @@ function resolve(s: GameState, e: Effect) {
           break;
         }
       }
+      if (e.id === "hero" && !e.falconBasicHandled) {
+        const packet = { ...e, amount: e.amount ?? heroStats(s).defense };
+        const options = falcon.falconBasicOptions(s, packet, "defense", []);
+        if (options.length) {
+          choose(
+            s,
+            "Basic defense interrupts",
+            "Use Battlefield Awareness before defending?",
+            [
+              ...options,
+              option("continue", "Continue defense", [
+                { ...packet, falconBasicHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
       if (e.id === "hero") {
         const packet = { ...e, amount: e.amount ?? heroStats(s).defense };
         const options = jubilee.jubileeSynchOptions(s, packet, "defense");
@@ -40623,6 +40807,17 @@ function resolve(s: GameState, e: Effect) {
             nativeIncomingAttackDamage(s, a),
             [E("damageWindow")],
             gmwPorts,
+          ),
+        );
+      // Vibranium Microweave, Aerial Evacuation and Ops Room.
+      if (!(heroTarget ? s.player.tough : find(s, shieldTarget)?.tough))
+        opts.unshift(
+          ...falcon.falconAttackDamageOptions(
+            s,
+            heroTarget ? "hero" : shieldTarget,
+            nativeIncomingAttackDamage(s, a),
+            [E("damageWindow")],
+            falconPorts,
           ),
         );
       if (heroTarget)
@@ -42126,6 +42321,7 @@ function resolve(s: GameState, e: Effect) {
         ...groot.grootVillainPhaseBegin(s, grootPorts),
         ...ghostSpider.ghostSpiderVillainPhaseBegins(s, ghostSpiderPorts),
         ...gamora.gamoraVillainPhaseBegin(s, gamoraPorts),
+        ...falcon.falconVillainPhaseBegins(s),
         E("villainStepOne"),
         ...eachPlayer(s, E("villainActivate")),
         E("dealEncounters"),
@@ -42308,6 +42504,14 @@ function resolve(s: GameState, e: Effect) {
       break;
     }
     case "dealEncounter":
+      // Aerial Recon: remove a recon counter instead.
+      if (!e.falconReconHandled && falcon.falconReconAvailable(s)) {
+        add(
+          s,
+          falcon.falconReconDeals(s, [e.playerId || s.activePlayerId], []),
+        );
+        break;
+      }
       dealEncounter(s, e.playerId || s.activePlayerId);
       break;
     case "dealEncounters": {
@@ -42320,8 +42524,9 @@ function resolve(s: GameState, e: Effect) {
       }
       s.villainStep = "encounters";
       const order = playerOrder(s);
-      for (const seat of order)
-        for (let i = 0; i <= (s.heroic || 0); i++) dealEncounter(s, seat.id);
+      const deals = order.flatMap((seat) =>
+        Array.from({ length: 1 + (s.heroic || 0) }, () => seat.id),
+      );
       const hazardIcons = () =>
         deadpool.deadpoolPlayerIcons(s, "scheme_hazard") +
         ronan.ronanHazard(s) +
@@ -42350,12 +42555,24 @@ function resolve(s: GameState, e: Effect) {
             (_, i) => order[i % order.length].id,
           );
       const hazard = hazardDeals.length;
-      for (const id of hazardDeals) dealEncounter(s, id);
       log(
         s,
         `Deal ${1 + (s.heroic || 0)} encounter card${s.heroic ? "s" : ""} to each hero${s.heroic ? ` (Heroic ${s.heroic})` : ""}${hazard ? ` and ${hazard} additional hazard card(s) in player order` : ""}.`,
         "bad",
       );
+      // Aerial Recon: each deal may be answered with a recon counter.
+      if (falcon.falconReconAvailable(s)) {
+        add(
+          s,
+          falcon.falconReconDeals(
+            s,
+            [...deals, ...hazardDeals],
+            eachPlayer(s, E("revealDealt")),
+          ),
+        );
+        break;
+      }
+      for (const id of [...deals, ...hazardDeals]) dealEncounter(s, id);
       add(s, ...eachPlayer(s, E("revealDealt")));
       break;
     }

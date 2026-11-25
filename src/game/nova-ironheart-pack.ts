@@ -1,4 +1,5 @@
 import catalog from "../data/catalog-cards.json" with { type: "json" };
+import { rulesCode } from "./rules-code.js";
 import { allInPlay, playerOrder, seatView } from "./team.js";
 import type { AntManTarget } from "./ant-man.js";
 import type {
@@ -31,7 +32,7 @@ const need = (condition: unknown, message: string) => {
   if (!condition) throw Error(message);
 };
 const own = (s: GameState, id: string, code?: string) =>
-  s.player.inPlay.find((p) => p.id === id && (!code || p.code === code));
+  s.player.inPlay.find((p) => p.id === id && (!code || rulesCode(p) === code));
 const phaseKey = (s: GameState) => `${s.round}:${s.phase}`;
 const responseKey = (token: string, source: string) =>
   `novaIronheartPackResponse:${token}:${source}`;
@@ -698,7 +699,8 @@ export function novaIronheartPackAbilityOptions(
         p.code,
       ),
     ];
-  if (p.code === "29014")
+  // Cloud 9 (and Falcon's reprint, 53016).
+  if (rulesCode(p) === "29014")
     return [
       O(
         "cloud",
@@ -725,9 +727,10 @@ export function novaIronheartPackAbility(
   ports: NovaIronheartPackPorts,
 ): Effect[] | null {
   const p = own(s, id);
-  if (!p || !["28020", "29014", "29020"].includes(p.code)) return null;
+  if (!p || !["28020", "29014", "29020"].includes(rulesCode(p))) return null;
   // An ally retains its ordinary basic powers beside its printed Action.
-  if (p.code === "29014" && ["attack", "thwart"].includes(ability)) return null;
+  if (rulesCode(p) === "29014" && ["attack", "thwart"].includes(ability))
+    return null;
   need(
     novaIronheartPackAbilityOptions(s, id, ports).some((o) => o.id === ability),
     "This printed ability is unavailable.",

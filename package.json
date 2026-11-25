@@ -115,6 +115,7 @@
     "test:hulkling": "node scripts/hulkling-check.mjs",
     "test:silk": "node scripts/silk-check.mjs",
     "test:black-panther-shuri": "node scripts/black-panther-shuri-check.mjs",
+    "test:falcon": "node scripts/falcon-check.mjs",
     "test:civil-war": "node scripts/civil-war-check.mjs"
   },
   "dependencies": {

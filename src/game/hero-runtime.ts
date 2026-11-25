@@ -131,17 +131,24 @@ export const HERO_RUNTIME: HeroRuntime[] = (
               // Redemption, linked to Show of Empathy, is set aside.
               supplementaryCards: { "51036": 1 },
             }
-          : sourceStarter.heroCode === "49001a"
+          : sourceStarter.heroCode === "53001a"
             ? {
                 ...sourceStarter,
-                supplementaryCards: {
-                  "49033": 1,
-                  "49034": 1,
-                  "49035": 1,
-                  "49036": 1,
-                },
+                // Captain America's Shield, linked to Captain America, is set
+                // aside.
+                supplementaryCards: { "53034": 1 },
               }
-            : sourceStarter;
+            : sourceStarter.heroCode === "49001a"
+              ? {
+                  ...sourceStarter,
+                  supplementaryCards: {
+                    "49033": 1,
+                    "49034": 1,
+                    "49035": 1,
+                    "49036": 1,
+                  },
+                }
+              : sourceStarter;
   const front = byCode.get(starter.heroCode)!;
   const id = front.set_code!;
   const forms = cards.filter(
@@ -396,6 +403,10 @@ export function validateHeroDeck(
     if (code === "51036")
       errors.push(
         "Redemption is linked to Show of Empathy and cannot be included in a deck.",
+      );
+    if (code === "53034")
+      errors.push(
+        "Captain America's Shield is linked to Captain America and cannot be included in a deck.",
       );
     if (!c) {
       errors.push(`Unknown card ${code}.`);

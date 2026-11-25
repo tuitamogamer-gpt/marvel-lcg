@@ -73,6 +73,10 @@ const nativeAliases = new Map<string, string>([
   // Black Panther (Shuri): Sonic Rifle and Build Support.
   ["51020", "20015"],
   ["51026", "40027"],
+  // Falcon: Adam Warlock, Cloud 9 and The Power of Flight.
+  ["53014", "17011"],
+  ["53016", "29014"],
+  ["53028", "42022"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));

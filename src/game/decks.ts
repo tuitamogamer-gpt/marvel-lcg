@@ -85,6 +85,8 @@ function computeDeckOptions(
         "49036",
         // Redemption is linked to Show of Empathy and set aside.
         "51036",
+        // Captain America's Shield is linked to Captain America.
+        "53034",
       ].includes(c.code) &&
       // Linked cards are set aside, never included in a deck.
       !LINKED_ALLIES.includes(c.code) &&
@@ -183,6 +185,7 @@ export function deckErrors(
       "hulkling",
       "silk",
       "black_panther_shuri",
+      "falcon",
     ].includes(heroId)
   ) {
     const selected = chosenAspects || heroDeckAspects(heroId, codes, aspect);

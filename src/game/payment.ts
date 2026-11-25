@@ -62,6 +62,7 @@ import { blackWidowResourceSources } from "./black-widow.js";
 import { doctorStrangeResourceSources } from "./doctor-strange.js";
 import { msMarvelResourceSources } from "./ms-marvel.js";
 import { rulesCode } from "./rules-code.js";
+import { falconReserveSources, falconResourceSources } from "./falcon.js";
 import { CARDS, card, heroCard, resources, maxHP } from "./cards.js";
 import { allInPlay, playerOrder, seatView } from "./team.js";
 import { captainResourceSources } from "./captain-america.js";
@@ -281,6 +282,8 @@ function localPaymentSources(
   sources.push(...doctorStrangeResourceSources(s));
   sources.push(...msMarvelResourceSources(s, targetCode));
   sources.push(...captainResourceSources(s));
+  // Falcon's Flock: a bird counter for an energy resource for an Aerial card.
+  sources.push(...falconResourceSources(s, targetCode));
   sources.push(...hulkResourceSources(s));
   sources.push(
     ...captainPackResourceSources(s),
@@ -425,6 +428,12 @@ export function paymentSources(
     }
     // Unified Front: remove a synergy counter for 2 wild resources.
     for (const source of godOfLiesResourceSources(s))
+      if (!sources.some((existing) => existing.id === source.id))
+        sources.push(source);
+    // Resource Reserve: any player may spend its tucked resource card.
+    for (const source of falconReserveSources(s, (p) =>
+      resources(card(p), targetCode ? card(targetCode) : undefined),
+    ))
       if (!sources.some((existing) => existing.id === source.id))
         sources.push(source);
     // American Sign Language: a wild resource for an event played by any

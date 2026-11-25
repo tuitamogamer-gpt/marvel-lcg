@@ -56,6 +56,7 @@ import { fnePackHeroStats } from "./fne-player-pack.js";
 import { cwhHasTrait, cwhHealth, cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
 import { silkHasTrait, silkHeroStats } from "./silk.js";
 import { bpsHeroStats } from "./black-panther-shuri.js";
+import { falconAllyHealth, falconHeroStats } from "./falcon.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -1044,6 +1045,20 @@ export const HEROES = [
     description:
       "Resolve the Special abilities of your Black Panther upgrades after each basic power, then discard them for a stronger effect when it counts.",
     style: "Specials · Justice",
+    complexity: 3,
+  },
+  {
+    id: "falcon",
+    code: "53001a",
+    alter: "53001b",
+    name: "Falcon",
+    identity: "Sam Wilson",
+    aspect: "leadership" as Aspect,
+    color: "#c8372d",
+    tag: "Eyes on the sky.",
+    description:
+      "Play with the top encounter card faceup, discard it after every Aerial card you play and turn its boost icons into damage, threat removal and ready allies.",
+    style: "Encounter deck control · Leadership",
     complexity: 3,
   },
 ];
@@ -2475,6 +2490,7 @@ export function deckCodes(
       (hero === "hulkling" && aspect === "protection") ||
       (hero === "silk" && aspect === "protection") ||
       (hero === "black_panther_shuri" && aspect === "justice") ||
+      (hero === "falcon" && aspect === "leadership") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2561,9 +2577,9 @@ export function resources(c: Card, target?: Card): Resource[] {
   for (const k of ["energy", "mental", "physical", "wild"] as Resource[])
     r.push(...Array(c[`resource_${k}`] || 0).fill(k));
   if (
-    (c.code === "42022" &&
+    (rulesCode(c) === "42022" &&
       !!target?.traits?.toLowerCase().includes("aerial.")) ||
-    (c.code !== "42022" &&
+    (rulesCode(c) !== "42022" &&
       c.name.startsWith("The Power of ") &&
       target?.faction_code === c.faction_code) ||
     (c.name === "The Power in All of Us" && target?.faction_code === "basic")
@@ -2687,7 +2703,13 @@ const silkCwhStats = <
 >(
   s: GameState,
   stats: T,
-): T => bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats)));
+): T =>
+  falconHeroStats(
+    s,
+    bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
+    () =>
+      aerial(s) || (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+  );
 export function heroStats(s: GameState) {
   const h =
     s.heroId === "ironheart"
@@ -2991,6 +3013,8 @@ export function pieceHP(s: GameState, p: Piece) {
     fneHealth(s, p) +
     cwHealth(s, p) +
     cwhHealth(s, p) +
-    growingStrongHealth(s, p)
+    growingStrongHealth(s, p) +
+    // Spectrum: an energy resource on her tucked card.
+    falconAllyHealth(s, p)
   );
 }

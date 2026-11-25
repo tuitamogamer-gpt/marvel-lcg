@@ -112,6 +112,7 @@ import { SILK_ALL_SCRIPT_CODES } from "../src/game/silk";
 import { GROWING_STRONG_CODES } from "../src/game/growing-strong";
 import { BPS_ALL_SCRIPT_CODES } from "../src/game/black-panther-shuri";
 import { EXTREME_RISK_CODES } from "../src/game/extreme-risk";
+import { FALCON_ALL_SCRIPT_CODES } from "../src/game/falcon";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -223,6 +224,9 @@ const badoonCodes = new Set<string>([
   ...BPS_ALL_SCRIPT_CODES,
   // Black Panther (Shuri)'s pack: the Extreme Risk modular set.
   ...EXTREME_RISK_CODES,
+  // Falcon, his starter deck's leadership and basic cards, the pack's other
+  // aspect cards and three reprints.
+  ...FALCON_ALL_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -602,6 +606,7 @@ describe("complete expansion rules inventory", () => {
       ["cw", "hulkling"],
       ["silk", "silk"],
       ["bp", "black_panther_shuri"],
+      ["falcon", "falcon"],
     ])
       expect(
         inventory.heroes.find(
@@ -642,10 +647,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4087);
-    expect(coverage.unsupportedFaces).toBe(464);
-    expect(coverage.dedicatedFaces).toBe(3649);
-    expect(coverage.registeredHeroIds).toHaveLength(63);
+    expect(coverage.executableFaces).toBe(4121);
+    expect(coverage.unsupportedFaces).toBe(430);
+    expect(coverage.dedicatedFaces).toBe(3683);
+    expect(coverage.registeredHeroIds).toHaveLength(64);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -959,6 +964,34 @@ describe("complete expansion rules inventory", () => {
       installedUnsupportedDependencies: [],
     });
     for (const code of [...BPS_ALL_SCRIPT_CODES, ...EXTREME_RISK_CODES])
+      expect(hasExecutableScript(code), code).toBe(true);
+  });
+  it("covers Falcon's hero pack but its Techno modular set: his nemesis set, starter deck and the pack's other aspect cards", () => {
+    const falcon = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "falcon",
+    );
+    expect(falcon).toMatchObject({
+      faceCount: 43,
+      executableFaces: 38,
+      installedCardClosure: false,
+    });
+    expect(falcon.unsupportedFaceCodes).toEqual([
+      "53038",
+      "53039",
+      "53040",
+      "53041",
+      "53042",
+    ]);
+    expect(
+      inventory.heroes.find(
+        (hero: { id: string }) => hero.id === "falcon:falcon",
+      ),
+    ).toMatchObject({
+      registeredHeroIds: ["falcon"],
+      installedCardClosure: true,
+      installedUnsupportedDependencies: [],
+    });
+    for (const code of FALCON_ALL_SCRIPT_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1485,6 +1518,9 @@ describe("complete expansion rules inventory", () => {
         35 -
         // Black Panther (Shuri)'s pack: the Extreme Risk modular set.
         4 -
+        // Falcon, his nemesis set, his starter deck's leadership and basic
+        // cards and the pack's other aspect cards, with three reprints.
+        34 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2088,7 +2124,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(186);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(187);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

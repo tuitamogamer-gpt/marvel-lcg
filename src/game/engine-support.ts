@@ -93,6 +93,7 @@ import { SILK_ALL_SCRIPT_CODES } from "./silk.js";
 import { GROWING_STRONG_CODES } from "./growing-strong.js";
 import { BPS_ALL_SCRIPT_CODES } from "./black-panther-shuri.js";
 import { EXTREME_RISK_CODES } from "./extreme-risk.js";
+import { FALCON_ALL_SCRIPT_CODES } from "./falcon.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -259,6 +260,7 @@ export const SCRIPTED_HERO_IDS = new Set([
   "hulkling",
   "silk",
   "black_panther_shuri",
+  "falcon",
 ]);
 export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...NIGHTCRAWLER_SCRIPT_CODES,
@@ -443,6 +445,10 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...BPS_ALL_SCRIPT_CODES,
   // Black Panther (Shuri)'s pack: the Extreme Risk modular set.
   ...EXTREME_RISK_CODES,
+  // Falcon, his starter deck's leadership and basic cards and the pack's
+  // other aspect cards; Adam Warlock, Cloud 9 and The Power of Flight reprint
+  // 17011, 29014 and 42022.
+  ...FALCON_ALL_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",

@@ -1,4 +1,5 @@
 import importedCards from "../data/catalog-cards.json" with { type: "json" };
+import { rulesCode } from "./rules-code.js";
 import { printedCardMetadata } from "./printed-card-metadata.js";
 import { allInPlay, controller, playerOrder, seatView } from "./team.js";
 import { isTextBlank } from "./card-text.js";
@@ -29,7 +30,8 @@ const need = (value: unknown, message: string) => {
 };
 const own = (s: GameState, id: string, code?: string) =>
   s.player.inPlay.find(
-    (p) => p.id === id && (!code || p.code === code) && !isTextBlank(s, p),
+    (p) =>
+      p.id === id && (!code || rulesCode(p) === code) && !isTextBlank(s, p),
   );
 const printedTrait = (c: Card | undefined, trait: string) =>
   (c?.traits || "").split(/\.\s*/).includes(trait);
@@ -253,7 +255,9 @@ export function starLordPackAllyEnter(
   _s: GameState,
   p: Piece,
 ): Effect[] | null {
-  return ["17011", "17012", "17013", "17020"].includes(p.code) ? [] : null;
+  return ["17011", "17012", "17013", "17020"].includes(rulesCode(p))
+    ? []
+    : null;
 }
 export function starLordPackCardEntered(_s: GameState, p: Piece): Effect[] {
   if (p.code === "17031") p.counters = 3;
@@ -439,7 +443,8 @@ export function starLordPackAfterAllyBasic(
   snapshot: StarLordPackAllySnapshot,
 ): Effect[] {
   if (isTextBlank(s, p)) return [];
-  if (p.code === "17011" && s.player.hand.length)
+  // Adam Warlock (and Falcon's reprint, 53014).
+  if (rulesCode(p) === "17011" && s.player.hand.length)
     return [
       E("optional", {
         title: "Adam Warlock",

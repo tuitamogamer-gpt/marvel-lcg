@@ -43,6 +43,11 @@ import { SILK_ID, SILK_TUCK_LIMIT } from "./game/silk";
 import { ATLAS, ATLAS_LIMIT, GROW_INVULNERABLE } from "./game/growing-strong";
 import { ENERGY_TRUNCHEON } from "./game/extreme-risk";
 import {
+  RESOURCE_RESERVE,
+  SPECTRUM_ALLY,
+  falconTopFaceup,
+} from "./game/falcon";
+import {
   msMarvelAbilityOptions,
   msMarvelDiscardPlayable,
 } from "./game/ms-marvel";
@@ -8926,10 +8931,26 @@ function Tabletop({
                     : ""}
                 </span>
                 <div className="table-piles">
+                  {/* Falcon: the top card is faceup during the player
+                      phase. */}
                   <TablePile
                     kind="encounter"
                     count={s.encounter.deck.length}
-                    label="Draw pile"
+                    top={falconTopFaceup(s)}
+                    label={
+                      falconTopFaceup(s)
+                        ? `Draw pile · ${card(falconTopFaceup(s)!).name} faceup`
+                        : "Draw pile"
+                    }
+                    onOpen={
+                      falconTopFaceup(s)
+                        ? () =>
+                            inspect({
+                              code: falconTopFaceup(s)!.code,
+                              piece: falconTopFaceup(s)!,
+                            })
+                        : undefined
+                    }
                   />
                   <TablePile
                     kind="discard"
@@ -10501,7 +10522,7 @@ function Tabletop({
                     <section
                       key={host.id}
                       className="attached-event-area silk-tucked-area"
-                      aria-label={`Encounter cards tucked under ${card(host).name}`}
+                      aria-label={`${[RESOURCE_RESERVE, SPECTRUM_ALLY].includes(host.code) ? "Cards" : "Encounter cards"} tucked under ${card(host).name}`}
                     >
                       <span className="table-group-label">
                         TUCKED UNDER {card(host).name.toUpperCase()} ·{" "}

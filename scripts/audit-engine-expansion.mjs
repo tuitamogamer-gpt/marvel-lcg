@@ -1169,6 +1169,7 @@ export async function generateAudit(
     "src/game/growing-strong.ts",
     "src/game/black-panther-shuri.ts",
     "src/game/extreme-risk.ts",
+    "src/game/falcon.ts",
     "src/game/reveal-window.ts",
     "src/game/black-widow.ts",
     "src/game/doctor-strange.ts",
