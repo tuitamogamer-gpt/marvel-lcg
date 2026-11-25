@@ -49,7 +49,7 @@ describe("imported hero definitions and printed starter legality", () => {
   it("imported identities stay unautomated until their full runtime is installed", () => {
     expect(
       HERO_RUNTIME.filter((h) => h.scripted).map((h) => h.id),
-    ).toHaveLength(68);
+    ).toHaveLength(69);
     expect(heroRuntime("maria_hill")?.scripted).toBe(true);
     expect(heroRuntime("captain_america")?.scripted).toBe(true);
     expect(heroRuntime("wsp")?.scripted).toBe(true);
@@ -96,10 +96,10 @@ describe("imported hero definitions and printed starter legality", () => {
       "wonder_man",
       "hercules",
       "luke_cage",
+      "jessica_jones",
     ])
       expect(heroRuntime(id)?.scripted).toBe(true);
-    // Jessica Jones, the next hero pack, is not automated yet.
-    expect(heroRuntime("61001a")?.scripted).toBe(false);
+    expect(heroRuntime("61001a")?.scripted).toBe(true);
     expect(heroRuntime("62001a")?.scripted).toBe(true);
   });
   for (const hero of HERO_RUNTIME)

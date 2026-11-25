@@ -1,4 +1,5 @@
 import { consumeStatus } from "./keywords.js";
+import { rulesCode } from "./rules-code.js";
 import { card } from "./card-definitions.js";
 import {
   isTextBlank,
@@ -562,7 +563,8 @@ export function psylockeSideSchemeDefeated(
   p: Piece,
   playerId: string,
 ): Effect[] {
-  return p.code === "41016" && !isTextBlank(s, p)
+  // Lay the Trap reprints (Jessica Jones's 61021) share the rules.
+  return rulesCode(p) === "41016" && !isTextBlank(s, p)
     ? [
         E("damage", {
           target: s.villain.id,

@@ -89,6 +89,13 @@ const nativeAliases = new Map<string, string>([
   ["59034", "08023"],
   // Luke Cage: Innovation.
   ["62016", "21058"],
+  // Jessica Jones: Lay Down the Law, Lay the Trap and Determination; her
+  // pack's Unbreakable Bond (the original printing) shares the handler
+  // installed with Luke Cage's pack's.
+  ["61018", "12031"],
+  ["61021", "41016"],
+  ["61022", "21052"],
+  ["61027", "62024"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));

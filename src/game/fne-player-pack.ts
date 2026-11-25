@@ -22,6 +22,7 @@
  *   hand. It counts against the hand size and can be mulliganed.
  */
 import { card } from "./card-definitions.js";
+import { JESSICA_JONES_STARTING_CODES } from "./jessica-jones.js";
 import { isTextBlank } from "./card-text.js";
 import { deadpoolTriggeredBlocked } from "./deadpool.js";
 import { allInPlay, controller, playerOrder, seatView } from "./team.js";
@@ -204,7 +205,11 @@ export const isStarting = (p: Piece | string) =>
  * hand (each deck holds at most one). */
 export function fnePackStartingCard(s: GameState): Piece | undefined {
   return s.player.deck.find(
-    (p) => isStarting(p) && FNE_PLAYER_PACK_SCRIPT_CODES.includes(p.code),
+    (p) =>
+      isStarting(p) &&
+      (FNE_PLAYER_PACK_SCRIPT_CODES.includes(p.code) ||
+        // Innate Aggression, Perception and Inspiration (Jessica Jones).
+        JESSICA_JONES_STARTING_CODES.includes(p.code)),
   );
 }
 /** Innate Reflexes, The Best Offense... and Ronin: +1 DEF; The Best

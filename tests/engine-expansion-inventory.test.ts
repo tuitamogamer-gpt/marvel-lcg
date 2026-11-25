@@ -120,6 +120,7 @@ import { WONDER_ALL_SCRIPT_CODES } from "../src/game/wonder-man";
 import { HERCULES_ALL_SCRIPT_CODES } from "../src/game/hercules";
 import { ALL_VERSUS_ALL_CODES } from "../src/game/all-versus-all";
 import { LUKE_CAGE_ALL_SCRIPT_CODES } from "../src/game/luke-cage";
+import { JESSICA_JONES_ALL_SCRIPT_CODES } from "../src/game/jessica-jones";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -255,6 +256,9 @@ const badoonCodes = new Set<string>([
   // Luke Cage, his starter deck's leadership and basic cards, the pack's
   // other cards and a reprint.
   ...LUKE_CAGE_ALL_SCRIPT_CODES,
+  // Jessica Jones, her starter deck's justice and basic cards, the pack's
+  // other cards and four reprints.
+  ...JESSICA_JONES_ALL_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -677,10 +681,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4268);
-    expect(coverage.unsupportedFaces).toBe(283);
-    expect(coverage.dedicatedFaces).toBe(3833);
-    expect(coverage.registeredHeroIds).toHaveLength(68);
+    expect(coverage.executableFaces).toBe(4311);
+    expect(coverage.unsupportedFaces).toBe(240);
+    expect(coverage.dedicatedFaces).toBe(3876);
+    expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -1128,6 +1132,28 @@ describe("complete expansion rules inventory", () => {
       installedUnsupportedDependencies: [],
     });
     for (const code of LUKE_CAGE_ALL_SCRIPT_CODES)
+      expect(hasExecutableScript(code), code).toBe(true);
+  });
+  it("closes Jessica Jones's hero pack: her nemesis set, her starter deck and the pack's other cards", () => {
+    const jj = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "jj",
+    );
+    expect(jj).toMatchObject({
+      faceCount: 43,
+      executableFaces: 43,
+      installedCardClosure: true,
+    });
+    expect(jj.unsupportedFaceCodes).toEqual([]);
+    expect(
+      inventory.heroes.find(
+        (hero: { id: string }) => hero.id === "jj:jessica_jones",
+      ),
+    ).toMatchObject({
+      registeredHeroIds: ["jessica_jones"],
+      installedCardClosure: true,
+      installedUnsupportedDependencies: [],
+    });
+    for (const code of JESSICA_JONES_ALL_SCRIPT_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1676,6 +1702,9 @@ describe("complete expansion rules inventory", () => {
         // Luke Cage, his nemesis set, his starter deck's leadership and basic
         // cards and the pack's other cards, with a reprint.
         34 -
+        // Jessica Jones, her nemesis set, her starter deck's justice and
+        // basic cards and the pack's other cards, with four reprints.
+        43 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2279,7 +2308,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(194);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(195);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

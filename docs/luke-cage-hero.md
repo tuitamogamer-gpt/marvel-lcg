@@ -2,7 +2,7 @@
 
 Luke Cage's hero pack is imported in full: **Luke Cage** with his ten signature cards, Internal Injury and Cottonmouth's nemesis set, the leadership and basic cards of his original 40-card starter deck, and the pack's other cards: Iron Fist, Misty Knight, Valkyrie, Take a Stand, Innovation, The Power of Leadership, Defensive Formation and Righteous Purpose (leadership), Hulk, She-Hulk, Dynamic Duo, Power Man and Iron Fist and Unbreakable Bond (basic), Size Advantage and Observe (justice), Toughen Up (protection) and Black Belt (basic).
 
-The engine module is `src/game/luke-cage.ts`. Energy, Genius, Strength and The Power of Leadership compile as exact equivalents of the core set's cards, and Innovation (62016) reprints Mad Titan's Shadow's (21058): it is registered as that rules code, keeping its own printing, and the module that holds its rules now reads the rules code. Unbreakable Bond's original printing belongs to Jessica Jones's pack. The imported catalog, original starter list and artwork remain unchanged.
+The engine module is `src/game/luke-cage.ts`. Energy, Genius, Strength and The Power of Leadership compile as exact equivalents of the core set's cards, and Innovation (62016) reprints Mad Titan's Shadow's (21058): it is registered as that rules code, keeping its own printing, and the module that holds its rules now reads the rules code. Unbreakable Bond's original printing (Jessica Jones's pack, 61027) is registered as this pack's 62024 and shares its handler. The imported catalog, original starter list and artwork remain unchanged.
 
 ## Rules
 

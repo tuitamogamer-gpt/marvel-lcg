@@ -516,6 +516,7 @@ import {
   fneRacketNote,
   fneSideSchemeCaption,
 } from "./game/fear-no-evil";
+import { jessicaJonesCaption } from "./game/jessica-jones";
 import {
   HORN_OF_PROTEUS,
   NEPTUNES_TRIDENT,
@@ -4229,6 +4230,29 @@ export default function App() {
                   >
                     Play card <ArrowRight size={18} />
                   </button>
+                  {/* Actions taken from the hand: Hellcat and Slingshot. */}
+                  {abilityOptions(
+                    inspect.playerId ? seatView(game, inspect.playerId) : game,
+                    inspect.piece,
+                  ).map((a) => (
+                    <button
+                      key={a.id}
+                      className="secondary-button"
+                      disabled={!!a.disabled}
+                      onClick={() => {
+                        const id = inspect.piece!.id;
+                        setInspect(null);
+                        send({
+                          type: "ABILITY",
+                          id,
+                          action: a.id,
+                          playerId: inspect.playerId,
+                        });
+                      }}
+                    >
+                      {a.label}
+                    </button>
+                  ))}
                 </>
               )}
             </div>
@@ -10010,6 +10034,13 @@ function Tabletop({
                             {fneInPlayCaption(s, p) && (
                               <span className="in-play-caption">
                                 {fneInPlayCaption(s, p)}
+                              </span>
+                            )}
+                            {/* Jessica Jones: evidence, pheromone, limb and
+                                squirrel counters. */}
+                            {jessicaJonesCaption(s, p) && (
+                              <span className="in-play-caption">
+                                {jessicaJonesCaption(s, p)}
                               </span>
                             )}
                             {p.exhausted && (

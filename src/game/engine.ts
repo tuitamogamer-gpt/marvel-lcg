@@ -59,6 +59,7 @@ import * as wm from "./wonder-man.js";
 import * as herc from "./hercules.js";
 import * as ava from "./all-versus-all.js";
 import * as lc from "./luke-cage.js";
+import * as jj from "./jessica-jones.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -3592,6 +3593,8 @@ function nativePlayerCardSource(s: GameState, source: string) {
   return !!p && card(p).faction_code !== "encounter";
 }
 function damageProhibition(s: GameState, target: string, panther: boolean) {
+  if (jj.jessicaJonesVillainImmune(s, target))
+    return "Run Them to Ground: the villain cannot take damage until the next villain phase.";
   if (target === s.villain.id && redSkull.redSkullProtected(s))
     return "The Red House prevents damage to Red Skull.";
   if (!jubilee.jubileeCanDamage(s, target))
@@ -4814,6 +4817,9 @@ function applyDamage(
     const defeated =
       deferred ||
       defeatCharacter(s, m, source, attack, false, !!traits.enemyAttack);
+    // Shakedown: after you attack and exactly defeat a minion.
+    if (attack && defeated && !deferred && excess === 0)
+      add(s, ...jj.jessicaJonesExactDefeat(s, m, source));
     if (
       card(m).type_code === "minion" &&
       defeated &&
@@ -5350,6 +5356,8 @@ function defeatCharacter(
   add(s, ...btc.batrocCharacterDefeated(s, source));
   // All Versus All: after a character is defeated, 2 threat.
   add(s, ...ava.avaCharacterDefeated(s));
+  // Circumstantial Evidence: after an enemy is defeated.
+  if (minion) add(s, ...jj.jessicaJonesEnemyDefeated(s));
   if (!minion && enemyAttack && sabretoothDefeat?.attackerId === source) {
     delete (m as SabretoothAttackDefeatPiece).sabretoothAttackDefeatReceipt;
     add(
@@ -5824,6 +5832,8 @@ function advanceVillain(
   add(s, ...daredevil.daredevilVillainDefeated(s, source));
   // All Versus All: a defeated villain is a defeated character.
   add(s, ...ava.avaCharacterDefeated(s));
+  // Circumstantial Evidence: after an enemy is defeated.
+  add(s, ...jj.jessicaJonesEnemyDefeated(s));
   add(s, ...receipts.flatMap((r) => valkyrie.valkyrieEnemyDefeated(s, r)));
   niNativeAchievement(
     s,
@@ -7038,6 +7048,8 @@ function defeatScheme(
   add(s, ...nightcrawlerEncounter.nightcrawlerEncounterSchemeDefeated(s, p));
   // Silk Sense: after you defeat a side scheme.
   add(s, ...silk.silkSideSchemeDefeated(s, p, silkDefeater(s, source) || ""));
+  // Alias Investigations (Response); its Stakeouts leave with it.
+  add(s, ...jj.jessicaJonesSideSchemeDefeated(s, p));
   add(
     s,
     ...iceman.icemanSchemeDefeated(s, p),
@@ -7752,6 +7764,8 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       herc.herculesCostModifier(s, c, physical) +
       // "Sweet Christmas!".
       lc.lukeCageCostModifier(s, c) +
+      // Defend Our City: Team-Up cards cost 1 less this phase.
+      jj.jessicaJonesCostModifier(s, c) +
       fnePack.fnePackCostModifier(s, c, (trait) =>
         captainPackHasTrait(s, "hero", trait),
       ) +
@@ -8368,6 +8382,9 @@ function thwartAction(
   const bishopCable =
     source !== "hero" && (p as Piece).code === "45011" && target !== "main";
   if (bishopCable) s.flags[`bishopCableThwart:${target}`] = source;
+  // Stakeout (Interrupt): 2 additional threat from its scheme.
+  const jjStakeouts = jj.jessicaJonesStakeouts(s, target);
+  n += jj.jessicaJonesThwartBonus(s, target);
   // A thwart, for Embody Pathos.
   s.flags.hercThwarting = true;
   let removed = 0;
@@ -8409,6 +8426,13 @@ function thwartAction(
           ...bps.bpsAfterThwart(s),
         ]
       : [];
+  // Stakeout's evidence counters; Spider-Woman (Mattie Franklin).
+  fearNoEvilResponses.push(
+    ...(beforeThreat > 0 && removed >= beforeThreat
+      ? jj.jessicaJonesStakeoutDefeated(jjStakeouts)
+      : []),
+    ...jj.jessicaJonesAfterThwart(s, source),
+  );
   if (!wasHero) {
     queueAfterThwart(s, fearNoEvilResponses, previousQueue);
     return removed;
@@ -10142,6 +10166,8 @@ export function newGame(config: {
     // Ionic Physiology and Cameo begin the game in play.
     wm.wonderInitialize(s, makePiece);
     herc.herculesInitialize(s, makePiece, shuffle);
+    // Alias Investigations begins the game in play.
+    jj.jessicaJonesInitialize(s, makePiece);
     // Extract the SAME three source-composition IDs before drawing an opening
     // hand. The ordinary40-card deck never contains the setup upgrades.
     for (const effect of spectrum.spectrumSetup(s))
@@ -11587,6 +11613,7 @@ export function playable(s: GameState, p: Piece): string | null {
     wm.wonderPlayRestriction(s, p, wonderPorts) ||
     herc.herculesPlayRestriction(s, p, herculesPorts) ||
     lc.lukeCagePlayRestriction(s, p, lukeCagePorts) ||
+    jj.jessicaJonesPlayRestriction(s, p, jessicaJonesPorts) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -11680,7 +11707,9 @@ export function playable(s: GameState, p: Piece): string | null {
   if (reactionCards.includes(rulesCode(p)))
     return "Available automatically during its reaction window.";
   if (
-    ((c.type_code === "event" && c.text?.includes("<b>Hero Action")) ||
+    ((c.type_code === "event" &&
+      c.text?.includes("<b>Hero Action") &&
+      !c.text?.includes("<b>Alter-Ego Action")) ||
       c.text?.includes("Hero form only")) &&
     s.player.form !== "hero"
   )
@@ -11688,6 +11717,7 @@ export function playable(s: GameState, p: Piece): string | null {
   if (
     c.type_code === "event" &&
     c.text?.includes("<b>Alter-Ego Action") &&
+    !c.text?.includes("<b>Hero Action") &&
     s.player.form !== "alter"
   )
     return "Change to alter-ego form first.";
@@ -12548,6 +12578,7 @@ function play(
       ...wm.wonderEntered(s, p, fromHand),
       ...herc.herculesEntered(s, p, fromHand),
       ...lc.lukeCageEntered(s, p, fromHand),
+      ...jj.jessicaJonesEntered(s, p, fromHand),
       ...whiteout.whiteoutAllyEntered(s, p),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
@@ -12606,6 +12637,7 @@ function play(
       wm.wonderRaisesHitPoints(p) ||
       herc.herculesRaisesHitPoints(p) ||
       lc.lukeCageRaisesHitPoints(p) ||
+      jj.jessicaJonesRaisesHitPoints(p) ||
       ws.winterRaisesHitPoints(p)
     )
       s.player.hp += maxHP(s) - healthBefore;
@@ -12613,7 +12645,8 @@ function play(
       (["01057", "01065", "01081"].includes(rulesCode(p)) ||
         cwh.cwhAnyPlayerControl(s, p) ||
         wm.wonderAnyPlayerControl(s, p) ||
-        lc.lukeCageAnyPlayerControl(s, p)) &&
+        lc.lukeCageAnyPlayerControl(s, p) ||
+        jj.jessicaJonesAnyPlayerControl(s, p)) &&
       s.playerCount > 1
     )
       choosePlayer(
@@ -13055,6 +13088,7 @@ function event(
     wm.wonderEvent(s, p, lightningX) ??
     herc.herculesEvent(s, p) ??
     lc.lukeCageEvent(s, p) ??
+    jj.jessicaJonesEvent(s, p) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13382,6 +13416,14 @@ export function canChangeIdentityForm(
   return (
     !goblinIdentityLocked(s) &&
     storm.stormCanChangeForm(s, to) &&
+    // Incognito Mode: not back to alter-ego form this phase.
+    !(to === "alter" && jj.jessicaJonesCannotChangeToAlter(s)) &&
+    // Work-Life Balance: its additional cost needs a card in hand.
+    !(
+      jj.jessicaJonesWorkLifeCost(s) &&
+      !s.player.hand.length &&
+      !s.flags.jjWorkLifePaid
+    ) &&
     !s.flags.antManCannotChangeUntilTurnEnd &&
     !sandman.sandmanFormLocked(s) &&
     !(
@@ -13407,6 +13449,8 @@ function flip(
   const previousForm = s.player.form;
   const jubileeGroundedPaid = !!s.flags.jubileeGroundedPaid;
   delete s.flags.jubileeGroundedPaid;
+  // Kept until the form check below: a paid cost may have emptied the hand.
+  const jjWorkLifePaid = !!s.flags.jjWorkLifePaid;
   const wasMutant =
     previousForm === "alter" && captainPackHasTrait(s, "hero", "Mutant");
   if (!canChangeIdentityForm(s, target)) {
@@ -13418,10 +13462,16 @@ function flip(
           ? "Claustrophobia prevents changing to hero form."
           : s.flags.antManCannotChangeUntilTurnEnd
             ? "Care for Cassie prevents changing form."
-            : "Targeted for Elimination prevents changing to alter-ego form.",
+            : jj.jessicaJonesCannotChangeToAlter(s)
+              ? "Incognito Mode: you cannot change back to alter-ego form this phase."
+              : jj.jessicaJonesWorkLifeCost(s) && !s.player.hand.length
+                ? "Work-Life Balance: discard 1 card from your hand to change form."
+                : "Targeted for Elimination prevents changing to alter-ego form.",
     );
+    delete s.flags.jjWorkLifePaid;
     return;
   }
+  delete s.flags.jjWorkLifePaid;
   if (counts) need(!s.player.flipped, "You already changed form this turn.");
   if (!magikHandled) {
     const interrupt =
@@ -13453,6 +13503,29 @@ function flip(
       );
       return;
     }
+  }
+  // Work-Life Balance: discard 1 card from your hand as an additional cost.
+  if (jj.jessicaJonesWorkLifeCost(s) && !jjWorkLifePaid) {
+    const options = jj.jessicaJonesWorkLifeOptions(s, counts, target);
+    if (!options.length) {
+      need(
+        !counts,
+        "Work-Life Balance: discard 1 card from your hand to change form.",
+      );
+      log(
+        s,
+        "Work-Life Balance: no card to discard, so the form does not change.",
+      );
+      return;
+    }
+    choose(
+      s,
+      "Work-Life Balance",
+      "Discard 1 card from your hand to change form.",
+      options,
+      counts,
+    );
+    return;
   }
   if (s.heroId === "angel") {
     const current = angel.angelForm(s);
@@ -14055,6 +14128,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...wm.wonderAbilityOptions(s, id, wonderPorts),
     ...herc.herculesAbilityOptions(s, id, herculesPorts),
     ...lc.lukeCageAbilityOptions(s, id, lukeCagePorts),
+    ...jj.jessicaJonesAbilityOptions(s, id, jessicaJonesPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -17567,6 +17641,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...wm.wonderAbilityOptions(s, id, wonderPorts),
     ...herc.herculesAbilityOptions(s, id, herculesPorts),
     ...lc.lukeCageAbilityOptions(s, id, lukeCagePorts),
+    ...jj.jessicaJonesAbilityOptions(s, id, jessicaJonesPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -19069,7 +19144,7 @@ const enchantressPorts: ench.EnchantressPorts = {
     );
   },
   revealBoostCard: (s, p) => warlockPorts.revealBoostCard(s, p),
-  endTurn: (s, discard) => endPlayerTurn(s, discard),
+  endTurn: (s, discard) => endTurnAfterForcedActions(s, discard),
   shufflePlayerDeck: (s) => {
     s.player.deck = shuffle(s, s.player.deck);
     recyclePlayer(s);
@@ -19142,7 +19217,7 @@ const fnePorts: fne.FearNoEvilPorts = {
     const p = find(s, id);
     return p ? allyStat(s, p, "attack") : 0;
   },
-  endTurn: (s, discard) => endPlayerTurn(s, discard),
+  endTurn: (s, discard) => endTurnAfterForcedActions(s, discard),
   cancelBoost: (s, id) => {
     bwPorts.cancelBoostIcons(s, id);
     bwPorts.cancelBoostAbility(s, id);
@@ -24536,7 +24611,10 @@ function nativePutAttachmentTargets(s: GameState, p: Piece) {
     // "Avenge Me!": an ally without one.
     herc.herculesAttachmentTargets(s, p) ??
     // Cruisin' for a Bruisin' and Black Belt.
-    lc.lukeCageAttachmentTargets(s, p, lukeCagePorts.heroName);
+    lc.lukeCageAttachmentTargets(s, p, lukeCagePorts.heroName) ??
+    // Mitigated Threat: a card with an acceleration, amplify, crisis or
+    // hazard icon.
+    jj.jessicaJonesAttachmentTargets(s, p);
   if (native !== null)
     return native.filter((t) => playerAttachmentTarget(s, p, t.id));
   const ally = allyUpgradeTargets(s, p);
@@ -24645,6 +24723,7 @@ export function nativePutIntoPlay(
     ...wm.wonderEntered(s, p),
     ...herc.herculesEntered(s, p),
     ...lc.lukeCageEntered(s, p),
+    ...jj.jessicaJonesEntered(s, p),
     ...whiteout.whiteoutAllyEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
@@ -26279,6 +26358,109 @@ const lukeCagePorts: lc.LukeCagePorts = {
     delete p.pendingDefeat;
   },
 };
+/** Jessica Jones's pack. */
+const jessicaJonesPorts: jj.JessicaJonesPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: (s, playerId) => {
+    revealHidden(s);
+    const view = seatView(s, playerId);
+    view.player.deck = shuffle(s, view.player.deck);
+  },
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  remainingHP: (s, id) => lukeCagePorts.remainingHP(s, id),
+  defeatVillainStage: (s, playerId) => {
+    if (!s.villain) return;
+    s.villain.hp = 0;
+    advanceVillain(s, `hero:${playerId}`);
+  },
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  dealFacedown: (s, playerId) => mutagenPorts.dealEncounter(s, playerId),
+  draw: (s, playerId, n) => {
+    const prev = s.activePlayerId;
+    activateSeat(s, playerId);
+    try {
+      draw(s, n);
+    } finally {
+      activateSeat(s, prev);
+    }
+  },
+  mill: (s, playerId, n) => {
+    const prev = s.activePlayerId;
+    activateSeat(s, playerId);
+    try {
+      return mill(s, n);
+    } finally {
+      activateSeat(s, prev);
+    }
+  },
+  cardCost: (s, p) => cardCost(s, card(p), p),
+  canPlayCost: (s, p) => canPay(s, cardCost(s, card(p), p), [], p.id, p.code),
+  canPlayFromDeck: (s, p, reduction) =>
+    bpsPorts.canPlayFromDeck(s, p, reduction),
+  playFromDeck: (s, p, reduction) =>
+    requestPayment(
+      s,
+      `Calling in Favors · ${card(p).name}`,
+      Math.max(0, cardCost(s, card(p), p) - reduction),
+      [E("play", { piece: p, fromDeck: true })],
+      [],
+      p,
+      true,
+      p.code,
+    ),
+  playable: (s, p) => !playable(s, p),
+  payAndPlay: (s, p) => add(s, E("playRequest", { piece: p })),
+  removeFromGame: (s, id) => movePieceFromPlay(s, id, true),
+  putIntoPlay: (s, p) => {
+    const i = s.player.hand.findIndex((q) => q.id === p.id);
+    if (i >= 0) s.player.hand.splice(i, 1);
+    nativePutIntoPlay(s, p);
+  },
+  schemeTargetsIgnoring: (s) => visionPorts.schemeTargets(s, true, true, true),
+  enemyTargets: (s) => targets(s, "enemy", true),
+  heroStat: (s, playerId, stat) => {
+    const view = seatView(s, playerId);
+    if (stat === "recover") return heroStats(view).recover;
+    return view.player.form === "hero" ? heroStats(view)[stat] : 0;
+  },
+  allyStat: (s, p, stat) => allyStat(s, p, stat),
+  enemyStat: (s, p, stat) =>
+    stat === "attack"
+      ? enemyATK(s, p, s.activePlayerId)
+      : enemySCH(s, p, s.activePlayerId),
+  identityMaxHP: (s, playerId) => maxHP(seatView(s, playerId)),
+  canStatus: (s, id, status) => dsPorts.canAddStatus(s, id, status),
+  canChangeForm: (s, playerId) => canChangeIdentityForm(seatView(s, playerId)),
+  discardFromHand: (s, playerId, id) => {
+    const prev = s.activePlayerId;
+    activateSeat(s, playerId);
+    try {
+      if (!s.player.hand.some((q) => q.id === id)) return false;
+      discardHand(s, id);
+      return true;
+    } finally {
+      activateSeat(s, prev);
+    }
+  },
+  // The Suggestions loop on their own before the turn ends.
+  endTurn: (s, discard) => {
+    endPlayerTurn(s, discard);
+  },
+};
+/** Ending a turn after a module's Forced Actions: Jessica Jones's nemesis
+ * set's Suggestions resolve first. */
+function endTurnAfterForcedActions(s: GameState, discard?: string[]) {
+  const suggestions = jj.jessicaJonesTurnEnding(
+    s,
+    s.activePlayerId,
+    discard || [],
+  );
+  if (suggestions.length) add(s, ...suggestions);
+  else endPlayerTurn(s, discard);
+}
 const avaPorts: ava.AllVersusAllPorts = {
   ...mutagenPorts,
   log: (s, text, kind) => log(s, text, kind),
@@ -28436,6 +28618,8 @@ function enemyATK(s: GameState, p: Piece, originalPlayerId: string): number {
     btc.batrocEnemyStat(s, p, "attack") +
     ench.enchantressEnemyStat(s, p, "attack") +
     mdk.modokEnemyStat(s, p, "attack") +
+    // Purple Man: the highest ATK among characters in play.
+    jj.jessicaJonesEnemyStat(s, p, "attack", jessicaJonesPorts) +
     // Tech-Pac: +1 ATK for each other Tech attachment.
     techno.technoEnemyAttack(s, p) +
     // Hydra Hit Squad: each Hydra minion gets +1 ATK.
@@ -29365,7 +29549,9 @@ function enemySCH(s: GameState, p: Piece, playerId: string): number {
     }) +
     fnePack.fnePackEnemyStat(s, p, "scheme") +
     cw.cwEnemyStat(s, p, "scheme") +
-    silk.silkEnemyStat(s, p, "scheme")
+    silk.silkEnemyStat(s, p, "scheme") +
+    // Purple Man: the highest SCH or THW among characters in play.
+    jj.jessicaJonesEnemyStat(s, p, "scheme", jessicaJonesPorts)
   );
 }
 /** The highest THW among characters in play (Chameleon). */
@@ -29708,11 +29894,17 @@ function nativeIncomingAttackDamage(
   a: NonNullable<GameState["attack"]>,
 ) {
   const raw = Math.max(0, a.base - a.defense);
+  const target = enemyAttackDamageTarget(s, a);
   return Math.max(
     0,
-    (enemyAttackDamageTarget(s, a) === "hero"
-      ? bishop.bishopLimitAttackDamage(s, raw)
-      : raw) - a.prevented,
+    (target === "hero" ? bishop.bishopLimitAttackDamage(s, raw) : raw) -
+      a.prevented -
+      // Echo (Maya Lopez): reduced by her controller's hero's DEF.
+      (target === "hero"
+        ? 0
+        : jj.jessicaJonesAllyAttackReduction(s, target, (playerId) =>
+            jessicaJonesPorts.heroStat(s, playerId, "defense"),
+          )),
   );
 }
 function finishAttack(s: GameState, effect: Effect = E("finishAttack")) {
@@ -30542,6 +30734,13 @@ function finishAttackAfterDamage(
             attackerId: a.attacker,
             performed: !!a.completionRecorded,
           }),
+          // "Now I'm Ticked Off!": after the villain attacks.
+          ...jj.jessicaJonesAfterVillainAttack(
+            s,
+            a.id!,
+            a.attacker,
+            recipientId,
+          ),
           // Cottonmouth's additional attacks and Hulk's rage counter.
           ...lc.lukeCageAfterEnemyAttack(s, {
             token: a.id!,
@@ -31516,6 +31715,7 @@ function reveal(
         ...herc.HERCULES_ENCOUNTER_CODES,
         ...ava.ALL_VERSUS_ALL_CODES,
         ...lc.LUKE_CAGE_ENCOUNTER_CODES,
+        ...jj.JESSICA_JONES_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -31606,6 +31806,9 @@ function reveal(
         ) ||
         (lc.LUKE_CAGE_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
           p.code,
+        ) ||
+        (jj.JESSICA_JONES_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
+          p.code,
         ))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
@@ -31615,6 +31818,8 @@ function reveal(
         fne.fneObligationEntered(p);
         bps.bpsObligationEntered(p);
         falcon.falconObligationEntered(p);
+        // Suggestion: Uses (3 pheromone counters); Indomitable Will.
+        jj.jessicaJonesObligationEntered(s, p);
       }
     }
     // After the reveal window: Hunting Rebel Heroes' Forced Response.
@@ -32060,6 +32265,8 @@ function reveal(
     herc.herculesEncounter(s, p) ??
     // Augmented Jaws: attach to Cottonmouth, otherwise to the villain.
     lc.lukeCageEncounter(s, p) ??
+    // Indomitable Will: pheromone counters on each Suggestion.
+    jj.jessicaJonesEncounter(s, p) ??
     domino.dominoEncounter(s, p) ??
     psylocke.psylockeEncounterReveal(s, p) ??
     bishop.bishopEncounter(s, p) ??
@@ -32779,6 +32986,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     // Hecate: find All Versus All and reveal it.
     ava.avaReveal(state, piece) ??
     lc.lukeCageEncounter(state, piece) ??
+    jj.jessicaJonesEncounter(state, piece) ??
     collector.collectorReveal(state, piece) ??
     badoon.badoonReveal(state, piece) ??
     redSkull.redSkullReveal(state, piece) ??
@@ -33198,6 +33406,19 @@ function treachery(s: GameState, p: Piece) {
       break;
     case "01193":
       add(s, E("revealNext"));
+      break;
+    case "01103":
+      // Shocker's When Revealed through a reveal window: a Criminal minion
+      // that gained surge from Iron Spider's Sinister (31037) resolves its
+      // text here instead of in the minion branch.
+      add(
+        s,
+        ...playerOrder(s)
+          .filter((seat) => seatView(s, seat).player.form === "hero")
+          .map((seat) =>
+            E("damage", { actorId: seat.id, target: "hero", amount: 1 }),
+          ),
+      );
       break;
     default: {
       // A When Revealed ability resolved again outside the reveal window
@@ -33788,6 +34009,7 @@ function resolve(s: GameState, e: Effect) {
   if (herc.resolveHerculesEffect(s, e, herculesPorts)) return;
   if (ava.resolveAllVersusAllEffect(s, e, avaPorts)) return;
   if (lc.resolveLukeCageEffect(s, e, lukeCagePorts)) return;
+  if (jj.resolveJessicaJonesEffect(s, e, jessicaJonesPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -35510,6 +35732,12 @@ function resolve(s: GameState, e: Effect) {
         ...quicksilver.quicksilverBasicUsed(s, e.power),
         // Black Panther: resolve the Special of 1 Black Panther upgrade.
         ...bps.bpsAfterBasicPower(s, s.activePlayerId),
+        // Gather Evidence: an evidence counter on Alias Investigations.
+        ...jj.jessicaJonesAfterBasicPower(
+          s,
+          s.activePlayerId,
+          !!e.basicWasHero,
+        ),
       );
       break;
     case "dvBasicDamageAfter":
@@ -36385,7 +36613,10 @@ function resolve(s: GameState, e: Effect) {
       movePieceFromPlay(s, e.id, false, undefined, true);
       break;
     case "playerSideSchemeLimit": {
-      const schemes = playerSideSchemes(s);
+      // Piecing It All Together does not count against the limit.
+      const schemes = playerSideSchemes(s).filter(
+        jj.jessicaJonesCountsAgainstLimit,
+      );
       const limit = playerSideSchemeLimit(s);
       if (schemes.length <= limit) break;
       const chooserId = e.playerId || s.firstPlayerId;
@@ -36443,6 +36674,7 @@ function resolve(s: GameState, e: Effect) {
         ...silk.silkSchemeDefeated(s, p),
         ...bps.bpsPlayerSchemeDefeated(s, p),
         ...herc.herculesSideReward(s, p),
+        ...jj.jessicaJonesPlayerSchemeDefeated(s, p),
       ];
       add(s, ...rewards.map((e) => ({ ...e, abilityControllerId })));
       break;
@@ -40205,6 +40437,18 @@ function resolve(s: GameState, e: Effect) {
     case "endScheme": {
       const activation = s.scheming;
       if (activation) delete s.flags[`nickInformant:${activation.attacker}`];
+      // Entrapment and "Now I'm Ticked Off!": after the villain schemes.
+      if (activation)
+        add(
+          s,
+          ...jj.jessicaJonesAfterScheme(
+            s,
+            activation.attacker,
+            s.activePlayerId,
+            (s.stats?.threatPlaced || 0) - (activation.threatBefore || 0),
+            jessicaJonesPorts,
+          ),
+        );
       if (activation?.activationAfter)
         add(s, {
           ...activation.activationAfter,
@@ -41954,6 +42198,15 @@ function resolve(s: GameState, e: Effect) {
                 )
               : []),
         );
+      // Reluctant Flier: prevent all of the attack's damage; take 1.
+      if (heroTarget && !s.player.tough)
+        opts.unshift(
+          ...jj.jessicaJonesAttackDamageOptions(
+            s,
+            nativeIncomingAttackDamage(s, a),
+            [E("damageWindow")],
+          ),
+        );
       if (heroTarget)
         opts.unshift(
           ...quicksilverPack.quicksilverPackDamageOptions(
@@ -42518,6 +42771,18 @@ function resolve(s: GameState, e: Effect) {
             { ...e, spdrDefendedHandled: true },
           );
         if (ally) break;
+      }
+      // Gather Evidence (a basic defense) and Leather Jacket.
+      if (e.snapshot?.heroDefended && !e.jjDefendedHandled) {
+        const evidence = jj.jessicaJonesDefended(
+          s,
+          e.snapshot.playerId || s.activePlayerId,
+          !!e.snapshot.basicDefense,
+        );
+        if (evidence.length) {
+          add(s, ...evidence, { ...e, jjDefendedHandled: true });
+          break;
+        }
       }
       if (e.snapshot?.basicDefense && !e.novaBasicHandled) {
         add(
@@ -43431,6 +43696,25 @@ function resolve(s: GameState, e: Effect) {
       antMan.antManPhaseEnded(s);
       // God of Lies: Worlds Collide completed during the player phase.
       if (gol.godOfLiesPlayerPhaseEnded(s, golPorts)) break;
+      // Run Them to Ground: the next villain phase is skipped; an unskipped
+      // villain phase ends the villain's immunity to damage.
+      if (jj.jessicaJonesSkipVillainPhase(s)) {
+        s.phase = "villain";
+        log(s, "Run Them to Ground: the villain phase is skipped.", "phase");
+        add(
+          s,
+          ...towerDefense.towerDefensePlayerPhaseEnded(s),
+          ...zemo.zemoPlayerPhaseEnded(s),
+          ...lc.lukeCagePlayerPhaseEnded(s),
+          ...jj.jessicaJonesPlayerPhaseEnded(s),
+          E("newRound", {
+            badoonEnded: true,
+            growingStrongEnded: true,
+            ironheartEnded: true,
+          }),
+        );
+        break;
+      }
       s.phase = "villain";
       s.villainStep = "threat";
       // Pestilence's blank text boxes end as the villain phase begins.
@@ -43442,6 +43726,8 @@ function resolve(s: GameState, e: Effect) {
         ...zemo.zemoPlayerPhaseEnded(s),
         // Internal Injury: 3 unpreventable damage.
         ...lc.lukeCagePlayerPhaseEnded(s),
+        // Hellcat is discarded at the end of the phase.
+        ...jj.jessicaJonesPlayerPhaseEnded(s),
         E("villainPhaseForcedInterrupts", {
           remaining: [
             ...inheritors.inheritorsVillainPhaseInterrupts(s),
@@ -43676,7 +43962,9 @@ function resolve(s: GameState, e: Effect) {
         ronan.ronanHazard(s) +
         sinisterSix.sixEnemyIcons(s, "hazard") +
         unus.unusHazard(s) +
-        (card(s.scheme.code).scheme_hazard || 0) +
+        (jj.jessicaJonesMainSchemeIconsLost(s)
+          ? 0
+          : card(s.scheme.code).scheme_hazard || 0) +
         s.sideSchemes.reduce(
           (n, p) =>
             n +
@@ -43770,6 +44058,14 @@ function resolve(s: GameState, e: Effect) {
         const effects = storm.stormPhaseEnded(s);
         if (effects.length) {
           add(s, ...effects, { ...e, stormEnded: true });
+          break;
+        }
+      }
+      // Mitigated Threat (Forced Response): at the end of the round.
+      if (!e.jjRoundEnded) {
+        const effects = jj.jessicaJonesRoundEnded(s);
+        if (effects.length) {
+          add(s, ...effects, { ...e, jjRoundEnded: true });
           break;
         }
       }
@@ -44635,6 +44931,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...ws.winterAbilityOptions(s, p.id, winterPorts),
               // Augmented Jaws: spend 2 mental resources to discard it.
               ...lc.lukeCageAbilityOptions(s, p.id, lukeCagePorts),
+              ...jj.jessicaJonesAbilityOptions(s, p.id, jessicaJonesPorts),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),
@@ -45080,8 +45377,18 @@ export function dispatch(state: GameState, command: Command): GameState {
           const commands = forced.length
             ? []
             : fne.fneTurnEnding(s, s.activePlayerId, command.discard || []);
+          // Jessica Jones's nemesis set: the Suggestions' Forced Actions.
+          const suggestions =
+            forced.length || commands.length
+              ? []
+              : jj.jessicaJonesTurnEnding(
+                  s,
+                  s.activePlayerId,
+                  command.discard || [],
+                );
           if (forced.length) add(s, ...forced);
           else if (commands.length) add(s, ...commands);
+          else if (suggestions.length) add(s, ...suggestions);
           else endPlayerTurn(s, command.discard);
         }
       }

@@ -510,7 +510,12 @@ export const icemanAttackEventBonus = (s: GameState, eventId?: string) =>
     ? 1
     : 0;
 export const icemanSchemeIconsSuppressed = (s: GameState, p: Piece) =>
-  globalFlags(s)[`icemanNoIcons:${p.id}`] === s.round;
+  globalFlags(s)[`icemanNoIcons:${p.id}`] === s.round ||
+  // Mitigated Threat (Jessica Jones's pack): the attached card loses each
+  // acceleration, amplify, crisis and hazard icon.
+  allInPlay(s).some(
+    (q) => q.code === "61040" && q.attachedTo === p.id && !isTextBlank(s, q),
+  );
 export function icemanSchemeIcon(
   s: GameState,
   p: Piece,

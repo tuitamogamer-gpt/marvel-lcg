@@ -17,6 +17,7 @@ import { card } from "./card-definitions.js";
 import { identityTextBlank, isTextBlank } from "./card-text.js";
 import { deadpoolTriggeredBlocked } from "./deadpool.js";
 import { statusCards } from "./keywords.js";
+import { rulesCode } from "./rules-code.js";
 import { allInPlay, controller, playerOrder, seatView } from "./team.js";
 import type {
   MutagenEnginePorts,
@@ -528,7 +529,7 @@ export function lukeCagePlayRestriction(
   p: Piece,
   ports: Pick<LukeCagePorts, "hasTrait" | "heroName">,
 ): string | undefined {
-  switch (p.code) {
+  switch (rulesCode(p)) {
     case CRUISIN:
       return lukeCageAttachmentTargets(s, p, ports.heroName)!.length
         ? undefined
@@ -610,7 +611,7 @@ export function lukeCageAttachmentTargets(
 export function lukeCageEvent(s: GameState, p: Piece): Effect[] | null {
   const playerId = s.activePlayerId;
   const luke = seatView(s, playerId).heroId === LUKE_CAGE_ID;
-  switch (p.code) {
+  switch (rulesCode(p)) {
     case HARLEMS_HERO:
       // Give Luke Cage a tough status card; for each tough status card on
       // him, choose a character you control and ready it.

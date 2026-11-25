@@ -1201,6 +1201,16 @@ describe("Surge in Crime native reveal keyword and paid environment action", () 
     expect(s.encounter.dealt).toHaveLength(before + 1);
     expect(minion(s, "31036")).toBeDefined();
   });
+  it("Shocker, a core Criminal minion, resolves its When Revealed in the environment's Surge window", () => {
+    let s = settle(reveal(base(), "31037"));
+    s.player.form = "hero";
+    const hp = s.player.hp;
+    s = settle(reveal(s, "01103"), (v) =>
+      v.prompt?.title.startsWith("When Revealed") ? "text" : undefined,
+    );
+    expect(minion(s, "01103")).toBeDefined();
+    expect(s.player.hp).toBe(hp - 1);
+  });
   it("Spot PUT by an actual boost does not reveal or gain the environment's Surge", () => {
     let s = settle(reveal(base(), "31037"));
     const before = s.encounter.dealt.length;

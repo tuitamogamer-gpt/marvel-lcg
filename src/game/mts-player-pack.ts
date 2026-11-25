@@ -516,7 +516,8 @@ export function mtsPlayerPackResourcesSpent(
       effects = [
         E("damage", { target: s.villain.id, amount: 1, source: "audacity" }),
       ];
-    else if (p.code === "21052")
+    // Determination reprints (Jessica Jones's 61022) share the rules.
+    else if (rulesCode(p) === "21052")
       effects = [
         E("thwart", { target: "main", amount: 1, source: "determination" }),
       ];

@@ -120,6 +120,7 @@
     "test:wonder-man": "node scripts/wonder-man-check.mjs",
     "test:hercules": "node scripts/hercules-check.mjs",
     "test:luke-cage": "node scripts/luke-cage-check.mjs",
+    "test:jessica-jones": "node scripts/jessica-jones-check.mjs",
     "test:civil-war": "node scripts/civil-war-check.mjs"
   },
   "dependencies": {

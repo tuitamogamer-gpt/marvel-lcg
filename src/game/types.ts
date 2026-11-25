@@ -342,6 +342,8 @@ export interface GameState {
   /** Proxima Midnight and Corvus Glaive: the pair out of focus and both
    * villains' remaining stages. */
   towerDefense?: import("./tower-defense.js").TowerDefenseState;
+  /** Jessica Jones's pack: Run Them to Ground's lasting effects. */
+  jessicaJones?: import("./jessica-jones.js").JessicaJonesState;
   /** Original Thanos stages and main schemes, and the Infinity Stone deck. */
   thanos?: import("./thanos.js").ThanosState;
   /** Hela: Odin, the set-aside Journey Through Hel cards and the Victory

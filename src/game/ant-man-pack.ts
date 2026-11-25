@@ -172,7 +172,8 @@ export function antManPackPlayRestriction(
   p: Piece,
   ports: AntManPackPorts,
 ): string | null {
-  if (["12016", "12031"].includes(p.code))
+  // Lay Down the Law reprints (Jessica Jones's 61018) share the rules.
+  if (["12016", "12031"].includes(rulesCode(p)))
     return "Available after you change to a hero form.";
   if (p.code === "12030")
     return "Available after your hero attacks and defeats an enemy.";
@@ -208,7 +209,7 @@ export function antManPackEvent(
   paid: Resource[] = [],
 ): Effect[] | null {
   // Assess the Situation reprints (Civil War's 56053) share the rules.
-  switch (rulesCode(p) === "12033" ? "12033" : p.code) {
+  switch (["12031", "12033"].includes(rulesCode(p)) ? rulesCode(p) : p.code) {
     case "12015":
       return [pack("aid")];
     case "12016":
@@ -324,8 +325,8 @@ function responseCards(
   return s.player.form === "hero"
     ? eventPlaySources(s).filter(
         (p) =>
-          codes.includes(p.code) &&
-          (p.code !== "12031" ||
+          codes.includes(rulesCode(p)) &&
+          (rulesCode(p) !== "12031" ||
             s.player.confused ||
             ports.schemeTargets(s).length > 0) &&
           !used.includes(p.id) &&
@@ -509,7 +510,7 @@ export function resolveAntManPackEffect(
     case "ant-pack:form-paid": {
       const p = eventPlaySource(s, e.id);
       need(
-        p && ["12016", "12031"].includes(p.code),
+        p && ["12016", "12031"].includes(rulesCode(p)),
         "The response card is no longer available to play.",
       );
       ports.queue(

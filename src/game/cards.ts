@@ -69,6 +69,7 @@ import {
   lukeCageHeroStats,
   lukeCageMaxHP,
 } from "./luke-cage.js";
+import { jessicaJonesHealth, jessicaJonesHeroStats } from "./jessica-jones.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -1128,6 +1129,20 @@ export const HEROES = [
       'Stack any number of tough status cards, power Harlem\'s Hero, "Stand with Me!" and "Sweet Christmas!" with them, and lead Heroes for Hire allies.',
     style: "Tough status cards · Leadership",
     complexity: 2,
+  },
+  {
+    id: "jessica_jones",
+    code: "61001a",
+    alter: "61001b",
+    name: "Jessica Jones",
+    identity: "Jessica Jones",
+    aspect: "justice" as Aspect,
+    color: "#6d3a8c",
+    tag: "On the case.",
+    description:
+      'Gather evidence on Alias Investigations with every basic power, spend it on "Big Mistake" and 4K Digital Camcorder, and defeat the villain outright once you have enough.',
+    style: "Evidence counters · Justice",
+    complexity: 3,
   },
 ];
 export const VILLAINS = [
@@ -2569,6 +2584,7 @@ export function deckCodes(
       (hero === "wonder_man" && aspect === "justice") ||
       (hero === "hercules" && aspect === "leadership") ||
       (hero === "luke_cage" && aspect === "leadership") ||
+      (hero === "jessica_jones" && aspect === "justice") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2607,6 +2623,9 @@ export function deckCodes(
           (hero === "nick_fury" && c.code === "50035a") ||
           // Ionic Physiology begins in play through Simon Williams's Setup.
           (hero === "wonder_man" && c.code === "58002") ||
+          // Alias Investigations begins in play through Jessica Jones's
+          // Setup.
+          (hero === "jessica_jones" && c.code === "61002") ||
           (hero === "vision" && c.code === "26002")),
     )
     .flatMap((c) => Array(c.quantity).fill(c.code)) as string[];
@@ -2792,18 +2811,21 @@ const silkCwhStats = <
   s: GameState,
   stats: T,
 ): T =>
-  lukeCageHeroStats(
+  jessicaJonesHeroStats(
     s,
-    herculesHeroStats(
+    lukeCageHeroStats(
       s,
-      wonderHeroStats(
+      herculesHeroStats(
         s,
-        falconHeroStats(
+        wonderHeroStats(
           s,
-          bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
-          () =>
-            aerial(s) ||
-            (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+          falconHeroStats(
+            s,
+            bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
+            () =>
+              aerial(s) ||
+              (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+          ),
         ),
       ),
     ),
@@ -3121,6 +3143,8 @@ export function pieceHP(s: GameState, p: Piece) {
     // Defeat the Hydra and Namora.
     herculesHealth(s, p) +
     // Black Belt.
-    lukeCageHealth(s, p)
+    lukeCageHealth(s, p) +
+    // Innate Inspiration.
+    jessicaJonesHealth(s, p)
   );
 }

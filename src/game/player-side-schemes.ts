@@ -1,4 +1,5 @@
 import { card } from "./card-definitions.js";
+import { scaledKeyword } from "./keywords.js";
 import type { Effect, GameState, Piece } from "./types.js";
 
 /** These cards have one physical home in the common scheme area. */
@@ -17,7 +18,9 @@ export function enterPlayerSideScheme(s: GameState, p: Piece): Effect[] {
   p.playerSideSchemeController = p.ownerId;
   p.counters =
     (card(p).base_threat || 0) *
-    (card(p).base_threat_fixed ? 1 : s.playerCount);
+      (card(p).base_threat_fixed ? 1 : s.playerCount) +
+    // Hinder (Defend Our City).
+    scaledKeyword(card(p), "Hinder", s.playerCount);
   s.sideSchemes.push(p);
   return [
     {
