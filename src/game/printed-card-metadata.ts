@@ -42,6 +42,10 @@ const printedMetadata: Readonly<Record<string, PrintedMetadata>> = {
   "34031": {
     text: "Peril.\n<b>When Revealed</b>: If Dark Phoenix is in play, she activates against you. If Dark Phoenix is not in play, place 1 threat on Consume the World and this card gains surge.",
   },
+  // public/cards/catalog/59040.webp: the printed ability is When Revealed.
+  "59040": {
+    text: "<b>When Revealed</b>: Each minion attacks the player it is engaged with <i>(even if that player is in alter-ego form)</i>. If no minion activates this way, discard cards from the top of the encounter deck until a minion is discarded and reveal that minion.",
+  },
   // public/cards/catalog/32153.webp: printed instruction names a magnet counter.
   "32153": {
     text: "<b>When Revealed</b>: Exhaust each upgrade and support you control. Place 1 magnet counter on the main scheme.\n<hr />\n[star] <b>Boost</b>: Exhaust your identity.",

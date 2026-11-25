@@ -69,6 +69,7 @@ import {
   wonderResourceSources,
   wonderRichestSources,
 } from "./wonder-man.js";
+import { herculesResourceSources } from "./hercules.js";
 import { CARDS, card, heroCard, resources, maxHP } from "./cards.js";
 import { allInPlay, playerOrder, seatView } from "./team.js";
 import { captainResourceSources } from "./captain-america.js";
@@ -304,6 +305,8 @@ function localPaymentSources(
       venomPaymentDamageCostAvailable(s, n),
     ),
   );
+  // Olympus: a wild resource for each Gift card.
+  sources.push(...herculesResourceSources(s));
   sources.push(...hulkResourceSources(s));
   sources.push(
     ...captainPackResourceSources(s),

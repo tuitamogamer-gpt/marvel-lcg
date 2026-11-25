@@ -239,7 +239,7 @@ export function blackWidowPlayRestriction(
   if (["08018", "08033"].includes(p.code) && !hasSpy(s, ports))
     return "Control a Spy character to play this card.";
   if (
-    p.code === "08023" &&
+    rulesCode(p) === "08023" &&
     !ports.identityHasTrait(s, s.activePlayerId, "Avenger")
   )
     return "Your current identity must have the Avenger trait.";
@@ -306,7 +306,7 @@ export function blackWidowResourceSources(
     .filter(
       (p) =>
         !p.exhausted &&
-        (p.code === "08023" ||
+        (rulesCode(p) === "08023" ||
           (p.code === "08007" &&
             targetCode &&
             trait(targetCode, "Preparation"))),

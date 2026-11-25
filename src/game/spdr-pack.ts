@@ -1,6 +1,7 @@
 import raw from "../data/catalog-cards.json" with { type: "json" };
 import core from "../data/core-player.json" with { type: "json" };
 import { allInPlay, controller, seatView } from "./team.js";
+import { rulesCode } from "./rules-code.js";
 import type { AntManTarget } from "./ant-man.js";
 import type { PaymentSource } from "./payment.js";
 import type { Card, Effect, GameState, Option, Piece } from "./types.js";
@@ -178,7 +179,10 @@ export function spdrPackPlayRestriction(
   p: Piece,
   ports: SpdrPackPorts,
 ): string | undefined {
-  if (["31016", "31017", "31023"].includes(p.code) && s.player.form !== "hero")
+  if (
+    ["31016", "31017", "31023"].includes(rulesCode(p)) &&
+    s.player.form !== "hero"
+  )
     return `${card(p).name} is a Hero Action.`;
   if (p.code === "31016" && !techs(s, ports).length)
     return "Repurpose requires a discardable Tech upgrade you control.";
@@ -192,7 +196,7 @@ export function spdrPackPlayRestriction(
     !ports.controlledTraitCards(s, "Web-Warrior").length
   )
     return "Control a Web-Warrior card to play this ally.";
-  if (["31023", "31024"].includes(p.code) && ports.printedHP(s) < 14)
+  if (["31023", "31024"].includes(rulesCode(p)) && ports.printedHP(s) < 14)
     return "Your identity needs at least 14 printed hit points.";
   if (
     p.code === "31019" &&
@@ -254,7 +258,7 @@ export function spdrPackBeforeEvent(
 export function spdrPackEvent(_s: GameState, p: Piece): Effect[] | null {
   if (p.code === "31016") return [P("repurpose")];
   if (p.code === "31017") return [P("thwip")];
-  if (p.code === "31023") return [E("ready", { target: "hero" })];
+  if (rulesCode(p) === "31023") return [E("ready", { target: "hero" })];
   return null;
 }
 export function spdrPackAllyStats(

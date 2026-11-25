@@ -310,7 +310,7 @@ export function cableSideReward(s: GameState, p: Piece): Effect[] {
       E("status", { target: `hero:${seat.id}`, status: "tough" }),
     );
   const kind =
-    p.code === "40018"
+    rulesCode(p) === "40018"
       ? "ally"
       : p.code === "40019"
         ? "weapon"

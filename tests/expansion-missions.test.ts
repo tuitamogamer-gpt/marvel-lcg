@@ -157,6 +157,8 @@ const heroIds = [
   "winter_soldier",
   // Wonder Man's hero pack.
   "wonder_man",
+  // Hercules's hero pack.
+  "hercules",
 ];
 interface MissionConfig {
   heroId: string;
@@ -287,6 +289,9 @@ function ownedPieces(s: GameState, originalIds?: Set<string>): Piece[] {
       // Daredevil's Sense deck and the events tucked under Echo.
       ...(p.senseDeck || []),
       ...(p.echoTucked || []),
+      // Hercules's labor deck and gift deck.
+      ...(p.laborDeck || []),
+      ...(p.giftDeck || []),
       // The encounter cards tucked under an identity (Silk's pack).
       ...(p.encounterTucked || []),
     ];
@@ -650,6 +655,8 @@ function runMission(config: (typeof missions)[number]) {
     ...(s.player.invocationDeck || []),
     ...(s.player.invocationDiscard || []),
     ...(s.player.senseDeck || []),
+    ...(s.player.laborDeck || []),
+    ...(s.player.giftDeck || []),
     ...[...s.player.inPlay, ...(s.player.setAside || [])].filter(
       (p) =>
         !codes.includes(p.code) &&
@@ -1099,8 +1106,8 @@ describe("published expansion starters across every supported mission setting", 
     );
     expect(VILLAINS).toHaveLength(65);
     expect(MODULES).toHaveLength(130);
-    expect(heroIds).toHaveLength(61);
-    expect(missions).toHaveLength(1005524);
+    expect(heroIds).toHaveLength(62);
+    expect(missions).toHaveLength(1022008);
     const redSkullModules = ["hydra_assault", "weap_master", "hydra_patrol"];
     const key = (mission: (typeof missions)[number]) =>
       [
@@ -1112,14 +1119,25 @@ describe("published expansion starters across every supported mission setting", 
       ].join("/");
     const manifest = (list: typeof missions) =>
       list.map((mission) => `${key(mission)} seed${mission.seed}`).sort();
-    // Wonder Man joins as the sixty-first hero, against every scenario and
+    // Hercules joins as the sixty-second hero, against every scenario and
     // supported encounter module. Every earlier name and seed stays in place:
-    // the 989,040 configurations before him hash identically to the complete
-    // grid of 8aba140.
-    expect(missions.filter((m) => m.heroId === "wonder_man")).toHaveLength(
+    // the 1,005,524 configurations before him hash identically to the
+    // complete grid of 7145015.
+    expect(missions.filter((m) => m.heroId === "hercules")).toHaveLength(16484);
+    const herculesGrid = missions.filter((m) => m.heroId !== "hercules");
+    expect(herculesGrid).toHaveLength(1005524);
+    expect(
+      createHash("sha256")
+        .update(manifest(herculesGrid).join("\n"))
+        .digest("hex"),
+    ).toBe("3fde9a0a9d240d3aef06b9ad5884669bfb32334ad7816ded01926c0f06110581");
+    // Wonder Man joined as the sixty-first hero before him, against every
+    // scenario and supported encounter module: the 989,040 configurations
+    // before him hash identically to the complete grid of 8aba140.
+    expect(herculesGrid.filter((m) => m.heroId === "wonder_man")).toHaveLength(
       16484,
     );
-    const wonderGrid = missions.filter((m) => m.heroId !== "wonder_man");
+    const wonderGrid = herculesGrid.filter((m) => m.heroId !== "wonder_man");
     expect(wonderGrid).toHaveLength(989040);
     expect(
       createHash("sha256")
@@ -2026,7 +2044,8 @@ describe("published expansion starters across every supported mission setting", 
     // sets before that, with one configuration per hero, difficulty and
     // scenario that uses the Standard set: the 387,712 configurations before
     // them hash identically to the complete grid of 8387e99.
-    expect(missions.filter((m) => m.variant === "iii")).toHaveLength(7686);
+    expect(missions.filter((m) => m.variant === "iii")).toHaveLength(7812);
+    expect(herculesGrid.filter((m) => m.variant === "iii")).toHaveLength(7686);
     expect(wonderGrid.filter((m) => m.variant === "iii")).toHaveLength(7560);
     expect(winterGrid.filter((m) => m.variant === "iii")).toHaveLength(7434);
     expect(falconGrid.filter((m) => m.variant === "iii")).toHaveLength(7308);
@@ -2893,8 +2912,12 @@ describe("published expansion starters across every supported mission setting", 
     expect(heroGrid.filter((m) => m.variant === "board")).toHaveLength(5824);
     expect(echoGrid.filter((m) => m.variant === "ii")).toHaveLength(6042);
     expect(echoGrid.filter((m) => m.variant === "board")).toHaveLength(5936);
-    expect(missions.filter((m) => m.variant === "ii")).toHaveLength(7686);
-    expect(missions.filter((m) => m.variant === "board")).toHaveLength(7564);
+    expect(missions.filter((m) => m.variant === "ii")).toHaveLength(7812);
+    expect(missions.filter((m) => m.variant === "board")).toHaveLength(7688);
+    expect(herculesGrid.filter((m) => m.variant === "ii")).toHaveLength(7686);
+    expect(herculesGrid.filter((m) => m.variant === "board")).toHaveLength(
+      7564,
+    );
     expect(wonderGrid.filter((m) => m.variant === "ii")).toHaveLength(7560);
     expect(wonderGrid.filter((m) => m.variant === "board")).toHaveLength(7440);
     expect(winterGrid.filter((m) => m.variant === "ii")).toHaveLength(7434);
@@ -3335,10 +3358,10 @@ describe("published expansion starters across every supported mission setting", 
     ).toBe("bfd15ff0e1081015f5b01d55beb096051c63af39d842c8342b0a8e70ad1f6b9e");
     const perShard = (keep: (mission: MissionConfig) => boolean) =>
       partitions.map((partition) => partition.filter(keep).length);
-    // Each shard runs 793 of the 15,860 configurations of a
-    // scenario with all 130 modular sets, 780, 781 or 793 of the 15,738
-    // of a scenario whose fixed or reserved set leaves 129, 768, 769, 780 or 781
-    // of Dark Beast's 15,494, and 36 or 37 of the 732 of
+    // Each shard runs 806 of the 16,120 configurations of a
+    // scenario with all 130 modular sets, 793, 794 or 806 of the 15,996
+    // of a scenario whose fixed or reserved set leaves 129, 781, 782, 793 or 794
+    // of Dark Beast's 15,748, and 37 or 38 of the 744 of
     // Thunderbolts, which allows only its six sets.
     for (const scenario of VILLAINS.filter((v) => v.moduleCount !== 0)) {
       const counts = perShard(
@@ -3346,10 +3369,10 @@ describe("published expansion starters across every supported mission setting", 
       );
       const total = heroIds.length * 2 * scenarioModules(scenario.id).length;
       const allowed: Record<number, number[]> = {
-        15860: [793],
-        15738: [780, 781, 793],
-        15494: [768, 769, 780, 781],
-        732: [36, 37],
+        16120: [806],
+        15996: [793, 794, 806],
+        15748: [781, 782, 793, 794],
+        744: [37, 38],
       };
       expect(allowed[total], `${scenario.id} ${total}`).toBeDefined();
       expect(
@@ -3379,64 +3402,64 @@ describe("published expansion starters across every supported mission setting", 
     expect(
       perShard((mission) => !mission.variant && mission.villainId === "kang"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "the_hood",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((mission) => !mission.variant && mission.villainId === "magog"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((mission) => !mission.variant && mission.villainId === "spiral"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((mission) => !mission.variant && mission.villainId === "mojo"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "morlock_siege",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "on_the_run",
       ),
     ).toEqual([
-      781, 781, 793, 793, 780, 780, 793, 793, 781, 781, 793, 793, 781, 781, 793,
-      793, 781, 781, 793, 793,
+      794, 794, 806, 806, 793, 793, 806, 806, 794, 794, 806, 806, 793, 793, 806,
+      806, 794, 794, 806, 806,
     ]);
     expect(
       perShard((mission) => !mission.variant && mission.villainId === "stryfe"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "juggernaut",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
@@ -3444,82 +3467,82 @@ describe("published expansion starters across every supported mission setting", 
           !mission.variant && mission.villainId === "mister_sinister",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((mission) => !mission.variant && mission.villainId === "unus"),
     ).toEqual([
-      793, 793, 780, 780, 793, 793, 781, 781, 793, 793, 781, 781, 793, 793, 781,
-      781, 793, 793, 781, 781,
+      806, 806, 793, 793, 806, 806, 794, 794, 806, 806, 793, 793, 806, 806, 794,
+      794, 806, 806, 794, 794,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "four_horsemen",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "apocalypse",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "dark_beast",
       ),
     ).toEqual([
-      768, 768, 781, 781, 769, 769, 781, 781, 769, 769, 781, 781, 769, 769, 781,
-      781, 768, 768, 780, 780,
+      781, 781, 794, 794, 781, 781, 793, 793, 781, 781, 794, 794, 782, 782, 794,
+      794, 781, 781, 793, 793,
     ]);
     expect(
       perShard((m) => !m.variant && m.villainId === "fne_kingpin"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((m) => !m.variant && m.villainId === "fne_protection_racket"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((m) => !m.variant && m.villainId === "fne_the_raft_breakout"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((m) => !m.variant && m.villainId === "fne_stop_the_presses"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((m) => !m.variant && m.villainId === "fne_the_getaway"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((m) => !m.variant && m.villainId === "fne_art_museum_heist"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "god_of_lies",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
@@ -3527,36 +3550,36 @@ describe("published expansion starters across every supported mission setting", 
           !mission.variant && mission.villainId === "enchantress_villain",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "baron_zemo",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "thunderbolts",
       ),
     ).toEqual([
-      37, 37, 37, 37, 37, 37, 37, 37, 36, 36, 36, 36, 36, 36, 36, 36, 37, 37,
+      37, 37, 37, 37, 38, 38, 38, 38, 37, 37, 37, 37, 37, 37, 37, 37, 37, 37,
       37, 37,
     ]);
     expect(
       perShard((mission) => !mission.variant && mission.villainId === "modok"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard((mission) => !mission.variant && mission.villainId === "batroc"),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
@@ -3564,48 +3587,48 @@ describe("published expansion starters across every supported mission setting", 
           !mission.variant && mission.villainId === "black_widow_villain",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     expect(
       perShard(
         (mission) => !mission.variant && mission.villainId === "en_sabah_nur",
       ),
     ).toEqual([
-      793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793, 793,
-      793, 793, 793, 793, 793,
+      806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806, 806,
+      806, 806, 806, 806, 806,
     ]);
     // The two scenarios without modular sets each spread over ten of the
     // twenty shards.
     expect(
       perShard((mission) => mission.villainId === "the_wrecking_crew"),
     ).toEqual([
-      0, 0, 12, 12, 0, 0, 12, 12, 0, 0, 13, 13, 0, 0, 12, 12, 0, 0, 12, 12,
+      0, 0, 12, 12, 0, 0, 12, 12, 0, 0, 13, 13, 0, 0, 12, 12, 0, 0, 13, 13,
     ]);
     expect(perShard((mission) => mission.villainId === "sinister_six")).toEqual(
-      [0, 0, 12, 12, 0, 0, 13, 13, 0, 0, 12, 12, 0, 0, 12, 12, 0, 0, 12, 12],
+      [0, 0, 12, 12, 0, 0, 13, 13, 0, 0, 12, 12, 0, 0, 13, 13, 0, 0, 12, 12],
     );
     expect(perShard((mission) => mission.variant === "ii")).toEqual([
-      384, 384, 384, 384, 384, 384, 384, 384, 385, 385, 385, 385, 385, 385, 384,
-      384, 384, 384, 384, 384,
+      391, 391, 391, 391, 391, 391, 391, 391, 390, 390, 390, 390, 390, 390, 390,
+      390, 391, 391, 391, 391,
     ]);
     expect(perShard((mission) => mission.variant === "iii")).toEqual([
-      384, 384, 384, 384, 384, 384, 384, 384, 384, 384, 384, 384, 384, 384, 385,
-      385, 385, 385, 385, 385,
+      390, 390, 390, 390, 390, 390, 390, 390, 391, 391, 391, 391, 391, 391, 391,
+      391, 391, 391, 391, 391,
     ]);
     expect(perShard((mission) => mission.variant === "board")).toEqual([
-      379, 379, 379, 379, 378, 378, 378, 378, 378, 378, 378, 378, 378, 378, 378,
-      378, 378, 378, 378, 378,
+      385, 385, 385, 385, 385, 385, 385, 385, 384, 384, 384, 384, 384, 384, 384,
+      384, 384, 384, 384, 384,
     ]);
-    expect(new Set(missions.map(key)).size).toBe(1005524);
-    expect(new Set(combined.map(key)).size).toBe(1005524);
+    expect(new Set(missions.map(key)).size).toBe(1022008);
+    expect(new Set(combined.map(key)).size).toBe(1022008);
     expect(manifest(combined)).toEqual(manifest(missions));
     expect(partitions.map((partition) => partition.length)).toEqual([
-      ...Array(4).fill(50277),
-      ...Array(16).fill(50276),
+      ...Array(8).fill(51101),
+      ...Array(12).fill(51100),
     ]);
     for (const partition of partitions)
-      expect(new Set(partition.map((mission) => mission.heroId)).size).toBe(61);
+      expect(new Set(partition.map((mission) => mission.heroId)).size).toBe(62);
     for (const heroId of heroIds) {
       const perShard = partitions.map(
         (partition) =>
@@ -3616,9 +3639,9 @@ describe("published expansion starters across every supported mission setting", 
       expect(perShard.reduce((total, count) => total + count, 0)).toBe(16484);
     }
     expect(selectedMissions).toHaveLength(
-      isSharded ? partitions[Number(shardIndex)].length : 1005524,
+      isSharded ? partitions[Number(shardIndex)].length : 1022008,
     );
-    // Hashing every layer of the 1,005,524-configuration manifest takes a few
+    // Hashing every layer of the 1,022,008-configuration manifest takes a few
     // seconds on its own, and the layers' scans about a minute in all.
   }, 120000);
   for (const mission of selectedMissions)

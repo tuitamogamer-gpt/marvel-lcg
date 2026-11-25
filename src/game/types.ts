@@ -525,6 +525,11 @@ export interface GameState {
     /** Events tucked under Echo (Watch and Learn): faceup, not in play, at
      * most three. Each keeps its owner. */
     echoTucked?: Piece[];
+    /** Hercules's labor deck and gift deck (top first): facedown, three
+     * cards each at setup. Labor cards return to the bottom of the labor
+     * deck when they leave play other than into the victory display. */
+    laborDeck?: Piece[];
+    giftDeck?: Piece[];
     /** Encounter cards tucked faceup under this identity (Silk's pack):
      * not in play, discarded to the encounter discard pile. */
     encounterTucked?: Piece[];

@@ -60,6 +60,10 @@ export const CAMEO = "58031";
 export const COORDINATED_EFFORT = "58032";
 export const DISARMING_DEFENSE = "58033";
 export const AVENGERS_COMPOUND = "58034";
+/** Hercules's pack reprints Avengers Compound. */
+const COMPOUND_REPRINT = "59032";
+const isCompound = (p: Piece) =>
+  p.code === AVENGERS_COMPOUND || p.code === COMPOUND_REPRINT;
 
 /** Ionic Physiology: Max 3 cards tucked here. */
 export const TUCK_LIMIT = 3;
@@ -194,6 +198,8 @@ export interface WonderPorts extends MutagenEnginePorts {
   playCard(s: GameState, p: Piece): void;
   /** The player can pay this X-cost card's cost with X = `x`. */
   canPayX(s: GameState, p: Piece, x: number): boolean;
+  /** This card, outside the hand, can be played as if it were in hand. */
+  canPlay(s: GameState, p: Piece): boolean;
 }
 
 const E = (type: string, args: Record<string, unknown> = {}): Effect => ({
@@ -658,6 +664,7 @@ export function wonderPlayRestriction(
           ? "Everywhere All at Once requires a payable X."
           : undefined;
     case AVENGERS_COMPOUND:
+    case COMPOUND_REPRINT:
       return ports.hasTrait(s, "hero", "Avenger")
         ? undefined
         : "Play only if your identity has the Avenger trait.";
@@ -826,7 +833,7 @@ function energyEventsIn(s: GameState, playerId: string): Piece[] {
 export function wonderAbilityOptions(
   s: GameState,
   id: string,
-  ports: Pick<WonderPorts, "heroName">,
+  ports: Pick<WonderPorts, "heroName" | "canPlay">,
 ): Option[] {
   const playerId = s.activePlayerId;
   const p = ownPiece(s, playerId, id);
@@ -891,7 +898,8 @@ export function wonderAbilityOptions(
         );
       return out;
     }
-    case AVENGERS_COMPOUND: {
+    case AVENGERS_COMPOUND:
+    case COMPOUND_REPRINT: {
       // Action: exhaust → tuck an ally from your hand (none tucked) or play
       // the tucked ally as if it were in your hand.
       if (p.exhausted) return [];
@@ -907,6 +915,7 @@ export function wonderAbilityOptions(
               ),
             ]
           : [];
+      if (!ports.canPlay(s, held[0])) return [];
       return [
         O(
           "wonder-compound-play",
@@ -927,9 +936,7 @@ export function wonderCompoundPlayable(s: GameState, id: string): boolean {
   return (
     s.flags[`wonderCompoundPlay:${id}`] === true &&
     s.player.inPlay.some(
-      (q) =>
-        q.code === AVENGERS_COMPOUND &&
-        (q.silkTucked || []).some((x) => x.id === id),
+      (q) => isCompound(q) && (q.silkTucked || []).some((x) => x.id === id),
     )
   );
 }
@@ -939,7 +946,7 @@ export function wonderTakeCompound(
 ): Piece | undefined {
   delete s.flags[`wonderCompoundPlay:${id}`];
   for (const host of s.player.inPlay)
-    if (host.code === AVENGERS_COMPOUND) {
+    if (isCompound(host)) {
       const p = takeFrom(host.silkTucked || [], id);
       if (p) return p;
     }
@@ -948,7 +955,7 @@ export function wonderTakeCompound(
 /** Cards tucked under a player card leave with it: to their owners'
  * discard piles. */
 export function wonderLeavingPlay(s: GameState, p: Piece): void {
-  if (![IONIC_PHYSIOLOGY, AVENGERS_COMPOUND].includes(p.code)) return;
+  if (p.code !== IONIC_PHYSIOLOGY && !isCompound(p)) return;
   const fallback = controller(s, p.id)?.id || s.activePlayerId;
   for (const q of p.silkTucked || []) discardTucked(s, q, fallback);
   delete p.silkTucked;

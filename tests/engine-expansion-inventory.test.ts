@@ -117,6 +117,7 @@ import { TECHNO_CODES } from "../src/game/techno";
 import { WINTER_ALL_SCRIPT_CODES } from "../src/game/winter-soldier";
 import { WHITEOUT_CODES } from "../src/game/whiteout";
 import { WONDER_ALL_SCRIPT_CODES } from "../src/game/wonder-man";
+import { HERCULES_ALL_SCRIPT_CODES } from "../src/game/hercules";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -244,6 +245,9 @@ const badoonCodes = new Set<string>([
   // Wonder Man, his starter deck's justice and basic cards, the energy
   // events from other aspects, the pack's other cards and a reprint.
   ...WONDER_ALL_SCRIPT_CODES,
+  // Hercules, his labor and gift decks, his starter deck's leadership and
+  // basic cards, the pack's other cards and five reprints.
+  ...HERCULES_ALL_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -298,6 +302,7 @@ describe("complete expansion rules inventory", () => {
       "34028",
       "34031",
       "35021",
+      "59040",
     ]);
     for (const [code, boost] of [
       ["04145", 1],
@@ -665,10 +670,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4192);
-    expect(coverage.unsupportedFaces).toBe(359);
-    expect(coverage.dedicatedFaces).toBe(3757);
-    expect(coverage.registeredHeroIds).toHaveLength(66);
+    expect(coverage.executableFaces).toBe(4229);
+    expect(coverage.unsupportedFaces).toBe(322);
+    expect(coverage.dedicatedFaces).toBe(3794);
+    expect(coverage.registeredHeroIds).toHaveLength(67);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -1064,6 +1069,34 @@ describe("complete expansion rules inventory", () => {
       installedUnsupportedDependencies: [],
     });
     for (const code of WONDER_ALL_SCRIPT_CODES)
+      expect(hasExecutableScript(code), code).toBe(true);
+  });
+  it("closes Hercules's hero pack apart from its All Versus All modular set: his labor and gift decks, his nemesis set, his starter deck and the pack's other cards", () => {
+    const hercules = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "hercules",
+    );
+    expect(hercules).toMatchObject({
+      faceCount: 46,
+      executableFaces: 41,
+      installedCardClosure: false,
+    });
+    expect(hercules.unsupportedFaceCodes).toEqual([
+      "59041",
+      "59042",
+      "59043",
+      "59044",
+      "59045",
+    ]);
+    expect(
+      inventory.heroes.find(
+        (hero: { id: string }) => hero.id === "hercules:hercules",
+      ),
+    ).toMatchObject({
+      registeredHeroIds: ["hercules"],
+      installedCardClosure: true,
+      installedUnsupportedDependencies: [],
+    });
+    for (const code of HERCULES_ALL_SCRIPT_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1603,6 +1636,10 @@ describe("complete expansion rules inventory", () => {
         // Wonder Man, his nemesis set, his starter deck's justice and basic
         // cards and the pack's other cards, with a reprint.
         34 -
+        // Hercules, his labor and gift decks, his nemesis set, his starter
+        // deck's leadership and basic cards and the pack's other cards, with
+        // five reprints.
+        37 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2206,7 +2243,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(191);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(192);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

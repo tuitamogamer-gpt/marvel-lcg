@@ -59,6 +59,11 @@ import { bpsHeroStats } from "./black-panther-shuri.js";
 import { falconAllyHealth, falconHeroStats } from "./falcon.js";
 import { winterHealth, winterMaxHP } from "./winter-soldier.js";
 import { wonderHeroStats, wonderMaxHP, wonderRecover } from "./wonder-man.js";
+import {
+  herculesHealth,
+  herculesHeroStats,
+  herculesMaxHP,
+} from "./hercules.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -1089,6 +1094,20 @@ export const HEROES = [
     description:
       "Tuck energy events under Ionic Physiology for ATK and healing, overpay for bigger blasts, and spend his health through Energy Siphon.",
     style: "Overpaid energy events · Justice",
+    complexity: 3,
+  },
+  {
+    id: "hercules",
+    code: "59001a",
+    alter: "59001b",
+    name: "Hercules",
+    identity: "Hercules",
+    aspect: "leadership" as Aspect,
+    color: "#c9962e",
+    tag: "Complete the labors, claim the gifts.",
+    description:
+      "Reveal labors in alter-ego form, complete them with his own attacks and thwarts, and earn gifts that power up his Olympus cards.",
+    style: "Labors and gifts · Leadership",
     complexity: 3,
   },
 ];
@@ -2527,6 +2546,7 @@ export function deckCodes(
       (hero === "falcon" && aspect === "leadership") ||
       (hero === "winter_soldier" && aspect === "aggression") ||
       (hero === "wonder_man" && aspect === "justice") ||
+      (hero === "hercules" && aspect === "leadership") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2693,7 +2713,9 @@ export function maxHP(s: GameState) {
     // Winter Armor and S.H.I.E.L.D. Deputy.
     winterMaxHP(s) +
     // Heroic Conditioning.
-    wonderMaxHP(s)
+    wonderMaxHP(s) +
+    // Nemean Lion Skin, Shield of Perseus and Sword of Peleus.
+    herculesMaxHP(s)
   );
 }
 export function aerial(s: GameState, visited: string[] = []): boolean {
@@ -2746,14 +2768,17 @@ const silkCwhStats = <
   s: GameState,
   stats: T,
 ): T =>
-  wonderHeroStats(
+  herculesHeroStats(
     s,
-    falconHeroStats(
+    wonderHeroStats(
       s,
-      bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
-      () =>
-        aerial(s) ||
-        (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+      falconHeroStats(
+        s,
+        bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
+        () =>
+          aerial(s) ||
+          (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+      ),
     ),
   );
 export function heroStats(s: GameState) {
@@ -3065,6 +3090,8 @@ export function pieceHP(s: GameState, p: Piece) {
     // Spectrum: an energy resource on her tucked card.
     falconAllyHealth(s, p) +
     // Hydra Hit Squad and S.H.I.E.L.D. Deputy.
-    winterHealth(s, p)
+    winterHealth(s, p) +
+    // Defeat the Hydra and Namora.
+    herculesHealth(s, p)
   );
 }

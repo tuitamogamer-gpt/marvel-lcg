@@ -98,6 +98,7 @@ import { TECHNO_CODES } from "./techno.js";
 import { WINTER_ALL_SCRIPT_CODES } from "./winter-soldier.js";
 import { WHITEOUT_CODES } from "./whiteout.js";
 import { WONDER_ALL_SCRIPT_CODES } from "./wonder-man.js";
+import { HERCULES_ALL_SCRIPT_CODES } from "./hercules.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -267,6 +268,7 @@ export const SCRIPTED_HERO_IDS = new Set([
   "falcon",
   "winter_soldier",
   "wonder_man",
+  "hercules",
 ]);
 export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...NIGHTCRAWLER_SCRIPT_CODES,
@@ -466,6 +468,10 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   // Wonder Man, his starter deck's cards and the pack's other cards; Bombs
   // Away reprints 42029.
   ...WONDER_ALL_SCRIPT_CODES,
+  // Hercules, his labor and gift decks, his starter deck's cards and the
+  // pack's other cards; Teamwork, Call for Backup, Limitless Stamina,
+  // Avengers Compound and Quincarrier reprint earlier cards.
+  ...HERCULES_ALL_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",

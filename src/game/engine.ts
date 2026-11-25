@@ -56,6 +56,7 @@ import * as falcon from "./falcon.js";
 import * as ws from "./winter-soldier.js";
 import * as whiteout from "./whiteout.js";
 import * as wm from "./wonder-man.js";
+import * as herc from "./hercules.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -680,7 +681,8 @@ function nativeStatusModifiers(s: GameState, p: StatusState) {
     (magik.magikStats(s).steady ||
       magnetoHero.magnetoHeroStats(s).steady ||
       hoodModular.hoodModularSteady(s) ||
-      ws.winterSteady(s))
+      ws.winterSteady(s) ||
+      herc.herculesSteady(s))
   )
     return { steady: true };
   if (!("code" in p))
@@ -804,7 +806,9 @@ function giveCharacterStatus(
             }).steady ||
             hoodModular.hoodModularSteady(s) ||
             // Winter Armor: you gain steady.
-            ws.winterSteady(identity),
+            ws.winterSteady(identity) ||
+            // Nemean Lion Skin: Hercules gains steady.
+            herc.herculesSteady(identity),
         }
       : nativeStatusModifiers(s, p),
   );
@@ -1023,7 +1027,9 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           cw.cwHeroRetaliate(s, s.activePlayerId) +
           cwh.cwhHeroRetaliate(s) +
           // Captain America's Shield.
-          falcon.falconHeroRetaliate(s)
+          falcon.falconHeroRetaliate(s) +
+          // Shield of Perseus and Gauntlets of Hercules.
+          herc.herculesRetaliate(s)
         : 0)
     );
   const p = find(s, source);
@@ -2308,6 +2314,13 @@ function movePieceFromPlay(
       daredevil.daredevilKeepsSense(s, owner.id, discarded)
     )
       log(s, `${card(p).name} goes to the bottom of the Sense deck.`);
+    // A labor card goes to the bottom of the labor deck instead.
+    else if (
+      !owner.eliminated &&
+      !removed &&
+      herc.herculesKeepsLabor(s, owner.id, discarded)
+    )
+      log(s, `${card(p).name} goes to the bottom of the labor deck.`);
     else if (setAsideOwnerId) {
       const view = seatView(s, setAsideOwnerId);
       view.player.setAside ||= [];
@@ -3228,6 +3241,8 @@ function check(s: GameState) {
         "invocationDiscard",
         "senseDeck",
         "echoTucked",
+        "laborDeck",
+        "giftDeck",
       ] as const) {
         const zone = state[key];
         if (!zone) continue;
@@ -3934,6 +3949,7 @@ function dealDamage(
         kang.kangDamageProhibited(s, target) ??
         fne.fneDamageProhibited(s, target) ??
         cw.cwDamageProhibited(s, target, damageFromAttack, cwPorts, source) ??
+        herc.herculesDamageProhibited(s, target, source, attack) ??
         fne.fneDamageRedirected(s, target, dealt, source, attack, fnePorts))
       : undefined;
   if (prohibition) {
@@ -4750,6 +4766,20 @@ function applyDamage(
     };
   m.damage += n;
   add(s, ...nickFury.nickFuryDamaged(s, m, n, target));
+  // Lernean Hydra: after a character you control attacks and damages it.
+  if (attack && n > 0)
+    add(
+      s,
+      ...herc.herculesMinionDamaged(
+        s,
+        m,
+        source.startsWith("hero:")
+          ? source.slice(5)
+          : source === "hero"
+            ? s.activePlayerId
+            : controller(s, source)?.id,
+      ),
+    );
   track(
     s,
     s.minions.some((x) => x.id === m.id) ? "damageDealt" : "damageTaken",
@@ -4804,6 +4834,10 @@ function allyDefeatInterruptOptions(
   const owner = controller(s, m.id);
   const view = owner ? seatView(s, owner) : s;
   return [
+    // "Avenge Me!": draw 2 cards.
+    ...herc.herculesAllyDefeatOptions(s, m, [
+      E("finishDefeat", { id: m.id, source, attack, enemyAttack }),
+    ]),
     ...doctorStrangeDefeatOptions(view, m, []),
     ...msMarvelRedDaggerOptions(view, m, [], msPorts),
     ...(!usedMajorIds.includes(m.id)
@@ -5203,6 +5237,8 @@ function defeatCharacter(
   const allyController = controller(s, m.id)?.id;
   const sabretoothDefeat = (m as SabretoothAttackDefeatPiece)
     .sabretoothAttackDefeatReceipt;
+  // Defeat the Hydra (Victory 0): to the victory display with its minion.
+  if (minion) add(s, ...herc.herculesHostDefeated(s, m));
   if (minion) add(s, ...nightcrawler.nightcrawlerDefeated(s, source));
   if (!minion) recordMilesEnemyAttackDefeat(s, source, enemyAttack);
   if (minion) add(s, ...bishop.bishopDefeated(s, m, source, true, attack));
@@ -5525,7 +5561,11 @@ function defeatCharacter(
 }
 /** Basic thwarts against a scheme with assault use ATK instead of THW. */
 function schemeAssault(s: GameState, id: string) {
-  return x23.x23Assault(s, id) || morlock.morlockAssault(s, id);
+  return (
+    x23.x23Assault(s, id) ||
+    morlock.morlockAssault(s, id) ||
+    herc.herculesSchemeAssault(s, id)
+  );
 }
 function advanceVillain(
   s: GameState,
@@ -6771,7 +6811,8 @@ function thwart(
     !magik.magikCanRemoveThreat(s, target) ||
     !cable.cableCanRemoveThreat(s, target, source) ||
     !jubilee.jubileeCanRemoveThreat(s, target, source) ||
-    !daredevil.daredevilCanRemoveThreat(s, target, source)
+    !daredevil.daredevilCanRemoveThreat(s, target, source) ||
+    !herc.herculesCanRemoveThreat(s, target, source, !!s.flags.hercThwarting)
   )
     return 0;
   if (n > 0 && !s.flags.additionalThwartPacket) {
@@ -6927,6 +6968,8 @@ function defeatScheme(
   }
   delete s.flags[twistedKey];
   log(s, `${card(p).name} is defeated.`, "good");
+  // Embody Pathos (Victory 0): to the victory display with its scheme.
+  add(s, ...herc.herculesHostDefeated(s, p));
   if (rulesCode(p) === "01166" && p.captured && !isTextBlank(s, p))
     for (const x of p.captured.splice(0)) {
       const owner = s.players.find((a) => a.id === x.ownerId);
@@ -7656,6 +7699,9 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       falcon.falconCostModifier(s, c) +
       // Man on the Wall: the next card you play this phase.
       ws.winterCostModifier(s) +
+      // The Gift of Battle, Wisdom of Athena, Recruitment Drive and
+      // Evaluate Threat.
+      herc.herculesCostModifier(s, c, physical) +
       fnePack.fnePackCostModifier(s, c, (trait) =>
         captainPackHasTrait(s, "hero", trait),
       ) +
@@ -7701,6 +7747,8 @@ function captainPackHasTrait(
   if (techno.technoHasTrait(s, target, trait)) return true;
   // Winter Mask: Spy; S.H.I.E.L.D. Deputy: S.H.I.E.L.D.
   if (ws.winterHasTrait(s, target, trait)) return true;
+  // Defeat the Hydra: the attached minion gains the Elite trait.
+  if (herc.herculesHasTrait(s, target, trait)) return true;
   if (trait === "Aerial" && horsemen.horsemenAerial(s, target)) return true;
   if (db.darkBeastTrait(s, target, trait)) return true;
   if (mdk.modokTrait(s, target, trait)) return true;
@@ -7972,6 +8020,9 @@ function attackAction(
   )
     overkill = true;
   if (source === "hero" && traits.basic && wolverine.wolverineStats(s).piercing)
+    traits.piercing = true;
+  // Sword of Peleus: Hercules's basic attacks gain piercing.
+  if (source === "hero" && traits.basic && herc.herculesBasicPiercing(s))
     traits.piercing = true;
   if (
     source === "hero" &&
@@ -8263,7 +8314,14 @@ function thwartAction(
   const bishopCable =
     source !== "hero" && (p as Piece).code === "45011" && target !== "main";
   if (bishopCable) s.flags[`bishopCableThwart:${target}`] = source;
-  const removed = thwart(s, target, n, ignoreCrisis, source);
+  // A thwart, for Embody Pathos.
+  s.flags.hercThwarting = true;
+  let removed = 0;
+  try {
+    removed = thwart(s, target, n, ignoreCrisis, source);
+  } finally {
+    delete s.flags.hercThwarting;
+  }
   if (bishopCable && removed < beforeThreat)
     delete s.flags[`bishopCableThwart:${target}`];
   if (removed > 0)
@@ -9525,6 +9583,8 @@ function pay(
         );
       } else if (wm.wonderSpendResource(s, id)) {
         // Jet Belt exhausts; Mr. Hollywood's resource only overpays.
+      } else if (herc.herculesSpendResource(s, id)) {
+        // Olympus exhausts.
       } else if (falcon.falconSpendResource(s, id, discardPiece)) {
         // Falcon's Flock: a bird counter comes off.
       } else if (falcon.falconSpendReserve(s, id, p.card)) {
@@ -10027,6 +10087,7 @@ export function newGame(config: {
     falcon.falconInitialize(s, makePiece);
     // Ionic Physiology and Cameo begin the game in play.
     wm.wonderInitialize(s, makePiece);
+    herc.herculesInitialize(s, makePiece, shuffle);
     // Extract the SAME three source-composition IDs before drawing an opening
     // hand. The ordinary40-card deck never contains the setup upgrades.
     for (const effect of spectrum.spectrumSetup(s))
@@ -11466,6 +11527,7 @@ export function playable(s: GameState, p: Piece): string | null {
     ) ||
     ws.winterPlayRestriction(s, p, winterPorts) ||
     wm.wonderPlayRestriction(s, p, wonderPorts) ||
+    herc.herculesPlayRestriction(s, p, herculesPorts) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -12314,6 +12376,7 @@ function play(
     ),
     // Man on the Wall: its reduction was for this card.
     ...ws.winterCardPlayed(s),
+    ...herc.herculesCardPlayed(s, p),
   );
   s.flags.basicAttack = false;
   s.flags.heroKill = false;
@@ -12424,6 +12487,7 @@ function play(
       ...falcon.falconEntered(s, p, true),
       ...ws.winterEntered(s, p, fromHand),
       ...wm.wonderEntered(s, p, fromHand),
+      ...herc.herculesEntered(s, p, fromHand),
       ...whiteout.whiteoutAllyEntered(s, p),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
@@ -12480,6 +12544,7 @@ function play(
       ["29012", "29013", "35004", "43009", "43036", "46004"].includes(p.code) ||
       cwh.cwhRaisesHitPoints(p) ||
       wm.wonderRaisesHitPoints(p) ||
+      herc.herculesRaisesHitPoints(p) ||
       ws.winterRaisesHitPoints(p)
     )
       s.player.hp += maxHP(s) - healthBefore;
@@ -12926,6 +12991,7 @@ function event(
     falcon.falconEvent(s, p) ??
     ws.winterEvent(s, p, paid) ??
     wm.wonderEvent(s, p, lightningX) ??
+    herc.herculesEvent(s, p) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13922,6 +13988,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...techno.technoAbilityOptions(s, id, technoPorts),
     ...ws.winterAbilityOptions(s, id, winterPorts),
     ...wm.wonderAbilityOptions(s, id, wonderPorts),
+    ...herc.herculesAbilityOptions(s, id, herculesPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -17425,6 +17492,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...techno.technoAbilityOptions(s, id, technoPorts),
     ...ws.winterAbilityOptions(s, id, winterPorts),
     ...wm.wonderAbilityOptions(s, id, wonderPorts),
+    ...herc.herculesAbilityOptions(s, id, herculesPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -24386,7 +24454,9 @@ function nativePutAttachmentTargets(s: GameState, p: Piece) {
     // Bambino, S.H.I.E.L.D. Sidearm and S.H.I.E.L.D. Deputy.
     ws.winterAttachmentTargets(s, p, winterPorts) ??
     // Caught in the Crossfire and Coordinated Effort.
-    wm.wonderAttachmentTargets(s, p);
+    wm.wonderAttachmentTargets(s, p) ??
+    // "Avenge Me!": an ally without one.
+    herc.herculesAttachmentTargets(s, p);
   if (native !== null)
     return native.filter((t) => playerAttachmentTarget(s, p, t.id));
   const ally = allyUpgradeTargets(s, p);
@@ -24493,6 +24563,7 @@ export function nativePutIntoPlay(
     ...falcon.falconEntered(s, p),
     ...ws.winterEntered(s, p),
     ...wm.wonderEntered(s, p),
+    ...herc.herculesEntered(s, p),
     ...whiteout.whiteoutAllyEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
@@ -26020,6 +26091,49 @@ const wonderPorts: wm.WonderPorts = {
   playCard: (s, p) => add(s, E("playRequest", { piece: p })),
   canPayX: (s, p, x) =>
     canPay(s, cardCost(s, { ...card(p), cost: x }, p), [], p.id, p.code, false),
+  canPlay: (s, p) => ddPorts.canPlay(s, p, false),
+};
+const herculesPorts: herc.HerculesPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: wonderPorts.shuffleDeck,
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  form: (s, playerId) => seatView(s, playerId).player.form,
+  canChangeToAlter: (s, playerId) =>
+    canChangeIdentityForm(seatView(s, playerId), "alter"),
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  resolveWhenRevealed: wonderPorts.resolveWhenRevealed,
+  makePiece: (s, code) => makePiece(s, code),
+  setAsideNemesisSets: (s) => {
+    for (const seat of playerOrder(s)) setAsideNemesisSet(s, seat.id);
+  },
+  canPutIntoPlay: (s, p) => nativeCanPutIntoPlay(s, p),
+  putIntoPlay: (s, p) => {
+    p.ownerId ||= s.activePlayerId;
+    nativePutIntoPlay(s, p);
+  },
+  canConfuseIdentity: (s, playerId) => {
+    const view = seatView(s, playerId);
+    const p = view.player;
+    const saved = {
+      confused: p.confused,
+      confuseCards: p.confuseCards,
+      stunned: p.stunned,
+      stunCards: p.stunCards,
+      tough: p.tough,
+      toughCards: p.toughCards,
+    };
+    const changed = giveCharacterStatus(view, p, "confused");
+    Object.assign(p, saved);
+    return changed;
+  },
+  removeFromGame: (s, id) => movePieceFromPlay(s, id, true),
+  takeDamageCost: wonderPorts.takeDamageCost,
+  claimDefense: (s) =>
+    gamoraPorts.claimDefense(s, E("hercDefense", { kind: "attack" })),
+  attachUpgrade: (s, id, target) => attachPackUpgrade(s, id, target),
 };
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
@@ -27812,6 +27926,49 @@ function enemyAttack(
       return;
     }
   }
+  // Amadeus Cho and Protect Humanity: the attack goes to an ally instead.
+  if (!friendlySource && !originalTarget) {
+    const redirect = herc.herculesAttackRedirect(s, id, s.activePlayerId);
+    if (redirect.length === 1) {
+      herc.herculesRedirected(
+        s,
+        redirect[0],
+        s.activePlayerId,
+        id,
+        herculesPorts,
+      );
+      originalTarget = redirect[0].id;
+    } else if (redirect.length > 1) {
+      choose(
+        s,
+        "Protect Humanity",
+        `${card(p).name} attacks one of your allies instead. Choose the ally.`,
+        redirect.map((r) =>
+          option(
+            r.id,
+            card(find(s, r.id)!).name,
+            [
+              E("herc:redirected", {
+                redirect: r,
+                enemyId: id,
+                playerId: s.activePlayerId,
+              }),
+              E("enemyAttack", {
+                id,
+                extra,
+                activation,
+                originalTarget: r.id,
+                actorId: s.activePlayerId,
+              }),
+            ],
+            undefined,
+            find(s, r.id)!.code,
+          ),
+        ),
+      );
+      return;
+    }
+  }
   if (!friendlySource && !originalTarget && nickFury.nickFuryStealth(s)) {
     enemyScheme(s, id, extra, {
       ...activation,
@@ -28358,6 +28515,9 @@ function declareDefense(s: GameState) {
           heroCard(view).code,
         ),
       );
+    // Herc's Helm (defense): Hercules defends without a basic defense.
+    if (!defenseBlocked(s, a.attacker))
+      opts.push(...herc.herculesDefenseChoices(s, seat.id));
     const divided = zemo.zemoAllyCost(s);
     for (const ally of friends(view).filter(
       (p) =>
@@ -29239,6 +29399,8 @@ function finishScheme(s: GameState) {
     E("bwMinionSchemeResponses", { id }),
     // Focused Rage: discarded after She-Hulk schemes.
     ...cw.cwAfterScheme(s, id),
+    // Ares: deal yourself a facedown encounter card.
+    ...herc.herculesAfterScheme(s, id),
     E("endScheme"),
   ];
   schemeWindow(s, id, amount, after);
@@ -30185,6 +30347,20 @@ function finishAttackAfterDamage(
               before > 0 &&
               a.gmwReturnedDefender !== target &&
               !find(s, target),
+          }),
+          // Protect Humanity's labor counters and Ares's Axe.
+          ...herc.herculesAfterEnemyAttack(s, {
+            token: a.id!,
+            attackerId: a.attacker,
+            playerId: recipientId,
+            damageTaken: a.damage || 0,
+            heroDefenderId:
+              a.defender === "hero"
+                ? a.targetPlayerId || recipientId
+                : a.defender?.startsWith("hero:")
+                  ? a.defender.slice(5)
+                  : undefined,
+            performed: !!a.completionRecorded,
           }),
           ...hela.helaAfterAttack(s, {
             token: a.id!,
@@ -31135,6 +31311,7 @@ function reveal(
         ...ws.WINTER_ENCOUNTER_CODES,
         ...whiteout.WHITEOUT_CODES,
         ...wm.WONDER_ENCOUNTER_CODES,
+        ...herc.HERCULES_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -31219,7 +31396,10 @@ function reveal(
         (falcon.FALCON_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
           p.code,
         ) ||
-        (wm.WONDER_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
+        (wm.WONDER_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
+        (herc.HERCULES_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
+          p.code,
+        ))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
       if (!s.player.inPlay.some((x) => x.id === p.id)) {
@@ -31669,6 +31849,8 @@ function reveal(
     techno.technoEncounter(s, p) ??
     ws.winterEncounter(s, p) ??
     whiteout.whiteoutEncounter(s, p) ??
+    // Ares's Axe: attach to Ares, otherwise to the villain.
+    herc.herculesEncounter(s, p) ??
     domino.dominoEncounter(s, p) ??
     psylocke.psylockeEncounterReveal(s, p) ??
     bishop.bishopEncounter(s, p) ??
@@ -32384,6 +32566,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     whiteout.whiteoutReveal(state, piece) ??
     // Scythe Strike and Death Cannot Die.
     wm.wonderEncounter(state, piece) ??
+    herc.herculesEncounter(state, piece) ??
     collector.collectorReveal(state, piece) ??
     badoon.badoonReveal(state, piece) ??
     redSkull.redSkullReveal(state, piece) ??
@@ -33204,8 +33387,8 @@ function resolve(s: GameState, e: Effect) {
     !e.thorWindowHandled &&
     eventPlaySources(s).some((p) =>
       e.power === "attack"
-        ? ["06015", "06032", "33017"].includes(p.code)
-        : ["06032", "33017"].includes(p.code),
+        ? ["06015", "06032", "33017", "59021"].includes(p.code)
+        : ["06032", "33017", "59021"].includes(p.code),
     )
   ) {
     add(
@@ -33390,6 +33573,7 @@ function resolve(s: GameState, e: Effect) {
   if (ws.resolveWinterEffect(s, e, winterPorts)) return;
   if (whiteout.resolveWhiteoutEffect(s, e, whiteoutPorts)) return;
   if (wm.resolveWonderEffect(s, e, wonderPorts)) return;
+  if (herc.resolveHerculesEffect(s, e, herculesPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -34859,6 +35043,32 @@ function resolve(s: GameState, e: Effect) {
           break;
         }
       }
+      if (!replaced && power === "attack" && !e.hercBasicHandled) {
+        const packet = {
+          ...continuation,
+          grootBasicHandled: true,
+          gmwBasicHandled: true,
+          cwhBasicHandled: true,
+          silkBasicHandled: true,
+          falconBasicHandled: true,
+          winterBasicHandled: true,
+        };
+        const options = herc.herculesBasicAttackOptions(s, packet);
+        if (options.length) {
+          choose(
+            s,
+            "Basic attack interrupts",
+            "Use Golden Mace before resolving this basic attack?",
+            [
+              ...options,
+              option("continue", "Continue", [
+                { ...packet, hercBasicHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
       if (!replaced && power === "attack" && !e.draxBasicHandled) {
         const packet = {
           ...continuation,
@@ -35450,6 +35660,17 @@ function resolve(s: GameState, e: Effect) {
         (!find(s, e.target) || find(s, e.target)?.code !== e.defeatedCode)
       )
         add(s, ...antPack.antManPackAfterAttackDefeat(s, e.excessDamage));
+      // Prince of Power: after Hercules attacks and defeats an enemy.
+      add(
+        s,
+        ...herc.herculesAfterHeroAttack(
+          s,
+          e.wasMinion
+            ? !find(s, e.target)
+            : !!e.defeatedCode && find(s, e.target)?.code !== e.defeatedCode,
+          Number(e.excessDamage || 0),
+        ),
+      );
       add(
         s,
         ...wolverine.wolverineAfterDefeat(
@@ -36005,6 +36226,7 @@ function resolve(s: GameState, e: Effect) {
         ...fnePack.fnePackSchemeDefeated(s, p),
         ...silk.silkSchemeDefeated(s, p),
         ...bps.bpsPlayerSchemeDefeated(s, p),
+        ...herc.herculesSideReward(s, p),
       ];
       add(s, ...rewards.map((e) => ({ ...e, abilityControllerId })));
       break;
@@ -36675,7 +36897,7 @@ function resolve(s: GameState, e: Effect) {
         e.basic &&
         !e.thorWindowHandled &&
         eventPlaySources(s).some((p) =>
-          ["06015", "06032", "33017"].includes(p.code),
+          ["06015", "06032", "33017", "59021"].includes(p.code),
         ) &&
         !s.player.stunned
       ) {
@@ -37524,7 +37746,9 @@ function resolve(s: GameState, e: Effect) {
       if (
         e.basic &&
         !e.thorWindowHandled &&
-        eventPlaySources(s).some((p) => ["06032", "33017"].includes(p.code)) &&
+        eventPlaySources(s).some((p) =>
+          ["06032", "33017", "59021"].includes(p.code),
+        ) &&
         !s.player.confused
       ) {
         add(
@@ -38420,6 +38644,28 @@ function resolve(s: GameState, e: Effect) {
           break;
         }
       }
+      if (attack && !e.hercAllyHandled && !p.stunned) {
+        const packet = {
+          ...e,
+          amount: e.amount ?? allyStat(s, p, "attack"),
+          winterAllyHandled: true,
+        };
+        const options = herc.herculesAllyAttackOptions(s, p, packet);
+        if (options.length) {
+          choose(
+            s,
+            "Basic attack interrupts",
+            "Use Deathcry's interrupt before this attack?",
+            [
+              ...options,
+              option("continue", "Continue", [
+                { ...packet, hercAllyHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
       if (!e.wonderAllyHandled && !(attack ? p.stunned : p.confused)) {
         const options = wm.wonderAllyPowerOptions(s, p, e, attack, wonderPorts);
         if (options.length) {
@@ -39045,6 +39291,7 @@ function resolve(s: GameState, e: Effect) {
         const removed = thwartAction(s, e.target, amount, p.id);
         // Hawkeye: after an ally makes a basic thwart.
         if (removed !== undefined) add(s, ...wm.wonderAllyThwarted(s, p));
+        if (removed !== undefined) add(s, ...herc.herculesAllyThwarted(s, p));
         // Flying Inhuman and Psionic Inhuman: after this ally thwarts.
         if (Number(removed) > 0)
           add(s, ...mdk.modokAllyThwarted(s, p, e.target));
@@ -39137,6 +39384,7 @@ function resolve(s: GameState, e: Effect) {
                       (card(p).attack_cost || 0) +
                         Number(!!e.cyclopsDust) -
                         Number(e.cyclopsConsequenceReduction || 0) -
+                        Number(e.hercConsequenceReduction || 0) -
                         Number(e.jubileeChamberConsequence || 0) -
                         psylocke.psylockeConsequence(s, p, e.target, true) -
                         mojoGenres.mojoGenreConsequentialReduction(
@@ -40459,6 +40707,28 @@ function resolve(s: GameState, e: Effect) {
               ...options,
               option("continue", "Continue defense", [
                 { ...packet, wonderDisarmingHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
+      if (e.id === "hero" && s.attack && !e.hercDefenseHandled) {
+        const packet = {
+          ...e,
+          amount: e.amount ?? heroStats(s).defense,
+          wonderDisarmingHandled: true,
+        };
+        const options = herc.herculesDefenseOptions(s, packet);
+        if (options.length) {
+          choose(
+            s,
+            "Basic defense interrupts",
+            "Use Gauntlets of Hercules or Herc's Helm as Hercules defends?",
+            [
+              ...options,
+              option("continue", "Continue defense", [
+                { ...packet, hercDefenseHandled: true },
               ]),
             ],
           );
@@ -43297,6 +43567,8 @@ function resolve(s: GameState, e: Effect) {
       add(s, ...doctorStrangeRoundEnded(s));
       // Temporary: discarded from play at the end of the round.
       add(s, ...fnePack.fnePackRoundEnded(s));
+      // Lion of Olympus.
+      add(s, ...herc.herculesRoundEnded(s));
       add(
         s,
         ...playerOrder(s).flatMap((seat) =>

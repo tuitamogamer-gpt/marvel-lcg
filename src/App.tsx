@@ -52,6 +52,12 @@ import {
 } from "./game/wonder-man";
 import { ENCASED_IN_ICE, ICE_LIMIT } from "./game/whiteout";
 import {
+  AVENGERS_COMPOUND as COMPOUND_REPRINT,
+  HERCULES_ID,
+  herculesGiftCount,
+  herculesLaborInPlay,
+} from "./game/hercules";
+import {
   RESOURCE_RESERVE,
   SPECTRUM_ALLY,
   falconTopFaceup,
@@ -10366,6 +10372,39 @@ function Tabletop({
                       </small>
                     </section>
                   )}
+                {s.heroId === HERCULES_ID &&
+                  s.phase !== "mulligan" &&
+                  (s.player.laborDeck || s.player.giftDeck) && (
+                    <section
+                      className="invocation-area labor-area"
+                      aria-label="Labor and gift decks"
+                    >
+                      <span className="table-group-label">
+                        LABOR · GIFT DECKS
+                      </span>
+                      <div className="table-piles">
+                        <TablePile
+                          kind="hero"
+                          count={s.player.laborDeck?.length || 0}
+                          label="Labor deck"
+                        />
+                        <TablePile
+                          kind="hero"
+                          count={s.player.giftDeck?.length || 0}
+                          label="Gift deck"
+                        />
+                      </div>
+                      <small>
+                        {plural(
+                          herculesGiftCount(s, s.activePlayerId),
+                          "Gift card",
+                        )}
+                        {herculesLaborInPlay(s)
+                          ? ` · ${card(herculesLaborInPlay(s)!).name} in play`
+                          : ""}
+                      </small>
+                    </section>
+                  )}
                 {s.heroId === "daredevil" &&
                   s.phase !== "mulligan" &&
                   (s.player.senseDeck || []).length > 0 && (
@@ -10557,7 +10596,7 @@ function Tabletop({
                     <section
                       key={host.id}
                       className="attached-event-area silk-tucked-area"
-                      aria-label={`${[RESOURCE_RESERVE, SPECTRUM_ALLY, IONIC_PHYSIOLOGY, AVENGERS_COMPOUND].includes(host.code) ? "Cards" : "Encounter cards"} tucked under ${card(host).name}`}
+                      aria-label={`${[RESOURCE_RESERVE, SPECTRUM_ALLY, IONIC_PHYSIOLOGY, AVENGERS_COMPOUND, COMPOUND_REPRINT].includes(host.code) ? "Cards" : "Encounter cards"} tucked under ${card(host).name}`}
                     >
                       <span className="table-group-label">
                         TUCKED UNDER {card(host).name.toUpperCase()} ·{" "}

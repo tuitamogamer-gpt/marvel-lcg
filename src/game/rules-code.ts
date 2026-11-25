@@ -82,6 +82,11 @@ const nativeAliases = new Map<string, string>([
   ["54021", "50054"],
   // Wonder Man: Bombs Away.
   ["58017", "42029"],
+  ["59021", "06032"],
+  ["59022", "40018"],
+  ["59027", "31023"],
+  ["59032", "58034"],
+  ["59034", "08023"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));
