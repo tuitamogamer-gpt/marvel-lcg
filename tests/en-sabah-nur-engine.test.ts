@@ -240,7 +240,7 @@ describe("En Sabah Nur: original source", () => {
       ...CLAN_AKKABA_CODES,
     ])
       expect(hasExecutableScript(code), code).toBe(true);
-    expect(MODULES.slice(-47, -45).map((m) => m.id)).toEqual([
+    expect(MODULES.slice(-48, -46).map((m) => m.id)).toEqual([
       "celestial_tech",
       "clan_akkaba",
     ]);

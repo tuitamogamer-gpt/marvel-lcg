@@ -190507,8 +190507,8 @@
       },
       "installedRegistry": {
         "code": "54034",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -190544,8 +190544,8 @@
       },
       "installedRegistry": {
         "code": "54035",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -190578,8 +190578,8 @@
       },
       "installedRegistry": {
         "code": "54036",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -190619,8 +190619,8 @@
       },
       "installedRegistry": {
         "code": "54037",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -263203,15 +263203,15 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "a3f85e1c8368fdf0c97057819fd6f712b974f6ea2efb4a436e621479147624c4",
+    "src/game/engine.ts": "dace018300ba8848d948a623c0e7bd3aeb5b46c8853622f91a303755450855a0",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
     "src/game/scripts/types.ts": "7c911c5060b6d6945391256137de71ac00a4adb75b5765040b7a6f0a71dbe2fc",
     "src/game/script-registry.ts": "6914c40870648556608434bd91e7ba4570f9f7c522037b97b082cd9bac33aeb3",
     "src/game/keywords.ts": "23c0b1b3ec10b57906f5412b8f5dc29039600a03c15d14c538a9246dfac2c4dc",
-    "src/game/engine-support.ts": "2a29d5874d4d4c86fcedacb31a112014541b0706b48e968bd71cc4317266f242",
-    "src/game/cards.ts": "4861ff12c4cb843402722dae84b08efc60842a79d17cc0eb8f277ba8e0afad36",
+    "src/game/engine-support.ts": "6c8fc43e229f9a3ad4d4b3560a2e7a8e9d5fe53b53d71484dc8f0bbd21f2f122",
+    "src/game/cards.ts": "ee10d640c475b9b3686ebc1635f48d02cc75c76ad9da51f50c088db473927e46",
     "src/game/catalog.ts": "9d827d4680c8d61f3007e186d34b5c5ff783487ff8454d48404bff976e58f171",
     "src/game/combat.ts": "bb9c574ac2821ce2a7e0f111c03351d6557eed8e6e73b640a5a9e2b6227ad3e0",
     "src/game/presentation.ts": "3c07649cd1a30fe3983bfb6259bc5e906b601ed991ea01b4930a8a80b8f65f33",
@@ -263291,6 +263291,7 @@
     "src/game/falcon.ts": "85e3c6eeb09275044b23e1d42aedaf5fb0082d0510010aa0814303becc449fa1",
     "src/game/techno.ts": "afba06dc3d7a8b706e0d0bb5c25659f1c604c1ce63997bfa3f28ec466e3af2bc",
     "src/game/winter-soldier.ts": "486f15ffd1acb2f8767c635f456cbcf0036ed368e5dfc2d05fa79131404b8e28",
+    "src/game/whiteout.ts": "f0255097bd521b375472e9e6868cc509c5e53bfb7df36a4cba3fe719f902b206",
     "src/game/reveal-window.ts": "33941f948c63a1e17da531bfe8e2c291426a513556324d28f301455892ef7026",
     "src/game/black-widow.ts": "96238d58d465e37f13bb0c970ca96fc436f2bfc8aa52f1c379f2ea00c8570295",
     "src/game/doctor-strange.ts": "ff1f05c0b4ae868929445b9a813ac56caadb60db3d8f4ea0d03213903bbb0f4a",
@@ -288008,9 +288009,9 @@
   },
   "installedRegistryCoverage": {
     "total": 4551,
-    "executableFaces": 4154,
-    "unsupportedFaces": 397,
-    "dedicatedFaces": 3719,
+    "executableFaces": 4158,
+    "unsupportedFaces": 393,
+    "dedicatedFaces": 3723,
     "dedicatedCodes": [
       "02001a",
       "02001b",
@@ -291148,6 +291149,10 @@
       "54031",
       "54032",
       "54033",
+      "54034",
+      "54035",
+      "54036",
+      "54037",
       "55001",
       "55002",
       "55003",
@@ -291992,6 +291997,7 @@
       "weap_master",
       "western",
       "whispers_of_paranoia",
+      "whiteout",
       "wrecking_crew_modular",
       "young_avengers",
       "zero_tolerance",
@@ -293896,6 +293902,20 @@
           "53042"
         ],
         "faceCount": 5,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "whiteout",
+        "name": "Whiteout",
+        "faceCodes": [
+          "54034",
+          "54035",
+          "54036",
+          "54037"
+        ],
+        "faceCount": 4,
         "unsupportedFaceCodes": [],
         "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
@@ -296245,14 +296265,9 @@
         "code": "winter",
         "name": "Winter Soldier",
         "faceCount": 38,
-        "executableFaces": 34,
-        "unsupportedFaceCodes": [
-          "54034",
-          "54035",
-          "54036",
-          "54037"
-        ],
-        "installedCardClosure": false,
+        "executableFaces": 38,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
       },
       {
@@ -318976,26 +318991,26 @@
       },
       {
         "code": "54034",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "54035",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "54036",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "54037",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {

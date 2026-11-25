@@ -9,10 +9,12 @@ import assert from "node:assert/strict";
 // Winter Soldier through the public UI: Bucky Barnes's Cybernetically
 // Enhanced putting Cybernetic Arm into play, Winter Rifle boosting his basic
 // attack, Safe House #30 bringing a minion out of the encounter deck, High-Tech
-// Armament discarded by its Hero Action, and a board with Crossbones' nemesis
-// set, Bambino and S.H.I.E.L.D. Sidearm with their ammo counters and the
-// pack's upgrades, supports and allies, at four widths, with accessibility and
-// layout audits and exact reloads. Card rules are covered by the engine tests.
+// Armament discarded by its Hero Action, the Whiteout set's Encased in Ice
+// broken by his basic attack, and a board with Crossbones' nemesis set,
+// Slippery Conditions, Bambino and S.H.I.E.L.D. Sidearm with their ammo
+// counters and the pack's upgrades, supports and allies, at four widths, with
+// accessibility and layout audits and exact reloads. Card rules are covered
+// by the engine tests.
 const output = process.env.OUTPUT_DIR || "output/winter-soldier/browser";
 const url = process.env.BASE_URL || "http://127.0.0.1:5174";
 const widths = (process.env.WINTER_SOLDIER_VIEWPORTS || "1280,768,390,320")
@@ -51,7 +53,8 @@ await build({
       " else if(kind==='rifle'){result.rifle=take('54011',s.player.inPlay).id;}",
       " else if(kind==='safehouse'){result.house=take('54007',s.player.inPlay).id;const merc=encounter('01101');s.encounter.deck.splice(5,0,merc);result.merc=merc.id;}",
       " else if(kind==='armament'){const cb=encounter('54028');cb.engagedWith=s.activePlayerId;s.minions.push(cb);const a=encounter('54030');a.attachedTo=cb.id;s.attachments.push(a);result.crossbones=cb.id;result.armament=a.id;}",
-      " else if(kind==='board'){const cb=encounter('54028');cb.engagedWith=s.activePlayerId;s.minions.push(cb);const merc=encounter('54031');merc.engagedWith=s.activePlayerId;s.minions.push(merc);const squad=encounter('54029');squad.counters=3;s.sideSchemes.push(squad);const bambino=take('54018',s.player.inPlay);bambino.attachedTo='hero:'+s.activePlayerId;bambino.counters=2;const deathlok=take('54013',s.player.inPlay);const sidearm=take('54020',s.player.inPlay);sidearm.attachedTo=deathlok.id;sidearm.counters=3;const captain=take('54012',s.player.inPlay);const deputy=take('54033',s.player.inPlay);deputy.attachedTo=captain.id;for(const code of ['54002','54007','54008','54009','54010','54011','54017','54019','54032'])take(code,s.player.inPlay);result.crossbones=cb.id;}",
+      " else if(kind==='ice'){const blizzard=encounter('54034');blizzard.engagedWith=s.activePlayerId;s.minions.push(blizzard);const ice=encounter('54035');ice.attachedTo='hero:'+s.activePlayerId;ice.damage=1;s.attachments.push(ice);result.blizzard=blizzard.id;result.ice=ice.id;}",
+      " else if(kind==='board'){const cb=encounter('54028');cb.engagedWith=s.activePlayerId;s.minions.push(cb);const slippery=encounter('54036');slippery.counters=3;s.sideSchemes.push(slippery);const merc=encounter('54031');merc.engagedWith=s.activePlayerId;s.minions.push(merc);const squad=encounter('54029');squad.counters=3;s.sideSchemes.push(squad);const bambino=take('54018',s.player.inPlay);bambino.attachedTo='hero:'+s.activePlayerId;bambino.counters=2;const deathlok=take('54013',s.player.inPlay);const sidearm=take('54020',s.player.inPlay);sidearm.attachedTo=deathlok.id;sidearm.counters=3;const captain=take('54012',s.player.inPlay);const deputy=take('54033',s.player.inPlay);deputy.attachedTo=captain.id;for(const code of ['54002','54007','54008','54009','54010','54011','54017','54019','54032'])take(code,s.player.inPlay);result.crossbones=cb.id;}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
       "}",
@@ -283,6 +286,27 @@ try {
     await resumeExact();
     checks.push(`${width}: High-Tech Armament's Hero Action discards it`);
 
+    // Encased in Ice: Winter Soldier can attack only it; with 3 damage it
+    // breaks.
+    data = fixture("ice");
+    await open(width, data.state);
+    for (const name of ["Blizzard", "Encased in Ice"]) await onBoard(name);
+    await onBoard("Encased in Ice damage: 1 of 3");
+    await audit("ice", width);
+    await page.getByRole("button", { name: /Attack\s*Deal damage/ }).click();
+    s = await settle();
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.ice),
+      "Encased in Ice breaks",
+    );
+    assert.equal(
+      s.minions.find((p) => p.id === data.blizzard)?.damage,
+      0,
+      "Blizzard is not attacked",
+    );
+    await resumeExact();
+    checks.push(`${width}: Winter Soldier breaks out of Encased in Ice`);
+
     // The board: Crossbones' nemesis set, the ammo upgrades and the pack's
     // cards.
     data = fixture("board");
@@ -291,6 +315,7 @@ try {
       "Crossbones",
       "Hydra Mercenary",
       "Hydra Hit Squad",
+      "Slippery Conditions",
       "Bambino",
       "S.H.I.E.L.D. Sidearm",
       "Deathlok",

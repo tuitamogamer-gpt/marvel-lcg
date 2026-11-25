@@ -2298,6 +2298,8 @@ export const MODULES = [
   { id: "extreme_risk", name: "Extreme Risk", difficulty: 3 },
   // Falcon's hero pack.
   { id: "techno", name: "Techno", difficulty: 3 },
+  // Winter Soldier's hero pack.
+  { id: "whiteout", name: "Whiteout", difficulty: 3 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(

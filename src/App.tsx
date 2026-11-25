@@ -44,6 +44,7 @@ import { ATLAS, ATLAS_LIMIT, GROW_INVULNERABLE } from "./game/growing-strong";
 import { ENERGY_TRUNCHEON } from "./game/extreme-risk";
 import { TECH_PAC } from "./game/techno";
 import { HIGH_TECH_ARMAMENT } from "./game/winter-soldier";
+import { ENCASED_IN_ICE, ICE_LIMIT } from "./game/whiteout";
 import {
   RESOURCE_RESERVE,
   SPECTRUM_ALLY,
@@ -6909,6 +6910,13 @@ function AttachedCards({
             {p.code === "04065" && (
               <small aria-label={`Crossbones' Armor damage: ${p.damage} of 5`}>
                 {p.damage}/5 damage
+              </small>
+            )}
+            {p.code === ENCASED_IN_ICE && (
+              <small
+                aria-label={`Encased in Ice damage: ${p.damage} of ${ICE_LIMIT}`}
+              >
+                {p.damage}/{ICE_LIMIT} damage
               </small>
             )}
             {["27137", "27138", "27139"].includes(p.code) && (

@@ -96,6 +96,7 @@ import { EXTREME_RISK_CODES } from "./extreme-risk.js";
 import { FALCON_ALL_SCRIPT_CODES } from "./falcon.js";
 import { TECHNO_CODES } from "./techno.js";
 import { WINTER_ALL_SCRIPT_CODES } from "./winter-soldier.js";
+import { WHITEOUT_CODES } from "./whiteout.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -458,6 +459,8 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   // pack's other cards; One by One and Nick Fury, Sr. reprint 28014 and
   // 50054.
   ...WINTER_ALL_SCRIPT_CODES,
+  // Winter Soldier's pack: the Whiteout modular set.
+  ...WHITEOUT_CODES,
   "60025",
   "60051",
   "60056",

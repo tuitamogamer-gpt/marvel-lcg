@@ -54,6 +54,7 @@ import * as bps from "./black-panther-shuri.js";
 import * as er from "./extreme-risk.js";
 import * as falcon from "./falcon.js";
 import * as ws from "./winter-soldier.js";
+import * as whiteout from "./whiteout.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -4238,8 +4239,14 @@ function dealDamage(
       E("heroAttackResponses", {
         target,
         wasMinion: card(original).type_code === "minion",
-        defeatedCode: code,
-        excessDamage: result.excessDamage,
+        // Encased in Ice is not an enemy.
+        defeatedCode:
+          whiteout.whiteoutIce(s, target) ||
+          original.code === whiteout.ENCASED_IN_ICE
+            ? undefined
+            : code,
+        excessDamage:
+          original.code === whiteout.ENCASED_IN_ICE ? 0 : result.excessDamage,
         actualDamage: result.actualDamage,
         mandatory: false,
         afterAttack: true,
@@ -4542,6 +4549,9 @@ function applyDamage(
     return result;
   }
   if (n <= 0) return none;
+  // Encased in Ice keeps 3 damage; the rest moves to its character.
+  const ice = whiteout.whiteoutIceDamaged(s, target, n, whiteoutPorts);
+  if (ice) return ice;
   if (
     (target === s.villain.id || s.minions.some((p) => p.id === target)) &&
     (((source === "hero" ||
@@ -5228,6 +5238,9 @@ function defeatCharacter(
     movePieceFromPlay(s, m.id, false, undefined, true);
   // Fixer: Victory 1.
   else if (minion && techno.technoVictoryMinion(m) && !textWasBlank)
+    movePieceFromPlay(s, m.id, false, undefined, true);
+  // Blizzard: Victory 1.
+  else if (minion && whiteout.whiteoutVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
   // The beguiled Trickster Magic minions: Victory 1.
   else if (minion && ench.enchantressVictoryMinion(m) && !textWasBlank)
@@ -7262,11 +7275,23 @@ export function targets(
   group: string,
   attack = false,
   thwarting = true,
+  // The attacking character: the active identity unless an ally is named.
+  attacker = "hero",
+  // A basic attack: Encased in Ice can be its target.
+  basic = false,
 ): { id: string; label: string; code?: string }[] {
   switch (group) {
     case "character":
       return [...targets(s, "friendly"), ...targets(s, "enemy")];
-    case "enemy":
+    case "enemy": {
+      // Encased in Ice: its character can attack only it.
+      const iceLimit =
+        attack && basic
+          ? whiteout.whiteoutAttackLimit(
+              s,
+              attacker === "hero" ? `hero:${s.activePlayerId}` : attacker,
+            )
+          : null;
       return [
         ...(!attack ||
         nebula.nebulaIgnoresRestrictions(s).guard ||
@@ -7306,8 +7331,11 @@ export function targets(
           label: card(p).name,
           code: p.mariaControlled ? undefined : p.code,
         })),
+        // Encased in Ice: any player can attack it as if it were a minion.
+        ...(attack && basic ? whiteout.whiteoutIceTargets(s) : []),
       ].filter(
         (t) =>
+          (!iceLimit || iceLimit.includes(t.id)) &&
           cable.cableCanDamage(s, t.id) &&
           (!attack ||
             (globalMagnetoHeroAttackAllowed(s, t.id) &&
@@ -7319,6 +7347,7 @@ export function targets(
               (t.id !== s.villain.id ||
                 !mystique.mystiqueVillainAttackProhibited(s, mystiquePorts)))),
       );
+    }
     case "minion":
       return s.minions.map((p) => ({
         id: p.id,
@@ -7757,7 +7786,14 @@ function targetPrompt(s: GameState, e: Effect) {
   const list = (
     character && source !== "hero" && e.action.type === "allyAction"
       ? niAllyTargets(s, character as Piece, e.action.kind)
-      : targets(s, e.group, !!e.action.attack, !!e.action.action)
+      : targets(
+          s,
+          e.group,
+          !!e.action.attack,
+          !!e.action.action,
+          "hero",
+          !!e.action.basic,
+        )
   ).filter(
     (t) =>
       (!e.exclude || t.id !== e.exclude) &&
@@ -8003,7 +8039,7 @@ function attackAction(
     !(
       source !== "hero"
         ? niAllyTargets(s, p as Piece, "attack")
-        : targets(s, "enemy", true)
+        : targets(s, "enemy", true, true, "hero", !!traits.basic)
     ).some((t) => t.id === target)
   ) {
     log(s, "The attack has no eligible target.");
@@ -10039,58 +10075,61 @@ export function newGame(config: {
                                               "mot",
                                             ].includes(c.set_code || "")
                                           ? "toafk"
-                                          : c.set_code === techno.TECHNO_SET
-                                            ? "falcon"
-                                            : c.set_code === er.EXTREME_RISK_SET
-                                              ? "bp"
+                                          : c.set_code === whiteout.WHITEOUT_SET
+                                            ? "winter"
+                                            : c.set_code === techno.TECHNO_SET
+                                              ? "falcon"
                                               : c.set_code ===
-                                                  gs.GROWING_STRONG_SET
-                                                ? "silk"
-                                                : c.set_code === "exodus"
-                                                  ? "gambit"
-                                                  : c.set_code === "sauron"
-                                                    ? "iceman"
-                                                    : c.set_code ===
-                                                        "crazy_gang"
-                                                      ? "ncrawler"
+                                                  er.EXTREME_RISK_SET
+                                                ? "bp"
+                                                : c.set_code ===
+                                                    gs.GROWING_STRONG_SET
+                                                  ? "silk"
+                                                  : c.set_code === "exodus"
+                                                    ? "gambit"
+                                                    : c.set_code === "sauron"
+                                                      ? "iceman"
                                                       : c.set_code ===
-                                                          "hellfire"
-                                                        ? "magneto"
+                                                          "crazy_gang"
+                                                        ? "ncrawler"
                                                         : c.set_code ===
-                                                            "arcade"
-                                                          ? "jubilee"
+                                                            "hellfire"
+                                                          ? "magneto"
                                                           : c.set_code ===
-                                                              "reavers"
-                                                            ? "rogue"
+                                                              "arcade"
+                                                            ? "jubilee"
                                                             : c.set_code ===
-                                                                "deathstrike"
-                                                              ? "wolv"
+                                                                "reavers"
+                                                              ? "rogue"
                                                               : c.set_code ===
-                                                                  "shadow_king"
-                                                                ? "storm"
+                                                                  "deathstrike"
+                                                                ? "wolv"
                                                                 : c.set_code ===
-                                                                    "ironspider_sinister"
-                                                                  ? "spdr"
+                                                                    "shadow_king"
+                                                                  ? "storm"
                                                                   : c.set_code ===
-                                                                      "inheritors"
-                                                                    ? "spiderham"
+                                                                      "ironspider_sinister"
+                                                                    ? "spdr"
                                                                     : c.set_code ===
-                                                                        "zzzax"
-                                                                      ? "ironheart"
+                                                                        "inheritors"
+                                                                      ? "spiderham"
                                                                       : c.set_code ===
-                                                                          "armadillo"
-                                                                        ? "nova"
-                                                                        : [
-                                                                              "goblin_gimmicks",
-                                                                              "a_mess_of_things",
-                                                                              "power_drain",
-                                                                              "running_interference",
-                                                                            ].includes(
-                                                                              c.set_code ||
-                                                                                "",
-                                                                            )
-                                                                          ? "gob"
-                                                                          : "core")) ||
+                                                                          "zzzax"
+                                                                        ? "ironheart"
+                                                                        : c.set_code ===
+                                                                            "armadillo"
+                                                                          ? "nova"
+                                                                          : [
+                                                                                "goblin_gimmicks",
+                                                                                "a_mess_of_things",
+                                                                                "power_drain",
+                                                                                "running_interference",
+                                                                              ].includes(
+                                                                                c.set_code ||
+                                                                                  "",
+                                                                              )
+                                                                            ? "gob"
+                                                                            : "core")) ||
           (c.set_code ===
             (v.id === "magneto"
               ? "magneto_villain"
@@ -12315,6 +12354,7 @@ function play(
       ...bps.bpsEntered(s, p),
       ...falcon.falconEntered(s, p, true),
       ...ws.winterEntered(s, p, fromHand),
+      ...whiteout.whiteoutAllyEntered(s, p),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
       ...phoenix.phoenixCardEntered(s, p),
@@ -22971,6 +23011,8 @@ function niAllyTargetsRaw(s: GameState, p: Piece, kind: "attack" | "thwart") {
       kind === "attack" ? "enemy" : "scheme",
       kind === "attack",
       kind === "thwart",
+      p.id,
+      kind === "attack",
     );
     if (!shadowcat.shadowcatIgnoresGuardPatrolCrisis(s, shadowcatPorts))
       return ordinary;
@@ -24371,6 +24413,7 @@ export function nativePutIntoPlay(
     ...bps.bpsEntered(s, p),
     ...falcon.falconEntered(s, p),
     ...ws.winterEntered(s, p),
+    ...whiteout.whiteoutAllyEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
     ...phoenix.phoenixCardEntered(s, p),
@@ -25799,6 +25842,25 @@ const winterPorts: ws.WinterPorts = {
   practicedPlan: (s, p, after) => nickFury.nickFuryPracticedPlan(s, p, after),
   reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
   form: (s, playerId) => seatView(s, playerId).player.form,
+};
+const whiteoutPorts: whiteout.WhiteoutPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  engage: (s, id, playerId) => thorPorts.engageMinion(s, id, playerId),
+  form: (s, playerId) => seatView(s, playerId).player.form,
+  placeDamage: (s, target, amount) => {
+    if (target.startsWith("hero:")) {
+      const seat = target.slice(5);
+      if (s.players.some((p) => p.id === seat && !p.eliminated))
+        seatView(s, seat).player.hp -= amount;
+    } else {
+      const p = find(s, target);
+      if (p) p.damage += amount;
+    }
+    check(s);
+  },
 };
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
@@ -28371,6 +28433,7 @@ function boostEffects(s: GameState, p: Piece) {
     er.extremeRiskBoost(s, p) ??
     falcon.falconBoost(s, p) ??
     techno.technoBoost(s, p) ??
+    whiteout.whiteoutBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
     hela.helaBoost(s, p) ??
     loki.lokiBoost(s, p) ??
@@ -29927,6 +29990,13 @@ function finishAttackAfterDamage(
               !find(s, target),
             boostCodes: a.boostCodes || [],
           }),
+          ...whiteout.whiteoutAfterAttack(s, {
+            token: a.id!,
+            attackerId: a.attacker,
+            targetId: target === "hero" ? `hero:${recipientId}` : target,
+            performed: !!a.completionRecorded,
+            textBlank: !p || isTextBlank(s, p),
+          }),
           ...ws.winterAfterAttack(s, {
             token: a.id!,
             attackerId: a.attacker,
@@ -30885,6 +30955,7 @@ function reveal(
         ...falcon.FALCON_ENCOUNTER_CODES,
         ...techno.TECHNO_CODES,
         ...ws.WINTER_ENCOUNTER_CODES,
+        ...whiteout.WHITEOUT_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -31288,6 +31359,8 @@ function reveal(
       techno.technoEncounter(s, p) ??
       // High-Tech Armament: attach to Crossbones, otherwise to the villain.
       ws.winterEncounter(s, p) ??
+      // Encased in Ice: attach to your identity.
+      whiteout.whiteoutEncounter(s, p) ??
       domino.dominoEncounter(s, p) ??
       gambit.gambitEncounter(s, p) ??
       cyclops.cyclopsEncounterReveal(s, p) ??
@@ -31415,6 +31488,7 @@ function reveal(
     er.extremeRiskEncounter(s, p) ??
     techno.technoEncounter(s, p) ??
     ws.winterEncounter(s, p) ??
+    whiteout.whiteoutEncounter(s, p) ??
     domino.dominoEncounter(s, p) ??
     psylocke.psylockeEncounterReveal(s, p) ??
     bishop.bishopEncounter(s, p) ??
@@ -32934,6 +33008,7 @@ function resolve(s: GameState, e: Effect) {
           er.extremeRiskReveal(state, piece) ??
           falcon.falconReveal(state, piece) ??
           techno.technoReveal(state, piece) ??
+          whiteout.whiteoutReveal(state, piece) ??
           collector.collectorReveal(state, piece) ??
           badoon.badoonReveal(state, piece) ??
           redSkull.redSkullReveal(state, piece) ??
@@ -33115,6 +33190,7 @@ function resolve(s: GameState, e: Effect) {
   if (falcon.resolveFalconEffect(s, e, falconPorts)) return;
   if (techno.resolveTechnoEffect(s, e, technoPorts)) return;
   if (ws.resolveWinterEffect(s, e, winterPorts)) return;
+  if (whiteout.resolveWhiteoutEffect(s, e, whiteoutPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -43630,6 +43706,9 @@ export function dispatch(state: GameState, command: Command): GameState {
                   s,
                   command.action === "attack" ? "enemy" : "scheme",
                   command.action === "attack",
+                  true,
+                  "hero",
+                  true,
                 ).length,
               "There are no eligible targets.",
             );
