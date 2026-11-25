@@ -110,6 +110,7 @@ import {
 import { CW_HEROES_SCRIPT_CODES } from "../src/game/cw-heroes";
 import { SILK_ALL_SCRIPT_CODES } from "../src/game/silk";
 import { GROWING_STRONG_CODES } from "../src/game/growing-strong";
+import { BPS_ALL_SCRIPT_CODES } from "../src/game/black-panther-shuri";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -216,6 +217,9 @@ const badoonCodes = new Set<string>([
   ...SILK_ALL_SCRIPT_CODES,
   // Silk's pack: the Growing Strong modular set.
   ...GROWING_STRONG_CODES,
+  // Black Panther (Shuri), her starter deck's justice and basic cards, the
+  // pack's other aspect cards and two reprints.
+  ...BPS_ALL_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -594,6 +598,7 @@ describe("complete expansion rules inventory", () => {
       ["cw", "tigra"],
       ["cw", "hulkling"],
       ["silk", "silk"],
+      ["bp", "black_panther_shuri"],
     ])
       expect(
         inventory.heroes.find(
@@ -634,10 +639,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4048);
-    expect(coverage.unsupportedFaces).toBe(503);
-    expect(coverage.dedicatedFaces).toBe(3610);
-    expect(coverage.registeredHeroIds).toHaveLength(62);
+    expect(coverage.executableFaces).toBe(4083);
+    expect(coverage.unsupportedFaces).toBe(468);
+    expect(coverage.dedicatedFaces).toBe(3645);
+    expect(coverage.registeredHeroIds).toHaveLength(63);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -921,6 +926,33 @@ describe("complete expansion rules inventory", () => {
       installedUnsupportedDependencies: [],
     });
     for (const code of SILK_ALL_SCRIPT_CODES)
+      expect(hasExecutableScript(code), code).toBe(true);
+  });
+  it("covers Black Panther (Shuri)'s hero pack but its Extreme Risk modular set: her nemesis set, starter deck and the pack's other aspect cards", () => {
+    const bp = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "bp",
+    );
+    expect(bp).toMatchObject({
+      faceCount: 43,
+      executableFaces: 39,
+      installedCardClosure: false,
+    });
+    expect(bp.unsupportedFaceCodes).toEqual([
+      "51039",
+      "51040",
+      "51041",
+      "51042",
+    ]);
+    expect(
+      inventory.heroes.find(
+        (hero: { id: string }) => hero.id === "bp:black_panther_shuri",
+      ),
+    ).toMatchObject({
+      registeredHeroIds: ["black_panther_shuri"],
+      installedCardClosure: true,
+      installedUnsupportedDependencies: [],
+    });
+    for (const code of BPS_ALL_SCRIPT_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1441,6 +1473,10 @@ describe("complete expansion rules inventory", () => {
         32 -
         // Silk's pack: the Growing Strong modular set.
         4 -
+        // Black Panther (Shuri), her nemesis set, her starter deck's justice
+        // and basic cards and the pack's other aspect cards, with two
+        // reprints.
+        35 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2044,7 +2080,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(184);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(185);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

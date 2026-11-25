@@ -50,6 +50,7 @@ import * as echo from "./echo.js";
 import * as cwh from "./cw-heroes.js";
 import * as silk from "./silk.js";
 import * as gs from "./growing-strong.js";
+import * as bps from "./black-panther-shuri.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
 import * as absorbingMan from "./absorbing-man.js";
@@ -1953,6 +1954,9 @@ function movePieceFromPlay(
   if (removedSource && redSkull.redSkullLocked(s, removedSource)) return;
   // Silk Sense Overload: the cards tucked under it are discarded.
   if (removedSource) silk.silkLeavingPlay(s, removedSource);
+  // The Raft: the minions tucked under it are discarded.
+  if (removedSource) bps.bpsLeavingPlay(s, removedSource);
+  const wasMinion = s.minions.some((x) => x.id === id);
   if (removedSource?.mojoThreat)
     add(s, ...mojoVillain.mojoCharacterThreatLeaves(s, removedSource.id));
   // Mutant Massacre: the players lose with no Morlock ally left in play.
@@ -2245,6 +2249,9 @@ function movePieceFromPlay(
   // An Inhuman goes back to the bottom of the Holding Cell deck.
   else if (mdk.INHUMANS.includes(p.code))
     mdk.modokInhumanLeft(s, resetPiece(p), modokPorts);
+  // Redemption: Victory 0; linked, it never joins a deck.
+  else if (p.code === bps.REDEMPTION)
+    (removed ? s.removed : (s.victoryDisplay ||= [])).push(resetPiece(p));
   else if (isPlayerSideScheme(p) && victory)
     (s.victoryDisplay ||= []).push(resetPiece(p));
   else if (
@@ -2328,6 +2335,8 @@ function movePieceFromPlay(
     if (angelHealthTarget) seatView(s, angelHealthTarget).player.hp--;
     view.player.hp = Math.min(view.player.hp, maxHP(view));
   }
+  // The Raft: after a minion leaves play.
+  if (wasMinion && !removed) add(s, ...bps.bpsMinionLeftPlay(s, id));
 }
 /** Collector (III) also places 1 threat when his interrupt replaces a discard;
  * an effect that puts a card into The Collection directly does not. */
@@ -2648,7 +2657,7 @@ function syncValkyrieConvertedCards(s: GameState) {
       if (
         valkyrie.isBeguiledCard(remainingControl || "") ||
         (card(p.code).type_code === "minion" &&
-          !["34009", "38011"].includes(remainingControl || ""))
+          !["34009", "38011", "51036"].includes(remainingControl || ""))
       ) {
         if (valkyrie.isBeguiledCard(remainingControl || ""))
           p.treatedAsMinion = true;
@@ -2674,7 +2683,7 @@ function syncValkyrieConvertedCards(s: GameState) {
     }
     if (
       valkyrie.valkyrieBeguiledEnemy(s, p) &&
-      !["34009", "38011"].includes(
+      !["34009", "38011", "51036"].includes(
         phoenix.phoenixLatestControl(s, p)?.code || "",
       )
     ) {
@@ -2750,7 +2759,7 @@ function syncValkyrieConvertedCards(s: GameState) {
     }
     if (
       !valkyrie.valkyrieBeguiledEnemy(s, p) ||
-      ["34009", "38011"].includes(
+      ["34009", "38011", "51036"].includes(
         phoenix.phoenixLatestControl(s, p)?.code || "",
       )
     )
@@ -5310,6 +5319,8 @@ function defeatCharacter(
             textWasBlank,
           )
         : []),
+      // M.U.S.I.C.'s When Defeated.
+      ...(minion ? bps.bpsMinionDefeated(s, m, textWasBlank) : []),
     );
     add(
       s,
@@ -6799,6 +6810,8 @@ function thwart(
       );
     }
     add(s, ...fne.fneThreatRemoved(s, p, removed));
+    // Show of Empathy: the removed threat goes on a non-Elite minion.
+    add(s, ...bps.bpsThreatRemoved(s, p, removed));
     // Before the scheme's defeat: its attached Sense upgrades' interrupts.
     if (removed > 0 && !p.counters)
       add(s, ...daredevil.daredevilLastThreat(s, p.id, source));
@@ -6950,6 +6963,7 @@ function defeatScheme(
         ...zemo.zemoSchemeDefeated(s, p),
         ...gol.godOfLiesSchemeDefeated(s, p),
         ...fne.fneSchemeDefeated(s, p, source),
+        ...bps.bpsSchemeDefeated(s, p),
         ...cw.cwSchemeDefeated(
           s,
           p,
@@ -7477,6 +7491,11 @@ function scriptContext(
 }
 export function cardCost(s: GameState, c: Card, physical?: Piece) {
   if (s.flags.scwIgnoreResourceCost) return 0;
+  // Dora Milaje: its cost is ignored for a Wakanda identity.
+  if (
+    bps.bpsIgnoresCost(s, c, (id, trait) => captainPackHasTrait(s, id, trait))
+  )
+    return 0;
   return Math.max(
     0,
     (c.cost || 0) * (c.cost_per_hero ? s.playerCount : 1) -
@@ -7546,6 +7565,8 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       silk.silkCostModifier(s, c, (id, trait) =>
         captainPackHasTrait(s, id, trait),
       ) +
+      // T'Challa's Shadow: each card you play costs 1 more.
+      bps.bpsCostModifier(s) +
       fnePack.fnePackCostModifier(s, c, (trait) =>
         captainPackHasTrait(s, "hero", trait),
       ) +
@@ -8164,6 +8185,8 @@ function thwartAction(
             { target, amount: n, before: beforeThreat, removed },
             fnePackPorts,
           ),
+          // T'Challa's Shadow: after you thwart.
+          ...bps.bpsAfterThwart(s),
         ]
       : [];
   if (!wasHero) {
@@ -9856,6 +9879,9 @@ export function newGame(config: {
     deadpool.deadpoolInitialize(s, makePiece);
     colossus.colossusInitializeNemesis(s, { makePiece });
     ironheart.ironheartInitialize(s, { makePiece });
+    // Show of Empathy: a Redemption is set aside for each copy, after the
+    // set-aside zones that start empty.
+    bps.bpsInitialize(s, makePiece);
     // Extract the SAME three source-composition IDs before drawing an opening
     // hand. The ordinary40-card deck never contains the setup upgrades.
     for (const effect of spectrum.spectrumSetup(s))
@@ -11274,6 +11300,7 @@ export function playable(s: GameState, p: Piece): string | null {
     fnePack.fnePackPlayRestriction(s, p, fnePackPorts) ||
     cwh.cwhPlayRestriction(s, p, cwhPorts) ||
     silk.silkPlayRestriction(s, p, silkPorts) ||
+    bps.bpsPlayRestriction(s, p) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -12206,6 +12233,7 @@ function play(
       ...fnePack.fnePackEntered(s, p),
       ...cwh.cwhEntered(s, p, cwhPorts, fromHand),
       ...silk.silkEntered(s, p),
+      ...bps.bpsEntered(s, p),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
       ...phoenix.phoenixCardEntered(s, p),
@@ -12700,6 +12728,7 @@ function event(
     echo.echoEvent(s, p) ??
     cwh.cwhEvent(s, p) ??
     silk.silkEvent(s, p) ??
+    bps.bpsEvent(s, p) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13532,6 +13561,8 @@ function allyStat(s: GameState, p: Piece, kind: "attack" | "thwart") {
     deadpool.deadpoolAllyBonus(s, p) +
     gambit.gambitAllyBonus(s, p, kind) +
     cyclops.cyclopsCharacterModifiers(s, p.id)[kind] +
+    // Okoye: +1 THW and +1 ATK until the end of the phase.
+    bps.bpsCharacterBonus(s, p.id) +
     (kind === "attack" ? storm.stormGlobal(s).attack : 0) +
     hoodModular.hoodModularGlobal(s)[kind] +
     mojoGenres.mojoGenreGlobal(s)[kind] +
@@ -13685,6 +13716,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...cwh.cwhAbilityOptions(s, id, cwhPorts),
     ...silk.silkAbilityOptions(s, id, silkPorts),
     ...silk.silkSinclairOptions(s, id, silkPorts),
+    ...bps.bpsAbilityOptions(s, id, bpsPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -17166,6 +17198,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...cwh.cwhAbilityOptions(s, id, cwhPorts),
     ...silk.silkAbilityOptions(s, id, silkPorts),
     ...silk.silkSinclairOptions(s, id, silkPorts),
+    ...bps.bpsAbilityOptions(s, id, bpsPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -17309,6 +17342,8 @@ const thorPorts: ThorEnginePorts = {
       ...tb.thunderboltsMinionEngaged(s, p, playerId),
       ...cwh.cwhMinionEngaged(s, p, playerId),
     );
+    // Target Spotter: when a minion would engage a player.
+    if (!s.flags.bpsSpotting) add(s, ...bps.bpsMinionEngaging(s, p));
   },
   identityMaxHP: (s, id) => maxHP(seatView(s, id)),
   allyPower: allyStat,
@@ -22036,6 +22071,8 @@ function minionEntered(s: GameState, p: Piece) {
   add(s, ...sinisterModulars.sinisterModularEngaged(s, p, s.activePlayerId));
   // Batroc and Coup de Foudre: when a minion engages a player.
   add(s, ...tb.thunderboltsMinionEngaged(s, p, s.activePlayerId));
+  // Target Spotter: when a minion would engage a player.
+  if (!s.flags.bpsSpotting) add(s, ...bps.bpsMinionEngaging(s, p));
 }
 function minionResponses(s: GameState, p: Piece) {
   add(s, ...waspPack.waspPackMinionEngaged(s, p));
@@ -24213,6 +24250,7 @@ export function nativePutIntoPlay(
     ...fnePack.fnePackEntered(s, p),
     ...cwh.cwhEntered(s, p, cwhPorts),
     ...silk.silkEntered(s, p),
+    ...bps.bpsEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
     ...phoenix.phoenixCardEntered(s, p),
@@ -25423,6 +25461,107 @@ const gsPorts: gs.GrowingStrongPorts = {
     if (p) giveCharacterStatus(s, p, "tough");
   },
   form: (s, playerId) => seatView(s, playerId).player.form,
+};
+const bpsPorts: bps.BpsPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: (s, playerId) => {
+    revealHidden(s);
+    const view = seatView(s, playerId);
+    view.player.deck = shuffle(s, view.player.deck);
+  },
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  identityCode: (s, playerId) => heroCard(seatView(s, playerId)).code,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  recover: (s, playerId) => heroStats(seatView(s, playerId)).recover,
+  maxHP: (s, playerId) => maxHP(seatView(s, playerId)),
+  pieceHP: (s, p) => pieceHP(s, p),
+  cardCost: (s, p) => cardCost(s, card(p), p),
+  select: (s, title, text, pieces, min, max, action) =>
+    select(s, title, text, pieces, min, max, action),
+  canPlayFromDeck: (s, p, reduction) =>
+    s.player.deck.some((q) => q.id === p.id) &&
+    !playable(
+      {
+        ...s,
+        prompt: null,
+        review: null,
+        phase: "player",
+        turnPlayerId: s.activePlayerId,
+        flags: {
+          ...s.flags,
+          discount: Number(s.flags.discount || 0) + reduction,
+        },
+      },
+      p,
+    ),
+  playFromDeck: (s, p, reduction) => {
+    requestPayment(
+      s,
+      `Inventor · ${card(p).name}`,
+      Math.max(0, cardCost(s, card(p), p) - reduction),
+      [E("play", { piece: p, fromDeck: true })],
+      [],
+      p,
+      true,
+      p.code,
+    );
+  },
+  canPutIntoPlay: (s, p) => nativeCanPutIntoPlay(s, p),
+  putIntoPlay: (s, p) => nativePutIntoPlay(s, p),
+  transferControl: (s, id, playerId) =>
+    hulkPackPorts.transferControl(s, id, playerId),
+  schemeInstead: (s, request) =>
+    enemyScheme(
+      s,
+      request.id,
+      request.extra,
+      request.activation
+        ? {
+            ...(request.activation as unknown as MutagenActivation),
+            kind: "scheme",
+          }
+        : undefined,
+    ),
+  resumeAttack: (s, request) => {
+    s.flags.bpsAttackResuming = true;
+    s.flags.ghostActivationResuming = true;
+    try {
+      enemyAttack(
+        s,
+        request.id,
+        request.extra,
+        request.activation as unknown as MutagenActivation | undefined,
+        undefined,
+        !!request.colossusActivationHandled,
+      );
+    } finally {
+      delete s.flags.bpsAttackResuming;
+      delete s.flags.ghostActivationResuming;
+    }
+  },
+  engage: (s, id, playerId) => {
+    s.flags.bpsSpotting = true;
+    try {
+      thorPorts.engageMinion(s, id, playerId);
+    } finally {
+      delete s.flags.bpsSpotting;
+    }
+  },
+  scenarioSets: (s) => {
+    const v = VILLAINS.find((x) => x.id === s.villainId);
+    return [
+      card(s.villain).set_code || "",
+      card(s.scheme.code).set_code || "",
+      ...((v as { fixedSets?: string[] } | undefined)?.fixedSets || []),
+      ...(s.fearNoEvil?.underling
+        ? [fne.UNDERLINGS[s.fearNoEvil.underling].set]
+        : []),
+    ].filter(Boolean);
+  },
+  syncControl: (s) => phoenix.phoenixSyncControlled(s),
+  random: (s) => random(s),
 };
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
@@ -27028,6 +27167,12 @@ function enemyAttack(
     canceled();
     return;
   }
+  // Target Spotter: the minion cannot activate until the end of the phase.
+  if (bps.bpsCannotActivate(s, p.id)) {
+    log(s, `${card(p).name} cannot activate this phase.`);
+    canceled();
+    return;
+  }
   if (p.stunned) {
     consumeStatus(
       nebulaSource?.kind === "hero"
@@ -27038,6 +27183,25 @@ function enemyAttack(
     log(s, `${card(p).name} loses stunned instead of attacking.`);
     canceled();
     return;
+  }
+  // Invisibility Gear: when an enemy would attack you, it schemes instead.
+  if (!friendlySource && !originalTarget && !s.flags.bpsAttackResuming) {
+    const request: bps.BpsAttackRequest = {
+      id,
+      extra,
+      activation: activation as Record<string, unknown> | undefined,
+      colossusActivationHandled,
+    };
+    const options = bps.bpsAttackOptions(s, request);
+    if (options.length) {
+      choose(s, "Enemy attacks", `${card(p).name} would attack you.`, [
+        ...options,
+        option("continue", "Continue attack", [
+          E("bps:attack-resume", { request }),
+        ]),
+      ]);
+      return;
+    }
   }
   if (!friendlySource && !originalTarget) {
     const redirect = hoodModular.hoodModularAttackRedirect(
@@ -27625,7 +27789,9 @@ function prepareAttackBoosts(s: GameState) {
       tb.thunderboltsAdditionalBoosts(s, a.attacker) +
       zemo.zemoAdditionalBoosts(s) +
       (a.fneExtraBoosts || 0) +
-      daredevil.daredevilAdditionalBoosts(s, a.attacker);
+      daredevil.daredevilAdditionalBoosts(s, a.attacker) +
+      // Klaw: 1 boost card when he attacks.
+      bps.bpsAdditionalBoosts(s, a.attacker);
   for (let i = 0; i < n; i++) {
     // Public Support (High): support counters instead of a boost card.
     if (fne.fneBoostPrevented(s, fnePorts)) continue;
@@ -27938,6 +28104,8 @@ function boostEffects(s: GameState, p: Piece) {
     echo.echoBoost(s, p) ??
     cwh.cwhBoost(s, p) ??
     gs.growingStrongBoost(s, p) ??
+    // The Scream: you are stunned, or take 1 damage if you were.
+    bps.bpsBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
     hela.helaBoost(s, p) ??
     loki.lokiBoost(s, p) ??
@@ -28117,7 +28285,8 @@ function enemyScheme(
   if (!p) return;
   if (
     (p.id === s.villain.id && kang.kangVillainAbsent(s)) ||
-    fne.fneCannotActivate(s, p.id)
+    fne.fneCannotActivate(s, p.id) ||
+    bps.bpsCannotActivate(s, p.id)
   ) {
     if (request?.after)
       add(s, {
@@ -30429,6 +30598,7 @@ function reveal(
         ...fne.FNE_SCRIPT_CODES,
         ...cw.CIVIL_WAR_SCRIPT_CODES,
         ...silk.SILK_ENCOUNTER_CODES,
+        ...bps.BPS_ENCOUNTER_CODES,
         ...gs.GROWING_STRONG_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
@@ -30509,13 +30679,15 @@ function reveal(
         (zemo.ZEMO_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
         (fne.FNE_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
         (cw.CW_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
-        (silk.SILK_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
+        (silk.SILK_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
+        (bps.BPS_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
       if (!s.player.inPlay.some((x) => x.id === p.id)) {
         s.player.inPlay.push(p);
         tb.thunderboltsObligationEntered(p);
         fne.fneObligationEntered(p);
+        bps.bpsObligationEntered(p);
       }
     }
     // After the reveal window: Hunting Rebel Heroes' Forced Response.
@@ -32450,6 +32622,7 @@ function resolve(s: GameState, e: Effect) {
           cw.cwReveal(state, piece) ??
           silk.silkEncounter(state, piece) ??
           gs.growingStrongReveal(state, piece) ??
+          bps.bpsEncounter(state, piece) ??
           collector.collectorReveal(state, piece) ??
           badoon.badoonReveal(state, piece) ??
           redSkull.redSkullReveal(state, piece) ??
@@ -32626,6 +32799,7 @@ function resolve(s: GameState, e: Effect) {
   if (cwh.resolveCwHeroesEffect(s, e, cwhPorts)) return;
   if (silk.resolveSilkEffect(s, e, silkPorts)) return;
   if (gs.resolveGrowingStrongEffect(s, e, gsPorts)) return;
+  if (bps.resolveBpsEffect(s, e, bpsPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -33037,12 +33211,17 @@ function resolve(s: GameState, e: Effect) {
       break;
     case "bwMinionSchemeResponses": {
       const p = find(s, e.id);
-      const options = p ? blackWidowMinionSchemed(s, p, [e]) : [];
+      const quake = p ? blackWidowMinionSchemed(s, p, [e]) : [];
+      // Sting Operation: discard it to discard that minion.
+      const sting = p ? bps.bpsMinionSchemedOptions(s, p) : [];
+      const options = [...quake, ...sting];
       if (options.length)
-        choose(s, "Quake", "Use a response after this minion schemes?", [
-          ...options,
-          option("pass", "Continue", []),
-        ]);
+        choose(
+          s,
+          sting.length ? "Minion schemed" : "Quake",
+          "Use a response after this minion schemes?",
+          [...options, option("pass", "Continue", [])],
+        );
       break;
     }
     case "bwEntryResponses": {
@@ -34252,6 +34431,8 @@ function resolve(s: GameState, e: Effect) {
           ? [E("rocket:plan-window", { after: [] })]
           : []),
         ...quicksilver.quicksilverBasicUsed(s, e.power),
+        // Black Panther: resolve the Special of 1 Black Panther upgrade.
+        ...bps.bpsAfterBasicPower(s, s.activePlayerId),
       );
       break;
     case "dvBasicDamageAfter":
@@ -34651,6 +34832,8 @@ function resolve(s: GameState, e: Effect) {
           : []),
         ...horsemen.horsemenAfterHeroAttack(s, e.target),
         ...daredevil.daredevilAfterHeroAttack(s, e.target),
+        // T'Challa's Shadow: after you attack.
+        ...bps.bpsAfterHeroAttack(s),
         ...wreckingCrew.wreckingCrewAfterHeroAttack(
           s,
           e.target,
@@ -35158,6 +35341,7 @@ function resolve(s: GameState, e: Effect) {
         ...daredevil.daredevilSchemeDefeated(s, p),
         ...fnePack.fnePackSchemeDefeated(s, p),
         ...silk.silkSchemeDefeated(s, p),
+        ...bps.bpsPlayerSchemeDefeated(s, p),
       ];
       add(s, ...rewards.map((e) => ({ ...e, abilityControllerId })));
       break;
@@ -38285,6 +38469,8 @@ function resolve(s: GameState, e: Effect) {
       );
       // Spider-Man 2099: after he uses a basic power.
       add(s, ...silk.silkAfterAllyBasic(s, p));
+      // T'Challa, the Dora Milaje allies and White Wolf.
+      add(s, ...bps.bpsAfterAllyBasic(s, p, !!e.attack));
       add(
         s,
         ...starLordPack.starLordPackAfterAllyBasic(s, p, {
@@ -40913,6 +41099,13 @@ function resolve(s: GameState, e: Effect) {
         add(s, ...silk.silkDefenseResponses(s, e.snapshot || {}, silkPorts), {
           ...e,
           silkAfterHandled: true,
+        });
+        break;
+      }
+      if (!e.bpsDefenseHandled) {
+        add(s, ...bps.bpsDefenseResponses(s, e.snapshot || {}), {
+          ...e,
+          bpsDefenseHandled: true,
         });
         break;
       }

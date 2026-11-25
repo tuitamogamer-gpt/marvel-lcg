@@ -9178,6 +9178,23 @@ function Tabletop({
                               when it leaves play
                             </span>
                           )}
+                          {(p.bpsThreat || 0) > 0 && (
+                            <span
+                              className="engagement-label"
+                              aria-label={`Show of Empathy threat on ${card(p).name}: ${p.bpsThreat}`}
+                            >
+                              {p.bpsThreat} threat · Redemption at{" "}
+                              {pieceHP(s, p) - p.damage}
+                            </span>
+                          )}
+                          {p.bpsSpotted === `${s.round}:${s.phase}` && (
+                            <span
+                              className="engagement-label"
+                              aria-label={`${card(p).name} cannot activate this phase`}
+                            >
+                              Target Spotter · cannot activate this phase
+                            </span>
+                          )}
                           {!!p.captured?.length &&
                             ["39052", "39058"].includes(p.code) && (
                               <span className="minion-keyword">
@@ -10486,6 +10503,7 @@ function Tabletop({
                       <span className="table-group-label">
                         TUCKED UNDER {card(host).name.toUpperCase()} ·{" "}
                         {(host.silkTucked || []).length}
+                        {host.code === "51018" ? " OF 4 MINIONS" : ""}
                       </span>
                       <div className="attached-card-list">
                         {(host.silkTucked || []).map((p) => (

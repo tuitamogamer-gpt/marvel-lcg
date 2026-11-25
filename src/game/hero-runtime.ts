@@ -125,17 +125,23 @@ export const HERO_RUNTIME: HeroRuntime[] = (
               "43037": 1,
             },
           }
-        : sourceStarter.heroCode === "49001a"
+        : sourceStarter.heroCode === "51001a"
           ? {
               ...sourceStarter,
-              supplementaryCards: {
-                "49033": 1,
-                "49034": 1,
-                "49035": 1,
-                "49036": 1,
-              },
+              // Redemption, linked to Show of Empathy, is set aside.
+              supplementaryCards: { "51036": 1 },
             }
-          : sourceStarter;
+          : sourceStarter.heroCode === "49001a"
+            ? {
+                ...sourceStarter,
+                supplementaryCards: {
+                  "49033": 1,
+                  "49034": 1,
+                  "49035": 1,
+                  "49036": 1,
+                },
+              }
+            : sourceStarter;
   const front = byCode.get(starter.heroCode)!;
   const id = front.set_code!;
   const forms = cards.filter(
@@ -386,6 +392,10 @@ export function validateHeroDeck(
     if (["43034", "43035", "43036", "43037"].includes(code))
       errors.push(
         "Linked Specialization upgrades cannot be included in a deck.",
+      );
+    if (code === "51036")
+      errors.push(
+        "Redemption is linked to Show of Empathy and cannot be included in a deck.",
       );
     if (!c) {
       errors.push(`Unknown card ${code}.`);

@@ -396,6 +396,8 @@ export function phoenixLatestControl(
           "38011",
           "44041",
           "47027",
+          // Redemption (Black Panther (Shuri)'s pack).
+          "51036",
         ].includes(a.code) &&
         (a.code === "38011" || !isTextBlank(s, a)),
     )
@@ -404,14 +406,16 @@ export function phoenixLatestControl(
 export function phoenixSyncControlled(s: GameState) {
   for (const a of [...allInPlay(s), ...s.attachments])
     if (
-      ["34009", "36038", "25031", "21178", "44041", "47027"].includes(a.code) &&
+      ["34009", "36038", "25031", "21178", "44041", "47027", "51036"].includes(
+        a.code,
+      ) &&
       a.attachedTo &&
       a.controlOrder === undefined
     )
       a.controlOrder = s.nextId++;
   for (const p of [...allInPlay(s), ...s.minions]) {
     const latest = phoenixLatestControl(s, p);
-    if (latest && ["34009", "38011"].includes(latest.code)) {
+    if (latest && ["34009", "38011", "51036"].includes(latest.code)) {
       const seat =
         latest.code === "38011"
           ? s.players.find((p) => p.id === latest.karmaControllerId)
@@ -428,11 +432,15 @@ export function phoenixSyncControlled(s: GameState) {
       }
       p.treatedAsAlly = true;
       p.controlConsequential = latest.code === "38011" ? 2 : 1;
+      // Redemption: a Redeemed ally instead of a Controlled one.
+      if (latest.code === "51036") p.bpsRedeemed = true;
+      else delete p.bpsRedeemed;
       delete p.treatedAsMinion;
       delete (p as Piece & { stormControlled?: boolean }).stormControlled;
     } else if (p.treatedAsAlly) {
       delete p.treatedAsAlly;
       delete p.controlConsequential;
+      delete p.bpsRedeemed;
       if (card(p).type_code === "minion") {
         const seat = controller(s, p.id);
         if (seat) {

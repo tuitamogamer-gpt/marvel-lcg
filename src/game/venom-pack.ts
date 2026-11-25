@@ -2,6 +2,7 @@ import { eventPlaySources } from "./card-text.js";
 import importedCards from "../data/catalog-cards.json" with { type: "json" };
 import { allInPlay, controller, playerOrder, seatView } from "./team.js";
 import { isTextBlank } from "./card-text.js";
+import { rulesCode } from "./rules-code.js";
 import type { PaymentSource } from "./payment.js";
 import type { Card, Effect, GameState, Option, Piece } from "./types.js";
 
@@ -159,7 +160,8 @@ export function venomPackAllyEnter(s: GameState, p: Piece): Effect[] | null {
   return p.code === "20011" ? [] : null;
 }
 export function venomPackCardEntered(_s: GameState, p: Piece): Effect[] {
-  if (p.code === "20015") p.counters = 2;
+  // Sonic Rifle and its reprint (Black Panther (Shuri)'s pack).
+  if (rulesCode(p) === "20015") p.counters = 2;
   if (p.code === "20022") p.counters = 3;
   return ["20021", "20029"].includes(p.code)
     ? [P("control", { id: p.id })]
@@ -234,14 +236,14 @@ export function venomPackAbilityOptions(
       ),
     ];
   if (
-    ["20015", "20022"].includes(p.code) &&
+    ["20015", "20022"].includes(rulesCode(p)) &&
     p.counters > 0 &&
     ports.enemyTargets(s).length
   )
     return [
       O(
-        p.code === "20015" ? "sonic" : "plasma",
-        p.code === "20015"
+        rulesCode(p) === "20015" ? "sonic" : "plasma",
+        rulesCode(p) === "20015"
           ? "Sonic Rifle · confuse an enemy or deal 3 damage if confused"
           : "Plasma Pistol · deal 1 damage",
         [P("weapon", { id })],
@@ -537,7 +539,7 @@ export function resolveVenomPackEffect(
       const p = own(s, e.id);
       need(
         p &&
-          ["20015", "20022"].includes(p.code) &&
+          ["20015", "20022"].includes(rulesCode(p)) &&
           !p.exhausted &&
           p.counters > 0 &&
           s.player.form === "hero",
@@ -545,7 +547,7 @@ export function resolveVenomPackEffect(
       );
       p!.exhausted = true;
       p!.counters--;
-      const code = p!.code;
+      const code = rulesCode(p!);
       if (!p!.counters) ports.discardPiece(s, p!.id);
       ports.queue(
         s,

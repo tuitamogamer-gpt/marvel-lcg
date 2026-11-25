@@ -101,8 +101,16 @@ export interface Piece {
   treatedAsAlly?: boolean;
   /** Coup de Grâce: the minion's "When Defeated" abilities are ignored. */
   cwhIgnoreText?: boolean;
-  /** Encounter cards tucked faceup under Silk Sense Overload. */
+  /** Encounter cards tucked faceup under this card (Silk Sense Overload,
+   * The Raft). */
   silkTucked?: Piece[];
+  /** Show of Empathy: threat placed on this minion. */
+  bpsThreat?: number;
+  /** Target Spotter: the phase ("round:phase") in which this minion cannot
+   * activate. */
+  bpsSpotted?: string;
+  /** Redemption: this controlled minion is a Redeemed ally. */
+  bpsRedeemed?: boolean;
   /** Possessed turns this physical ally into a Controlled minion. */
   stormControlled?: boolean;
   /** Monotonic entry order of a physical control-changing attachment. */

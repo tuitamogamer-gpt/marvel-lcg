@@ -112,7 +112,7 @@ export const card = (piece: Piece | string): Card => {
       ...printed,
       type_code: "ally",
       text: "",
-      traits: `${printed.traits || ""} Controlled.`,
+      traits: `${printed.traits || ""} ${piece.bpsRedeemed ? "Redeemed" : "Controlled"}.`,
       thwart: printed.scheme || 0,
       attack_cost: piece.controlConsequential || 1,
       thwart_cost: piece.controlConsequential || 1,

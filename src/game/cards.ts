@@ -55,6 +55,7 @@ import { daredevilHasTrait, daredevilStats } from "./daredevil.js";
 import { fnePackHeroStats } from "./fne-player-pack.js";
 import { cwhHasTrait, cwhHealth, cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
 import { silkHasTrait, silkHeroStats } from "./silk.js";
+import { bpsHeroStats } from "./black-panther-shuri.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
 import { mtsPlayerPackHeroStats } from "./mts-player-pack.js";
@@ -1028,6 +1029,20 @@ export const HEROES = [
     description:
       "Tuck the encounter cards you defeat and resolve under Silk, then spend them against enemies and schemes from the same encounter set.",
     style: "Tucked encounter cards · Protection",
+    complexity: 3,
+  },
+  {
+    id: "black_panther_shuri",
+    code: "51001a",
+    alter: "51001b",
+    name: "Black Panther",
+    identity: "Shuri",
+    aspect: "justice" as Aspect,
+    color: "#7a4fd1",
+    tag: "The heart of the panther.",
+    description:
+      "Resolve the Special abilities of your Black Panther upgrades after each basic power, then discard them for a stronger effect when it counts.",
+    style: "Specials · Justice",
     complexity: 3,
   },
 ];
@@ -2456,6 +2471,7 @@ export function deckCodes(
       (hero === "tigra" && aspect === "aggression") ||
       (hero === "hulkling" && aspect === "protection") ||
       (hero === "silk" && aspect === "protection") ||
+      (hero === "black_panther_shuri" && aspect === "justice") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2668,7 +2684,7 @@ const silkCwhStats = <
 >(
   s: GameState,
   stats: T,
-): T => silkHeroStats(s, cwhHeroStats(s, stats));
+): T => bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats)));
 export function heroStats(s: GameState) {
   const h =
     s.heroId === "ironheart"

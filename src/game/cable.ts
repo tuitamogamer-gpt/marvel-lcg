@@ -1,5 +1,6 @@
 import { icemanSchemeIcon } from "./iceman.js";
 import { card } from "./card-definitions.js";
+import { rulesCode } from "./rules-code.js";
 import { isTextBlank } from "./card-text.js";
 import { allInPlay, playerOrder, seatView, controller } from "./team.js";
 import { enterPlayerSideScheme } from "./player-side-schemes.js";
@@ -313,7 +314,7 @@ export function cableSideReward(s: GameState, p: Piece): Effect[] {
       ? "ally"
       : p.code === "40019"
         ? "weapon"
-        : p.code === "40027"
+        : rulesCode(p) === "40027"
           ? "support"
           : undefined;
   return kind
