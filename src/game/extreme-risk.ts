@@ -45,6 +45,9 @@ export interface ExtremeRiskPorts extends MutagenEnginePorts {
   engage(s: GameState, id: string, playerId: string): void;
   form(s: GameState, playerId: string): "hero" | "alter";
   giveTough(s: GameState, id: string): void;
+  /** Where an attachment that would attach to this enemy attaches (Fixer
+   * takes Tech attachments from the villain). */
+  redirect?(s: GameState, p: Piece, target: string): string;
 }
 
 const E = (type: string, args: Record<string, unknown> = {}): Effect => ({
@@ -197,14 +200,16 @@ export function resolveExtremeRiskEffect(
       const existing = s.attachments.find((q) => q.id === p.id);
       if (existing?.attachedTo) break;
       const joystick = extremeRiskJoystick(s);
-      const target = joystick?.id || s.villain?.id;
-      if (!target) break;
+      const printed = joystick?.id || s.villain?.id;
+      if (!printed) break;
+      const target = ports.redirect ? ports.redirect(s, p, printed) : printed;
       s.resolving = s.resolving.filter((q) => q.id !== p.id);
       if (existing) existing.attachedTo = target;
       else ports.attach(s, p, target);
+      const host = s.minions.find((m) => m.id === target);
       ports.log(
         s,
-        `Energy Truncheon attaches to ${joystick ? card(joystick).name : card(s.villain).name}.`,
+        `Energy Truncheon attaches to ${host ? card(host).name : card(s.villain).name}.`,
         "bad",
       );
       break;

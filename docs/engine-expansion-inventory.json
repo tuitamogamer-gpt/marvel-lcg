@@ -189072,8 +189072,8 @@
       },
       "installedRegistry": {
         "code": "53038",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -189110,8 +189110,8 @@
       },
       "installedRegistry": {
         "code": "53039",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -189150,8 +189150,8 @@
       },
       "installedRegistry": {
         "code": "53040",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -189188,8 +189188,8 @@
       },
       "installedRegistry": {
         "code": "53041",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -189230,8 +189230,8 @@
       },
       "installedRegistry": {
         "code": "53042",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -263228,15 +263228,15 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "18616c555ac68603360c814360d8a3681226b47c4c155a5b34e848413836566c",
+    "src/game/engine.ts": "933868f4b0eec61b5e13a742ff68837eafb26b392a062abc628400109fd9dec5",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
     "src/game/scripts/types.ts": "7c911c5060b6d6945391256137de71ac00a4adb75b5765040b7a6f0a71dbe2fc",
     "src/game/script-registry.ts": "6914c40870648556608434bd91e7ba4570f9f7c522037b97b082cd9bac33aeb3",
     "src/game/keywords.ts": "23c0b1b3ec10b57906f5412b8f5dc29039600a03c15d14c538a9246dfac2c4dc",
-    "src/game/engine-support.ts": "eff0ced86aa2e91ad29fb01ff3e377dac68ba069ee2919755ba85d2fffb67e6a",
-    "src/game/cards.ts": "4d05e5f56c120b2863da026e8b61a0a5c1898ef6850a9c6400516cf466adf0e5",
+    "src/game/engine-support.ts": "7396e2fcb118b6ee4a02f8370ac3b01122e20d27cd3cf606400a482d426cbadc",
+    "src/game/cards.ts": "0639a7ef654071c0980a5948a350e1deed0ec24dbeb7a415f5eeac7ccc78288a",
     "src/game/catalog.ts": "9d827d4680c8d61f3007e186d34b5c5ff783487ff8454d48404bff976e58f171",
     "src/game/combat.ts": "bb9c574ac2821ce2a7e0f111c03351d6557eed8e6e73b640a5a9e2b6227ad3e0",
     "src/game/presentation.ts": "3c07649cd1a30fe3983bfb6259bc5e906b601ed991ea01b4930a8a80b8f65f33",
@@ -263312,8 +263312,9 @@
     "src/game/silk.ts": "961ec8b3a094b9a40d6c81ba041ceaf2bee787e251220f2079f5efb610e13a5f",
     "src/game/growing-strong.ts": "6e2bdb511da2cf03c583893af2681da1511b5b0050172ce7bbba815a20d425e1",
     "src/game/black-panther-shuri.ts": "79126387ab2a5ff4f6d314f496117af307842a32131acff9405adec31c977d34",
-    "src/game/extreme-risk.ts": "cf9cebe1dee21abb2e7e22f2de0634d5cd12fc36052fbc5eb412d952c3f9a924",
+    "src/game/extreme-risk.ts": "cbeb02c65832f2e84e9214e3d4a36b2a2d3fa7003c1f7e4f7a7b651ebf92b91d",
     "src/game/falcon.ts": "85e3c6eeb09275044b23e1d42aedaf5fb0082d0510010aa0814303becc449fa1",
+    "src/game/techno.ts": "afba06dc3d7a8b706e0d0bb5c25659f1c604c1ce63997bfa3f28ec466e3af2bc",
     "src/game/reveal-window.ts": "33941f948c63a1e17da531bfe8e2c291426a513556324d28f301455892ef7026",
     "src/game/black-widow.ts": "96238d58d465e37f13bb0c970ca96fc436f2bfc8aa52f1c379f2ea00c8570295",
     "src/game/doctor-strange.ts": "ff1f05c0b4ae868929445b9a813ac56caadb60db3d8f4ea0d03213903bbb0f4a",
@@ -288031,9 +288032,9 @@
   },
   "installedRegistryCoverage": {
     "total": 4551,
-    "executableFaces": 4121,
-    "unsupportedFaces": 430,
-    "dedicatedFaces": 3683,
+    "executableFaces": 4126,
+    "unsupportedFaces": 425,
+    "dedicatedFaces": 3688,
     "dedicatedCodes": [
       "02001a",
       "02001b",
@@ -291135,6 +291136,11 @@
       "53035",
       "53036",
       "53037",
+      "53038",
+      "53039",
+      "53040",
+      "53041",
+      "53042",
       "55001",
       "55002",
       "55003",
@@ -291967,6 +291973,7 @@
       "supersonic",
       "symbiotic_strength",
       "taskmaster_modular",
+      "techno",
       "temporal",
       "the_doomsday_chair",
       "the_initiative",
@@ -293866,6 +293873,21 @@
           "51042"
         ],
         "faceCount": 4,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "techno",
+        "name": "Techno",
+        "faceCodes": [
+          "53038",
+          "53039",
+          "53040",
+          "53041",
+          "53042"
+        ],
+        "faceCount": 5,
         "unsupportedFaceCodes": [],
         "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
@@ -296201,15 +296223,9 @@
         "code": "falcon",
         "name": "Falcon",
         "faceCount": 43,
-        "executableFaces": 38,
-        "unsupportedFaceCodes": [
-          "53038",
-          "53039",
-          "53040",
-          "53041",
-          "53042"
-        ],
-        "installedCardClosure": false,
+        "executableFaces": 43,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
       },
       {
@@ -318741,32 +318757,32 @@
       },
       {
         "code": "53038",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "53039",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "53040",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "53041",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "53042",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {

@@ -242,7 +242,7 @@ describe("Morlock Siege: original source", () => {
       moduleCount: 2,
       defaultModules: ["military_grade", "mutant_slayers"],
     });
-    expect(MODULES.slice(-59, -57).map((m) => m.id)).toEqual([
+    expect(MODULES.slice(-60, -58).map((m) => m.id)).toEqual([
       "military_grade",
       "mutant_slayers",
     ]);

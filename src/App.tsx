@@ -42,6 +42,7 @@ import { echoStoredPlayable, ECHO_TUCK_LIMIT } from "./game/echo";
 import { SILK_ID, SILK_TUCK_LIMIT } from "./game/silk";
 import { ATLAS, ATLAS_LIMIT, GROW_INVULNERABLE } from "./game/growing-strong";
 import { ENERGY_TRUNCHEON } from "./game/extreme-risk";
+import { TECH_PAC } from "./game/techno";
 import {
   RESOURCE_RESERVE,
   SPECTRUM_ALLY,
@@ -7108,6 +7109,8 @@ function AttachedCards({
                 TASKMASTERS_SHIELD,
                 // Black Panther (Shuri)'s pack: Energy Truncheon.
                 ENERGY_TRUNCHEON,
+                // Falcon's pack: Tech-Pac.
+                TECH_PAC,
               ].includes(p.code)
                 ? abilityOptions(game, p)
                 : []),

@@ -1,8 +1,8 @@
 # Falcon
 
-Falcon's hero pack is imported apart from its Techno modular set: **Falcon** and **Sam Wilson** with his twelve signature cards, Harlem's Protector and Viper's nemesis set, the leadership and basic cards of his original 40-card starter deck, Captain America's Shield, and the pack's three other aspect cards, Winter Soldier (aggression), Misty Knight (justice) and Ops Room (protection). The Techno modular set follows separately.
+Falcon's hero pack is imported in full: **Falcon** and **Sam Wilson** with his twelve signature cards, Harlem's Protector and Viper's nemesis set, the leadership and basic cards of his original 40-card starter deck, Captain America's Shield, the pack's three other aspect cards, Winter Soldier (aggression), Misty Knight (justice) and Ops Room (protection), and its **Techno** modular set.
 
-The engine module is `src/game/falcon.ts`. The Triskelion, Energy, Genius and Strength compile as exact equivalents of the core set's cards. Three cards reprint native ones and are registered as those rules codes, keeping their own printings: Adam Warlock (53014), Cloud 9 (53016) and The Power of Flight (53028) reprint Star-Lord's Adam Warlock (17011), Ironheart's Cloud 9 (29014) and Angel's The Power of Flight (42022). The modules that hold those rules now read the rules code. The imported catalog, original starter list and artwork remain unchanged.
+The engine modules are `src/game/falcon.ts` and, for the modular set, `src/game/techno.ts`. The Triskelion, Energy, Genius and Strength compile as exact equivalents of the core set's cards. Three cards reprint native ones and are registered as those rules codes, keeping their own printings: Adam Warlock (53014), Cloud 9 (53016) and The Power of Flight (53028) reprint Star-Lord's Adam Warlock (17011), Ironheart's Cloud 9 (29014) and Angel's The Power of Flight (42022). The modules that hold those rules now read the rules code. The imported catalog, original starter list and artwork remain unchanged.
 
 ## Boost icons
 
@@ -19,8 +19,19 @@ A card's boost icons are the printed [star] and boost icons in its boost area: S
 - **Captain America's Shield** (linked to Captain America, Restricted) gives your hero +1 DEF and retaliate 1. A copy is set aside for each Captain America in a deck; it never joins a deck.
 - **The pack's other aspect cards:** Winter Soldier removes 2 threat after he attacks and defeats an enemy. Misty Knight, as she thwarts, looks at the top 2 encounter cards and discards 1 for +1 THW per boost icon. Ops Room (3 alert counters) removes a counter as a friendly character would take damage while defending, to prevent 1 of it and remove 1 threat from a scheme.
 
+## Techno
+
+Techno (Fixer, Jet Pack, Tech-Pac, Technological Innovation and Techno ×2) is selectable in every scenario with modular sets.
+
+- **Fixer** (Elite, Thunderbolt; villainous, Victory 1) takes each non-scenario-specific Tech attachment that would be attached to the villain: it attaches to him instead.
+- **Jet Pack** attaches to Fixer, otherwise to the villain: the attached enemy gains the Aerial trait, and when it would take 3 or more damage, all of it is prevented and Jet Pack is discarded.
+- **Tech-Pac** attaches to Fixer, otherwise to the villain: the attached enemy gets +1 ATK and +1 SCH, and +1 ATK more for each other Tech attachment it has. Its Hero Action exhausts characters you control with a combined THW greater than the attached enemy's SCH to discard it.
+- **Technological Innovation** (4 threat, acceleration icon) finds a Tech attachment in the encounter deck or discard pile and reveals it, then gets 1 more threat for each Tech card in play.
+- **Techno** finds Fixer in the encounter deck or discard pile and reveals him, or, when he is already in play, has him engage you; he then activates against you (attacks you in hero form, schemes in alter-ego form). When he cannot be found or does not activate, the card gains surge. As a boost card it gives the attack piercing.
+
 ## Interface
 
+- Tech-Pac's Hero Action is a card ability on the attachment; it asks for the characters to exhaust one at a time.
 - The encounter draw pile shows its top card faceup during the player phase while Falcon is in hero form; it opens the card.
 - Falcon's Flock, Aerial Recon, Ops Room and Harlem's Protector show their counters; the cards tucked under Resource Reserve and Spectrum show under them, and the review lists them faceup.
 - Birds of a Feather, Redwing, Soup Kitchen, Aerial Recon, Aero, Resource Reserve, Captain America and Harlem's Protector are card abilities. Eagle-Eyed, Talon Line, Flight Squadron, Hugin & Munin, Spectrum, Draw Their Fire and Winter Soldier ask as optional responses; Up, Up, and Away is offered after an attacking enemy's boost cards are dealt; Battlefield Awareness in the basic power windows; Misty Knight as she thwarts; Aerial Evacuation, Vibranium Microweave and Ops Room in the incoming damage windows; Wingman in the consequential damage window; Aerial Recon as encounter cards are dealt in the villain phase.
@@ -32,9 +43,10 @@ A card's boost icons are the printed [star] and boost icons in its boost area: S
 - Serpent Solutions answers the cards discarded from the top of the encounter deck by Falcon's pack, Viper, Misty Knight and the engine's shared discards.
 - Up, Up, and Away answers an attack against its player while that player has no defender other than a defense event; it is played as a defense event, so the hero defends with it.
 - Winter Soldier's response follows an attack that defeats a minion.
+- Fixer takes the Tech attachments that attach through the engine's attachment rules and Energy Truncheon; their texts keep their own references to the attached enemy.
 
 ## Verification
 
-`tests/falcon.test.ts` exercises every card of the pack except Techno in 38 cases, with his original starter deck, two-player games with Spider-Man, and Viper's nemesis set. `scripts/falcon-check.mjs` (`npm run test:falcon`) drives Birds of a Feather, Redwing's Hero Action, Up, Up, and Away against an enemy attack and a crowded board at four widths against the production build: 16 flows, 16 accessibility audits and 16 layout checks pass, every flow with an exact reload.
+`tests/falcon.test.ts` exercises every card of the pack except Techno in 38 cases, and `tests/techno.test.ts` the modular set in 9, with his original starter deck, two-player games with Spider-Man, and Viper's nemesis set. `scripts/falcon-check.mjs` (`npm run test:falcon`) drives Birds of a Feather, Redwing's Hero Action, Battlefield Awareness on a basic attack, Tech-Pac's Hero Action and a crowded board at four widths against the production build: 20 flows, 20 accessibility audits and 20 layout checks pass, every flow with an exact reload.
 
-The mission matrix plays Falcon in 16,236 configurations, one per difficulty, scenario and supported encounter module; all of them pass. A first pass found that a defeated Spectrum's tucked card went to the encounter discard pile, where it was later revealed as an encounter card: the cards tucked under Spectrum and Resource Reserve now go to their owners' discard piles before the other tucked-card rules apply.
+The mission matrix plays Falcon in 16,236 configurations, one per difficulty, scenario and supported encounter module, and Techno in 7,316, one per hero, difficulty and scenario with modular sets; all of them pass. A first pass found that a defeated Spectrum's tucked card went to the encounter discard pile, where it was later revealed as an encounter card: the cards tucked under Spectrum and Resource Reserve now go to their owners' discard piles before the other tucked-card rules apply.

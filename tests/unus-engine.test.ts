@@ -227,7 +227,7 @@ describe("Unus: original source", () => {
       defaultModules: ["dystopian_nightmare"],
       fixedSets: ["infinites"],
     });
-    expect(MODULES.slice(-53, -51).map((m) => m.id)).toEqual([
+    expect(MODULES.slice(-54, -52).map((m) => m.id)).toEqual([
       "infinites",
       "dystopian_nightmare",
     ]);

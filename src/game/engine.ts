@@ -53,6 +53,7 @@ import * as gs from "./growing-strong.js";
 import * as bps from "./black-panther-shuri.js";
 import * as er from "./extreme-risk.js";
 import * as falcon from "./falcon.js";
+import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
 import * as absorbingMan from "./absorbing-man.js";
@@ -3870,6 +3871,15 @@ function dealDamage(
   // Taskmaster's Shield: the attached character takes 1 less damage.
   if (!traits.noDamageInstance)
     n = Math.max(0, n - cw.cwDamageReduction(s, target));
+  // Jet Pack: 3 or more damage is prevented and it is discarded.
+  if (!traits.noDamageInstance)
+    n = techno.technoDamage(
+      s,
+      target,
+      n,
+      (id) => discardPiece(s, id),
+      (text) => log(s, text, "good"),
+    );
 
   const code = original?.code;
   const originalStage = target === s.villain.id ? s.villain.stage : undefined;
@@ -5204,6 +5214,9 @@ function defeatCharacter(
     movePieceFromPlay(s, m.id, false, undefined, true);
   // Joystick: Victory 1.
   else if (minion && er.extremeRiskVictoryMinion(m) && !textWasBlank)
+    movePieceFromPlay(s, m.id, false, undefined, true);
+  // Fixer: Victory 1.
+  else if (minion && techno.technoVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
   // The beguiled Trickster Magic minions: Victory 1.
   else if (minion && ench.enchantressVictoryMinion(m) && !textWasBlank)
@@ -7626,6 +7639,8 @@ function captainPackHasTrait(
   if (cwh.cwhHasTrait(s, target, trait)) return true;
   // Organic Webbing: Silk gains the Aerial trait until the end of the round.
   if (silk.silkHasTrait(s, target, trait)) return true;
+  // Jet Pack: the attached enemy gains the Aerial trait.
+  if (techno.technoHasTrait(s, target, trait)) return true;
   if (trait === "Aerial" && horsemen.horsemenAerial(s, target)) return true;
   if (db.darkBeastTrait(s, target, trait)) return true;
   if (mdk.modokTrait(s, target, trait)) return true;
@@ -10007,53 +10022,58 @@ export function newGame(config: {
                                               "mot",
                                             ].includes(c.set_code || "")
                                           ? "toafk"
-                                          : c.set_code === er.EXTREME_RISK_SET
-                                            ? "bp"
-                                            : c.set_code ===
-                                                gs.GROWING_STRONG_SET
-                                              ? "silk"
-                                              : c.set_code === "exodus"
-                                                ? "gambit"
-                                                : c.set_code === "sauron"
-                                                  ? "iceman"
-                                                  : c.set_code === "crazy_gang"
-                                                    ? "ncrawler"
-                                                    : c.set_code === "hellfire"
-                                                      ? "magneto"
-                                                      : c.set_code === "arcade"
-                                                        ? "jubilee"
+                                          : c.set_code === techno.TECHNO_SET
+                                            ? "falcon"
+                                            : c.set_code === er.EXTREME_RISK_SET
+                                              ? "bp"
+                                              : c.set_code ===
+                                                  gs.GROWING_STRONG_SET
+                                                ? "silk"
+                                                : c.set_code === "exodus"
+                                                  ? "gambit"
+                                                  : c.set_code === "sauron"
+                                                    ? "iceman"
+                                                    : c.set_code ===
+                                                        "crazy_gang"
+                                                      ? "ncrawler"
+                                                      : c.set_code ===
+                                                          "hellfire"
+                                                        ? "magneto"
                                                         : c.set_code ===
-                                                            "reavers"
-                                                          ? "rogue"
+                                                            "arcade"
+                                                          ? "jubilee"
                                                           : c.set_code ===
-                                                              "deathstrike"
-                                                            ? "wolv"
+                                                              "reavers"
+                                                            ? "rogue"
                                                             : c.set_code ===
-                                                                "shadow_king"
-                                                              ? "storm"
+                                                                "deathstrike"
+                                                              ? "wolv"
                                                               : c.set_code ===
-                                                                  "ironspider_sinister"
-                                                                ? "spdr"
+                                                                  "shadow_king"
+                                                                ? "storm"
                                                                 : c.set_code ===
-                                                                    "inheritors"
-                                                                  ? "spiderham"
+                                                                    "ironspider_sinister"
+                                                                  ? "spdr"
                                                                   : c.set_code ===
-                                                                      "zzzax"
-                                                                    ? "ironheart"
+                                                                      "inheritors"
+                                                                    ? "spiderham"
                                                                     : c.set_code ===
-                                                                        "armadillo"
-                                                                      ? "nova"
-                                                                      : [
-                                                                            "goblin_gimmicks",
-                                                                            "a_mess_of_things",
-                                                                            "power_drain",
-                                                                            "running_interference",
-                                                                          ].includes(
-                                                                            c.set_code ||
-                                                                              "",
-                                                                          )
-                                                                        ? "gob"
-                                                                        : "core")) ||
+                                                                        "zzzax"
+                                                                      ? "ironheart"
+                                                                      : c.set_code ===
+                                                                          "armadillo"
+                                                                        ? "nova"
+                                                                        : [
+                                                                              "goblin_gimmicks",
+                                                                              "a_mess_of_things",
+                                                                              "power_drain",
+                                                                              "running_interference",
+                                                                            ].includes(
+                                                                              c.set_code ||
+                                                                                "",
+                                                                            )
+                                                                          ? "gob"
+                                                                          : "core")) ||
           (c.set_code ===
             (v.id === "magneto"
               ? "magneto_villain"
@@ -13764,6 +13784,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...bps.bpsAbilityOptions(s, id, bpsPorts),
     ...er.extremeRiskAbilityOptions(s, id),
     ...falcon.falconAbilityOptions(s, id, falconPorts),
+    ...techno.technoAbilityOptions(s, id, technoPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -14853,9 +14874,16 @@ const mutagenPorts: MutagenEnginePorts = {
   },
   attach: (s, p, enemyId) => {
     removeEncounterInstance(s, p.id);
-    p.attachedTo = enemyId;
+    // Fixer takes a non-scenario-specific Tech attachment.
+    const target = techno.technoAttachTarget(
+      s,
+      p,
+      enemyId,
+      bpsPorts.scenarioSets(s),
+    );
+    p.attachedTo = target;
     s.attachments.push(p);
-    add(s, ...fne.fneAttached(s, p, enemyId));
+    add(s, ...fne.fneAttached(s, p, target));
   },
   discardPiece,
   shuffleIntoEncounter: (s, p) => {
@@ -17251,6 +17279,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...bps.bpsAbilityOptions(s, id, bpsPorts),
     ...er.extremeRiskAbilityOptions(s, id),
     ...falcon.falconAbilityOptions(s, id, falconPorts),
+    ...techno.technoAbilityOptions(s, id, technoPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -25632,6 +25661,8 @@ const erPorts: er.ExtremeRiskPorts = {
     const p = find(s, id);
     if (p) giveCharacterStatus(s, p, "tough");
   },
+  redirect: (s, p, target) =>
+    techno.technoAttachTarget(s, p, target, bpsPorts.scenarioSets(s)),
 };
 const falconPorts: falcon.FalconPorts = {
   ...mutagenPorts,
@@ -25664,6 +25695,26 @@ const falconPorts: falcon.FalconPorts = {
     canChangeIdentityForm(seatView(s, playerId), "alter"),
   preventConsequential: (s, receipt, amount, after) =>
     sinisterPlayerPackPorts.preventConsequential(s, receipt, amount, after),
+};
+const technoPorts: techno.TechnoPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  engage: (s, id, playerId) => thorPorts.engageMinion(s, id, playerId),
+  form: (s, playerId) => seatView(s, playerId).player.form,
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  thwart: (s, id) => {
+    if (id.startsWith("hero:"))
+      return heroStats(seatView(s, id.slice(5))).thwart;
+    const p = find(s, id);
+    const seat = p ? controller(s, p.id) : undefined;
+    return p ? allyStat(seat ? seatView(s, seat) : s, p, "thwart") : 0;
+  },
+  scheme: (s, id) => {
+    const p = find(s, id);
+    return p ? enemySCH(s, p, s.activePlayerId) : 0;
+  },
 };
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
@@ -27736,6 +27787,8 @@ function enemyATK(s: GameState, p: Piece, originalPlayerId: string): number {
     btc.batrocEnemyStat(s, p, "attack") +
     ench.enchantressEnemyStat(s, p, "attack") +
     mdk.modokEnemyStat(s, p, "attack") +
+    // Tech-Pac: +1 ATK for each other Tech attachment.
+    techno.technoEnemyAttack(s, p) +
     tb.thunderboltsEnemyStat(
       s,
       p,
@@ -28224,6 +28277,7 @@ function boostEffects(s: GameState, p: Piece) {
     bps.bpsBoost(s, p) ??
     er.extremeRiskBoost(s, p) ??
     falcon.falconBoost(s, p) ??
+    techno.technoBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
     hela.helaBoost(s, p) ??
     loki.lokiBoost(s, p) ??
@@ -30725,6 +30779,7 @@ function reveal(
         ...gs.GROWING_STRONG_CODES,
         ...er.EXTREME_RISK_CODES,
         ...falcon.FALCON_ENCOUNTER_CODES,
+        ...techno.TECHNO_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -31124,6 +31179,8 @@ function reveal(
       cwh.cwhEncounter(s, p) ??
       // Energy Truncheon: attach to Joystick, otherwise to the villain.
       er.extremeRiskEncounter(s, p) ??
+      // Jet Pack and Tech-Pac: attach to Fixer, otherwise to the villain.
+      techno.technoEncounter(s, p) ??
       domino.dominoEncounter(s, p) ??
       gambit.gambitEncounter(s, p) ??
       cyclops.cyclopsEncounterReveal(s, p) ??
@@ -31249,6 +31306,7 @@ function reveal(
     echo.echoEncounter(s, p) ??
     cwh.cwhEncounter(s, p) ??
     er.extremeRiskEncounter(s, p) ??
+    techno.technoEncounter(s, p) ??
     domino.dominoEncounter(s, p) ??
     psylocke.psylockeEncounterReveal(s, p) ??
     bishop.bishopEncounter(s, p) ??
@@ -31507,7 +31565,13 @@ function reveal(
           add(s, E("surge", { sourceCode: p.code }));
       }
     } else {
-      p.attachedTo = s.villain.id;
+      // Fixer takes a non-scenario-specific Tech attachment.
+      p.attachedTo = techno.technoAttachTarget(
+        s,
+        p,
+        s.villain.id,
+        bpsPorts.scenarioSets(s),
+      );
       s.attachments.push(p);
     }
   } else if (c.type_code === "obligation") {
@@ -32757,6 +32821,7 @@ function resolve(s: GameState, e: Effect) {
           bps.bpsEncounter(state, piece) ??
           er.extremeRiskReveal(state, piece) ??
           falcon.falconReveal(state, piece) ??
+          techno.technoReveal(state, piece) ??
           collector.collectorReveal(state, piece) ??
           badoon.badoonReveal(state, piece) ??
           redSkull.redSkullReveal(state, piece) ??
@@ -32936,6 +33001,7 @@ function resolve(s: GameState, e: Effect) {
   if (bps.resolveBpsEffect(s, e, bpsPorts)) return;
   if (er.resolveExtremeRiskEffect(s, e, erPorts)) return;
   if (falcon.resolveFalconEffect(s, e, falconPorts)) return;
+  if (techno.resolveTechnoEffect(s, e, technoPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -43475,6 +43541,8 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...cw.cwActions(s, p),
               // Energy Truncheon: the attached enemy attacks you.
               ...er.extremeRiskAbilityOptions(s, p.id),
+              // Tech-Pac: exhaust characters to discard it.
+              ...techno.technoAbilityOptions(s, p.id, technoPorts),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

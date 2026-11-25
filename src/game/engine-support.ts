@@ -94,6 +94,7 @@ import { GROWING_STRONG_CODES } from "./growing-strong.js";
 import { BPS_ALL_SCRIPT_CODES } from "./black-panther-shuri.js";
 import { EXTREME_RISK_CODES } from "./extreme-risk.js";
 import { FALCON_ALL_SCRIPT_CODES } from "./falcon.js";
+import { TECHNO_CODES } from "./techno.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -449,6 +450,8 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   // other aspect cards; Adam Warlock, Cloud 9 and The Power of Flight reprint
   // 17011, 29014 and 42022.
   ...FALCON_ALL_SCRIPT_CODES,
+  // Falcon's pack: the Techno modular set.
+  ...TECHNO_CODES,
   "60025",
   "60051",
   "60056",

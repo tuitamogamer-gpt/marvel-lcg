@@ -113,6 +113,7 @@ import { GROWING_STRONG_CODES } from "../src/game/growing-strong";
 import { BPS_ALL_SCRIPT_CODES } from "../src/game/black-panther-shuri";
 import { EXTREME_RISK_CODES } from "../src/game/extreme-risk";
 import { FALCON_ALL_SCRIPT_CODES } from "../src/game/falcon";
+import { TECHNO_CODES } from "../src/game/techno";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -227,6 +228,8 @@ const badoonCodes = new Set<string>([
   // Falcon, his starter deck's leadership and basic cards, the pack's other
   // aspect cards and three reprints.
   ...FALCON_ALL_SCRIPT_CODES,
+  // Falcon's pack: the Techno modular set.
+  ...TECHNO_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -617,7 +620,7 @@ describe("complete expansion rules inventory", () => {
         installedCardClosure: true,
         installedUnsupportedDependencies: [],
       });
-    expect(MODULES).toHaveLength(128);
+    expect(MODULES).toHaveLength(129);
     expect(MODULES.map((module) => module.id)).toEqual(
       expect.arrayContaining([
         "temporal",
@@ -647,9 +650,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4121);
-    expect(coverage.unsupportedFaces).toBe(430);
-    expect(coverage.dedicatedFaces).toBe(3683);
+    expect(coverage.executableFaces).toBe(4126);
+    expect(coverage.unsupportedFaces).toBe(425);
+    expect(coverage.dedicatedFaces).toBe(3688);
     expect(coverage.registeredHeroIds).toHaveLength(64);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -966,22 +969,24 @@ describe("complete expansion rules inventory", () => {
     for (const code of [...BPS_ALL_SCRIPT_CODES, ...EXTREME_RISK_CODES])
       expect(hasExecutableScript(code), code).toBe(true);
   });
-  it("covers Falcon's hero pack but its Techno modular set: his nemesis set, starter deck and the pack's other aspect cards", () => {
+  it("closes Falcon's hero pack: his nemesis set, his starter deck, the pack's other aspect cards and the Techno modular set", () => {
     const falcon = inventory.installedRegistryCoverage.products.find(
       (pack: { code: string }) => pack.code === "falcon",
     );
     expect(falcon).toMatchObject({
       faceCount: 43,
-      executableFaces: 38,
-      installedCardClosure: false,
+      executableFaces: 43,
+      installedCardClosure: true,
     });
-    expect(falcon.unsupportedFaceCodes).toEqual([
-      "53038",
-      "53039",
-      "53040",
-      "53041",
-      "53042",
-    ]);
+    expect(falcon.unsupportedFaceCodes).toEqual([]);
+    expect(
+      inventory.installedRegistryCoverage.registeredModules.find(
+        (module: { id: string }) => module.id === "techno",
+      ),
+    ).toMatchObject({
+      faceCodes: TECHNO_CODES,
+      installedCardClosure: true,
+    });
     expect(
       inventory.heroes.find(
         (hero: { id: string }) => hero.id === "falcon:falcon",
@@ -991,7 +996,7 @@ describe("complete expansion rules inventory", () => {
       installedCardClosure: true,
       installedUnsupportedDependencies: [],
     });
-    for (const code of FALCON_ALL_SCRIPT_CODES)
+    for (const code of [...FALCON_ALL_SCRIPT_CODES, ...TECHNO_CODES])
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1521,6 +1526,8 @@ describe("complete expansion rules inventory", () => {
         // Falcon, his nemesis set, his starter deck's leadership and basic
         // cards and the pack's other aspect cards, with three reprints.
         34 -
+        // Falcon's pack: the Techno modular set.
+        5 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1693,7 +1700,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.registeredModuleIds).toEqual(
       MODULES.map((module) => module.id).sort(),
     );
-    expect(coverage.registeredModules).toHaveLength(128);
+    expect(coverage.registeredModules).toHaveLength(129);
     for (const module of coverage.registeredModules) {
       const source = cards
         .filter(
@@ -2124,7 +2131,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(187);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(188);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

@@ -8,7 +8,8 @@ import assert from "node:assert/strict";
 
 // Falcon through the public UI: Sam Wilson's Birds of a Feather finding a
 // Bird card, Redwing turning the faceup top encounter card's boost icons
-// into damage, Battlefield Awareness boosting his basic attack, and a board
+// into damage, Battlefield Awareness boosting his basic attack, the Techno
+// modular set's Tech-Pac discarded by its Hero Action, and a board
 // with Harlem's Protector, Viper's nemesis set, the cards tucked under
 // Resource Reserve and Spectrum and the pack's upgrades, supports and allies,
 // at four widths, with accessibility and layout audits and exact reloads.
@@ -50,6 +51,7 @@ await build({
       " if(kind==='birds'){const energy=take('01088',s.player.hand);result.energy=energy.id;result.redwing=s.player.deck.find(p=>p.code==='53002').id;}",
       " else if(kind==='redwing'){result.redwing=take('53002',s.player.inPlay).id;s.encounter.deck.unshift(encounter('01103'));}",
       " else if(kind==='awareness'){result.awareness=take('53010',s.player.inPlay).id;s.encounter.deck.unshift(encounter('01103'));}",
+      " else if(kind==='techpac'){const fixer=encounter('53038');fixer.engagedWith=s.activePlayerId;s.minions.push(fixer);const pac=encounter('53040');pac.attachedTo=fixer.id;s.attachments.push(pac);const pack=encounter('53039');pack.attachedTo=fixer.id;s.attachments.push(pack);const maria=take('01067',s.player.inPlay);result.fixer=fixer.id;result.pac=pac.id;result.maria=maria.id;}",
       " else if(kind==='board'){s.encounter.deck.unshift(encounter('01103'));const harlem=encounter('53029');harlem.counters=2;s.player.inPlay.push(harlem);const viper=encounter('53030');viper.engagedWith=s.activePlayerId;s.minions.push(viper);const solutions=encounter('53031');solutions.counters=6;s.sideSchemes.push(solutions);const flock=take('53006',s.player.inPlay);flock.counters=5;const recon=take('53009',s.player.inPlay);recon.counters=1;const ops=take('53037',s.player.inPlay);ops.counters=3;const reserve=take('53021',s.player.inPlay);reserve.silkTucked=[take('01088',[])];const spectrum=take('53018',s.player.inPlay);spectrum.silkTucked=[take('01089',[])];const aero=take('53015',s.player.inPlay);const wingman=take('53024',s.player.inPlay);wingman.attachedTo=aero.id;for(const code of ['53002','53007','53008','53010','53011','53012','53013','53020','53023','53034'])take(code,s.player.inPlay);result.harlem=harlem.id;}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
@@ -260,6 +262,36 @@ try {
     assert.equal(s.villain.hp, 20 - 2 - 2, "2 ATK and Shocker's 2 icons");
     await resumeExact();
     checks.push(`${width}: Battlefield Awareness boosts the basic attack`);
+
+    // Tech-Pac: exhaust characters with a combined THW greater than the
+    // attached enemy's SCH to discard it.
+    data = fixture("techpac");
+    await open(width, data.state);
+    for (const name of ["Fixer", "Tech-Pac", "Jet Pack"]) await onBoard(name);
+    await page
+      .getByRole("button", { name: /Tech-Pac · exhaust characters/ })
+      .first()
+      .click();
+    s = await until(
+      (next) => next.prompt?.title === "Tech-Pac",
+      "Tech-Pac's choice",
+    );
+    await audit("techpac", width);
+    s = await choice(`hero:${s.activePlayerId}`);
+    s = await choice(data.maria);
+    s = await settle();
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.pac),
+      "Tech-Pac is discarded",
+    );
+    assert.equal(s.player.exhausted, true, "Falcon is exhausted");
+    assert.equal(
+      s.player.inPlay.find((p) => p.id === data.maria)?.exhausted,
+      true,
+      "Maria Hill is exhausted",
+    );
+    await resumeExact();
+    checks.push(`${width}: Tech-Pac's Hero Action discards it`);
 
     // The board: Harlem's Protector, Viper's nemesis set, the tucked cards
     // and the pack's cards.
