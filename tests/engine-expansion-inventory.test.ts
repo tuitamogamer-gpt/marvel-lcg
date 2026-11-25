@@ -109,6 +109,7 @@ import {
 } from "../src/game/civil-war";
 import { CW_HEROES_SCRIPT_CODES } from "../src/game/cw-heroes";
 import { SILK_ALL_SCRIPT_CODES } from "../src/game/silk";
+import { GROWING_STRONG_CODES } from "../src/game/growing-strong";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -213,6 +214,8 @@ const badoonCodes = new Set<string>([
   // Silk, her starter deck's protection and basic cards, the pack's other
   // aspect cards and three reprints.
   ...SILK_ALL_SCRIPT_CODES,
+  // Silk's pack: the Growing Strong modular set.
+  ...GROWING_STRONG_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -601,7 +604,7 @@ describe("complete expansion rules inventory", () => {
         installedCardClosure: true,
         installedUnsupportedDependencies: [],
       });
-    expect(MODULES).toHaveLength(126);
+    expect(MODULES).toHaveLength(127);
     expect(MODULES.map((module) => module.id)).toEqual(
       expect.arrayContaining([
         "temporal",
@@ -631,9 +634,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4044);
-    expect(coverage.unsupportedFaces).toBe(507);
-    expect(coverage.dedicatedFaces).toBe(3606);
+    expect(coverage.executableFaces).toBe(4048);
+    expect(coverage.unsupportedFaces).toBe(503);
+    expect(coverage.dedicatedFaces).toBe(3610);
     expect(coverage.registeredHeroIds).toHaveLength(62);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -892,18 +895,24 @@ describe("complete expansion rules inventory", () => {
         set,
       ).toBe(true);
   });
-  it("closes Silk's hero pack: Silk, her nemesis set, her starter deck and the pack's other aspect cards", () => {
+  it("closes Silk's hero pack: Silk, her nemesis set, her starter deck, the pack's other aspect cards and the Growing Strong modular set", () => {
     const silk = inventory.installedRegistryCoverage.products.find(
       (pack: { code: string }) => pack.code === "silk",
     );
-    // The Growing Strong modular set is the pack's only unsupported part.
-    expect(silk).toMatchObject({ faceCount: 39, executableFaces: 35 });
-    expect(silk.unsupportedFaceCodes).toEqual([
-      "52035",
-      "52036",
-      "52037",
-      "52038",
-    ]);
+    expect(silk).toMatchObject({
+      faceCount: 39,
+      executableFaces: 39,
+      installedCardClosure: true,
+    });
+    expect(silk.unsupportedFaceCodes).toEqual([]);
+    expect(
+      inventory.installedRegistryCoverage.registeredModules.find(
+        (module: { id: string }) => module.id === "growing_strong",
+      ),
+    ).toMatchObject({
+      faceCodes: GROWING_STRONG_CODES,
+      installedCardClosure: true,
+    });
     expect(
       inventory.heroes.find((hero: { id: string }) => hero.id === "silk:silk"),
     ).toMatchObject({
@@ -1430,6 +1439,8 @@ describe("complete expansion rules inventory", () => {
         // Silk, her nemesis set, her starter deck's protection and basic
         // cards and the pack's other aspect cards, with three reprints.
         32 -
+        // Silk's pack: the Growing Strong modular set.
+        4 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1602,7 +1613,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.registeredModuleIds).toEqual(
       MODULES.map((module) => module.id).sort(),
     );
-    expect(coverage.registeredModules).toHaveLength(126);
+    expect(coverage.registeredModules).toHaveLength(127);
     for (const module of coverage.registeredModules) {
       const source = cards
         .filter(
@@ -2033,7 +2044,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(183);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(184);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

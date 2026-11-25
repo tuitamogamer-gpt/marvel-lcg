@@ -1,8 +1,8 @@
 # Silk
 
-Silk's hero pack is imported apart from its Growing Strong modular set: **Silk** and **Cindy Moon** with her eleven signature cards, Silk Sense Overload and Morlun's nemesis set, the protection and basic cards of her original 40-card starter deck, and the pack's three other aspect cards, Spider-Man 2099 (leadership), Spider-Woman (aggression) and Quick Quip (justice).
+Silk's hero pack is imported in full: **Silk** and **Cindy Moon** with her eleven signature cards, Silk Sense Overload and Morlun's nemesis set, the protection and basic cards of her original 40-card starter deck, the pack's three other aspect cards, Spider-Man 2099 (leadership), Spider-Woman (aggression) and Quick Quip (justice), and its **Growing Strong** modular set.
 
-The engine module is `src/game/silk.ts`. Energy, Genius and Strength already compiled as exact equivalents. Three cards reprint native ones and are registered as those rules codes, keeping their own printings: Not Today! (52015), Spider-Man (52022) and Across the Spider-Verse (52023) reprint Rogue's Not Today! (38016) and Sinister Motives' Spider-Man (27049) and Across the Spider-Verse (27018). The modules that hold those rules now read the rules code. The imported catalog, original starter list and artwork remain unchanged.
+The engine modules are `src/game/silk.ts` and, for the modular set, `src/game/growing-strong.ts`. Energy, Genius and Strength already compiled as exact equivalents. Three cards reprint native ones and are registered as those rules codes, keeping their own printings: Not Today! (52015), Spider-Man (52022) and Across the Spider-Verse (52023) reprint Rogue's Not Today! (38016) and Sinister Motives' Spider-Man (27049) and Across the Spider-Verse (27018). The modules that hold those rules now read the rules code. The imported catalog, original starter list and artwork remain unchanged.
 
 ## Tucked cards
 
@@ -23,8 +23,18 @@ The pack's rules insert: a tucked card is placed faceup under another card and i
 - **Protection and basic cards:** Scarlet Spider takes the damage another Web-Warrior identity would take. Spider-Byte costs 1 less for each Tech card you control. "Stop Hitting Yourself" deals damage equal to your DEF for that attack to the attacker after you defend and take no damage. Dr. Sinclair (Alter-Ego Action, any player) spends a mental resource to heal damage equal to your REC, and you may discard 1 status card from your identity. Energy Shield (Max 1 per character) attaches to an identity and spends X energy resources to prevent X damage to it. Ready for a Fight (Requirement physical, Max 1 per player) is discarded when an enemy would scheme: change to hero form, and that enemy attacks you instead. Stun Gun (2 charge counters) stuns a minion for 1 counter or the villain for 2. Madame Web looks at the top X encounter cards, where X is your Web-Warrior cards, discards up to 1 and puts the rest back in the order you choose. Investigative Journalism (Team-Up: Cindy Moon and Peter Parker) cancels an enemy's scheme activation while you are in alter-ego form and confuses that enemy. Not Today!, Spider-Man and Across the Spider-Verse resolve as their original printings.
 - **The pack's other aspect cards:** Spider-Man 2099 returns a Web-Warrior ally in play to its owner's hand after he uses a basic power. Spider-Woman deals 1 damage to an enemy after a Web-Warrior ally, herself included, enters play. Quick Quip (Requirement mental) deals 1 damage to a Web-Warrior character you control as its additional cost and places 2 confused status cards on up to 2 enemies.
 
+## Growing Strong
+
+Growing Strong (Atlas, Grow Invulnerable, Growing Strong ×2 and Titanic Proportions ×2) is selectable in every scenario with modular sets.
+
+- **Atlas** (Elite, Thunderbolt; villainous, Victory 1) gets +2 hit points for each growth counter on him, and after each villain phase ends he gains one.
+- **Grow Invulnerable** (5 threat, crisis icon) places 1 additional threat for each growth counter on Atlas. While it is in play, the players lose the game as soon as Atlas has 10 or more growth counters.
+- **Growing Strong** finds Atlas in the encounter deck or discard pile and reveals him, or, when he is already in play, has him engage you; he then activates against you (attacks you in hero form, schemes in alter-ego form). When he cannot be found or does not activate, the card gains surge. As a boost card it gives the activating enemy a tough status card.
+- **Titanic Proportions** deals the players as a group X indirect damage, where X is the number of growth counters on Atlas in play; in a multiplayer game they assign each point to a player. With X under 3 it gains surge. As a boost card it places a growth counter on Atlas in play.
+
 ## Interface
 
+- Atlas shows his growth counters, the hit points they give him and, with Grow Invulnerable in play, the count at which the players lose.
 - The encounter cards tucked under the identity show in the hero's area with the count against Silk's limit; Silk Sense Overload's cards show under it, and a teammate's tucked cards are counted in their summary. The review lists both piles faceup.
 - Cindy Moon's ability, Albert Moon, J. Jonah Jameson, Organic Webbing, Stun Gun and Dr. Sinclair are card abilities, Get the Scoop's on the scheme. Silk Sense, Madame Web, Spider-Woman, Spider-Man 2099, Silk Sense Overload and "Stop Hitting Yourself" ask as optional responses; Eidetic Memory is offered as you reveal; Outwit and Spider Claws in the basic power windows; Spider Reflexes and Not Today! as you defend; Scarlet Spider and Energy Shield in the incoming damage windows; Ready for a Fight and Investigative Journalism as an enemy would scheme.
 
@@ -37,6 +47,6 @@ The pack's rules insert: a tucked card is placed faceup under another card and i
 
 ## Verification
 
-`tests/silk-engine.test.ts` exercises every card of the pack except Growing Strong in 41 cases, with her original starter deck and a two-player game in which a teammate reveals Hunting the Spider-Bride. `scripts/silk-check.mjs` (`npm run test:silk`) drives Cindy Moon's ability, Swinging Silk Kick spending a tucked card, Organic Webbing and a crowded board at four widths against the production build: 16 flows, 16 accessibility audits and 16 layout checks pass, every flow with an exact reload.
+`tests/silk-engine.test.ts` exercises every card of the pack except Growing Strong in 41 cases, and `tests/growing-strong.test.ts` the modular set in 9, with her original starter deck and a two-player game in which a teammate reveals Hunting the Spider-Bride. `scripts/silk-check.mjs` (`npm run test:silk`) drives Cindy Moon's ability, Swinging Silk Kick spending a tucked card, Organic Webbing, a crowded board and Atlas with his growth counters at four widths against the production build: 20 flows, 20 accessibility audits and 20 layout checks pass, every flow with an exact reload.
 
-The mission matrix plays Silk in 15,988 configurations; all of them pass. Its first run found a gap in the harness, not the rules: the audit of each scenario's original cards did not yet count the cards tucked under an identity or under Silk Sense Overload.
+The mission matrix plays Silk in 15,988 configurations and Growing Strong in 7,068, one per hero, difficulty and scenario with modular sets; all of them pass. Its first run found a gap in the harness, not the rules: the audit of each scenario's original cards did not yet count the cards tucked under an identity or under Silk Sense Overload.

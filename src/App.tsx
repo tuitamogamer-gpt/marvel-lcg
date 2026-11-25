@@ -40,6 +40,7 @@ import { daredevilStoredPlayable } from "./game/daredevil";
 import { fnePackStoredPlayable } from "./game/fne-player-pack";
 import { echoStoredPlayable, ECHO_TUCK_LIMIT } from "./game/echo";
 import { SILK_ID, SILK_TUCK_LIMIT } from "./game/silk";
+import { ATLAS, ATLAS_LIMIT, GROW_INVULNERABLE } from "./game/growing-strong";
 import {
   msMarvelAbilityOptions,
   msMarvelDiscardPlayable,
@@ -9141,6 +9142,21 @@ function Tabletop({
                             >
                               {p.counters} charge{" "}
                               {p.counters === 1 ? "counter" : "counters"}
+                            </span>
+                          )}
+                          {p.code === ATLAS && p.counters > 0 && (
+                            <span
+                              className="engagement-label"
+                              aria-label={`Growth counters on Atlas: ${p.counters}`}
+                            >
+                              {p.counters} growth{" "}
+                              {p.counters === 1 ? "counter" : "counters"} · +
+                              {2 * p.counters} hit points
+                              {s.sideSchemes.some(
+                                (q) => q.code === GROW_INVULNERABLE,
+                              )
+                                ? ` · the players lose at ${ATLAS_LIMIT}`
+                                : ""}
                             </span>
                           )}
                           {p.code === SLAB && p.counters > 0 && (

@@ -55,6 +55,7 @@ import { daredevilHasTrait, daredevilStats } from "./daredevil.js";
 import { fnePackHeroStats } from "./fne-player-pack.js";
 import { cwhHasTrait, cwhHealth, cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
 import { silkHasTrait, silkHeroStats } from "./silk.js";
+import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
 import { mtsPlayerPackHeroStats } from "./mts-player-pack.js";
 import { nebulaStats, nebulaNamedCharacterModifiers } from "./nebula.js";
@@ -2245,6 +2246,8 @@ export const MODULES = [
   { id: "scarlet_twins", name: "Scarlet Twins", difficulty: 3 },
   { id: "moon_knight_modular", name: "Moon Knight", difficulty: 3 },
   { id: "royal_guard", name: "Royal Guard", difficulty: 2 },
+  // Silk's hero pack.
+  { id: "growing_strong", name: "Growing Strong", difficulty: 3 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(
@@ -2965,6 +2968,7 @@ export function pieceHP(s: GameState, p: Piece) {
     enchantressHealth(s, p) +
     fneHealth(s, p) +
     cwHealth(s, p) +
-    cwhHealth(s, p)
+    cwhHealth(s, p) +
+    growingStrongHealth(s, p)
   );
 }

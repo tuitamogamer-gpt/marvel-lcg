@@ -10,8 +10,10 @@ import assert from "node:assert/strict";
 // Swinging Silk Kick spending a tucked card from Rhino's set, Organic
 // Webbing readying Silk, and a board with her tucked cards, Silk Sense
 // Overload, Morlun's nemesis set, Get the Scoop and the pack's upgrades,
-// supports and allies, at four widths, with accessibility and layout audits
-// and exact reloads. Card rules are covered by the engine tests.
+// supports and allies, and the Growing Strong modular set's Atlas with his
+// growth counters and Grow Invulnerable, at four widths, with accessibility
+// and layout audits and exact reloads. Card rules are covered by the engine
+// tests.
 const output = process.env.OUTPUT_DIR || "output/silk/browser";
 const url = process.env.BASE_URL || "http://127.0.0.1:5174";
 const widths = (process.env.SILK_VIEWPORTS || "1280,768,390,320")
@@ -51,6 +53,7 @@ await build({
       " else if(kind==='kick'){result.tucked=tuck('01104').map(p=>p.id);result.kick=take('52003',s.player.hand).id;take('01090',s.player.hand);take('01088',s.player.hand);}",
       " else if(kind==='webbing'){take('52009',s.player.inPlay);result.tucked=tuck('01107').map(p=>p.id);s.player.exhausted=true;}",
       " else if(kind==='board'){tuck('01104','01107','52031','01109');const morlun=encounter('52029');morlun.engagedWith=s.activePlayerId;s.minions.push(morlun);const hunt=encounter('52030');hunt.counters=6;s.sideSchemes.push(hunt);const scoop=take('52005',[]);scoop.counters=4;scoop.playerSideSchemeController=s.activePlayerId;s.sideSchemes.push(scoop);const overload=encounter('52028');overload.silkTucked=[encounter('01112')];s.player.inPlay.push(overload);for(const code of ['52006','52007','52008','52009','52010','52011','52012','52020','52013','52021','52032'])take(code,s.player.inPlay);const shield=take('52018',s.player.inPlay);shield.attachedTo='hero:'+s.activePlayerId;result.morlun=morlun.id;}",
+      " else if(kind==='growing'){const atlas=encounter('52035');atlas.counters=3;atlas.engagedWith=s.activePlayerId;s.minions.push(atlas);const grow=encounter('52036');grow.counters=8;s.sideSchemes.push(grow);result.atlas=atlas.id;}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
       "}",
@@ -279,6 +282,20 @@ try {
     await audit("board", width);
     await resumeExact();
     checks.push(`${width}: the Silk board passes its audits`);
+
+    // Growing Strong: Atlas with 3 growth counters and Grow Invulnerable.
+    data = fixture("growing");
+    await open(width, data.state);
+    for (const name of [
+      "Atlas",
+      "Grow Invulnerable",
+      "Growth counters on Atlas: 3",
+    ])
+      await onBoard(name);
+    await page.getByText(/\+6 hit points · the players lose at 10/).waitFor();
+    await audit("growing", width);
+    await resumeExact();
+    checks.push(`${width}: Atlas shows his growth counters`);
   }
   assert.deepEqual(errors, [], "No page errors");
   await writeFile(

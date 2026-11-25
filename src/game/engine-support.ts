@@ -90,6 +90,7 @@ import { DAREDEVIL_SCRIPT_CODES } from "./daredevil.js";
 import { ECHO_SCRIPT_CODES } from "./echo.js";
 import { CW_HEROES_SCRIPT_CODES } from "./cw-heroes.js";
 import { SILK_ALL_SCRIPT_CODES } from "./silk.js";
+import { GROWING_STRONG_CODES } from "./growing-strong.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -431,6 +432,8 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   // other aspect cards; Not Today!, Spider-Man and Across the Spider-Verse
   // reprint 38016, 27049 and 27018.
   ...SILK_ALL_SCRIPT_CODES,
+  // Silk's pack: the Growing Strong modular set.
+  ...GROWING_STRONG_CODES,
   "60025",
   "60051",
   "60056",

@@ -49,6 +49,7 @@ import * as daredevil from "./daredevil.js";
 import * as echo from "./echo.js";
 import * as cwh from "./cw-heroes.js";
 import * as silk from "./silk.js";
+import * as gs from "./growing-strong.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
 import * as absorbingMan from "./absorbing-man.js";
@@ -5176,6 +5177,9 @@ function defeatCharacter(
   // The Elite Thunderbolt minions: Victory 1.
   else if (minion && tb.thunderboltsVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
+  // Atlas: Victory 1.
+  else if (minion && gs.growingStrongVictoryMinion(m) && !textWasBlank)
+    movePieceFromPlay(s, m.id, false, undefined, true);
   // The beguiled Trickster Magic minions: Victory 1.
   else if (minion && ench.enchantressVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
@@ -9952,47 +9956,49 @@ export function newGame(config: {
                                               "mot",
                                             ].includes(c.set_code || "")
                                           ? "toafk"
-                                          : c.set_code === "exodus"
-                                            ? "gambit"
-                                            : c.set_code === "sauron"
-                                              ? "iceman"
-                                              : c.set_code === "crazy_gang"
-                                                ? "ncrawler"
-                                                : c.set_code === "hellfire"
-                                                  ? "magneto"
-                                                  : c.set_code === "arcade"
-                                                    ? "jubilee"
-                                                    : c.set_code === "reavers"
-                                                      ? "rogue"
-                                                      : c.set_code ===
-                                                          "deathstrike"
-                                                        ? "wolv"
+                                          : c.set_code === gs.GROWING_STRONG_SET
+                                            ? "silk"
+                                            : c.set_code === "exodus"
+                                              ? "gambit"
+                                              : c.set_code === "sauron"
+                                                ? "iceman"
+                                                : c.set_code === "crazy_gang"
+                                                  ? "ncrawler"
+                                                  : c.set_code === "hellfire"
+                                                    ? "magneto"
+                                                    : c.set_code === "arcade"
+                                                      ? "jubilee"
+                                                      : c.set_code === "reavers"
+                                                        ? "rogue"
                                                         : c.set_code ===
-                                                            "shadow_king"
-                                                          ? "storm"
+                                                            "deathstrike"
+                                                          ? "wolv"
                                                           : c.set_code ===
-                                                              "ironspider_sinister"
-                                                            ? "spdr"
+                                                              "shadow_king"
+                                                            ? "storm"
                                                             : c.set_code ===
-                                                                "inheritors"
-                                                              ? "spiderham"
+                                                                "ironspider_sinister"
+                                                              ? "spdr"
                                                               : c.set_code ===
-                                                                  "zzzax"
-                                                                ? "ironheart"
+                                                                  "inheritors"
+                                                                ? "spiderham"
                                                                 : c.set_code ===
-                                                                    "armadillo"
-                                                                  ? "nova"
-                                                                  : [
-                                                                        "goblin_gimmicks",
-                                                                        "a_mess_of_things",
-                                                                        "power_drain",
-                                                                        "running_interference",
-                                                                      ].includes(
-                                                                        c.set_code ||
-                                                                          "",
-                                                                      )
-                                                                    ? "gob"
-                                                                    : "core")) ||
+                                                                    "zzzax"
+                                                                  ? "ironheart"
+                                                                  : c.set_code ===
+                                                                      "armadillo"
+                                                                    ? "nova"
+                                                                    : [
+                                                                          "goblin_gimmicks",
+                                                                          "a_mess_of_things",
+                                                                          "power_drain",
+                                                                          "running_interference",
+                                                                        ].includes(
+                                                                          c.set_code ||
+                                                                            "",
+                                                                        )
+                                                                      ? "gob"
+                                                                      : "core")) ||
           (c.set_code ===
             (v.id === "magneto"
               ? "magneto_villain"
@@ -25402,6 +25408,22 @@ const silkPorts: silk.SilkPorts = {
     ),
   random: (s) => random(s),
 };
+const gsPorts: gs.GrowingStrongPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  engage: (s, id, playerId) => thorPorts.engageMinion(s, id, playerId),
+  indirect: (s, playerId, amount, sourceId, title) =>
+    hoodModularPorts.indirect(s, playerId, amount, sourceId, title),
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  endGame: (s, won, reason) => endGame(s, won, reason),
+  giveTough: (s, id) => {
+    const p = find(s, id);
+    if (p) giveCharacterStatus(s, p, "tough");
+  },
+  form: (s, playerId) => seatView(s, playerId).player.form,
+};
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
   log: (s, text, kind) => log(s, text, kind),
@@ -27915,6 +27937,7 @@ function boostEffects(s: GameState, p: Piece) {
     daredevil.daredevilBoost(s, p) ??
     echo.echoBoost(s, p) ??
     cwh.cwhBoost(s, p) ??
+    gs.growingStrongBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
     hela.helaBoost(s, p) ??
     loki.lokiBoost(s, p) ??
@@ -30406,6 +30429,7 @@ function reveal(
         ...fne.FNE_SCRIPT_CODES,
         ...cw.CIVIL_WAR_SCRIPT_CODES,
         ...silk.SILK_ENCOUNTER_CODES,
+        ...gs.GROWING_STRONG_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -32425,6 +32449,7 @@ function resolve(s: GameState, e: Effect) {
           fne.fneReveal(state, piece) ??
           cw.cwReveal(state, piece) ??
           silk.silkEncounter(state, piece) ??
+          gs.growingStrongReveal(state, piece) ??
           collector.collectorReveal(state, piece) ??
           badoon.badoonReveal(state, piece) ??
           redSkull.redSkullReveal(state, piece) ??
@@ -32600,6 +32625,7 @@ function resolve(s: GameState, e: Effect) {
   if (cw.resolveCivilWarEffect(s, e, cwPorts)) return;
   if (cwh.resolveCwHeroesEffect(s, e, cwhPorts)) return;
   if (silk.resolveSilkEffect(s, e, silkPorts)) return;
+  if (gs.resolveGrowingStrongEffect(s, e, gsPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -42134,6 +42160,14 @@ function resolve(s: GameState, e: Effect) {
         const effects = badoon.badoonVillainPhaseEnds(s);
         if (effects.length) {
           add(s, ...effects, { ...e, badoonEnded: true });
+          break;
+        }
+      }
+      // Atlas: after the villain phase ends, a growth counter.
+      if (!e.growingStrongEnded) {
+        const effects = gs.growingStrongVillainPhaseEnded(s);
+        if (effects.length) {
+          add(s, ...effects, { ...e, growingStrongEnded: true });
           break;
         }
       }

@@ -187595,8 +187595,8 @@
       },
       "installedRegistry": {
         "code": "52035",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -187633,8 +187633,8 @@
       },
       "installedRegistry": {
         "code": "52036",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -187673,8 +187673,8 @@
       },
       "installedRegistry": {
         "code": "52037",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -187714,8 +187714,8 @@
       },
       "installedRegistry": {
         "code": "52038",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -263288,15 +263288,15 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "440d8b75fa86fc906b111f8bcb18b52797fec741247d122108d593b0e104566f",
+    "src/game/engine.ts": "d359812b8de79edfd347858313deae7e4403b78306c17f99bd261a0fd157ee4f",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
     "src/game/scripts/types.ts": "7c911c5060b6d6945391256137de71ac00a4adb75b5765040b7a6f0a71dbe2fc",
     "src/game/script-registry.ts": "6914c40870648556608434bd91e7ba4570f9f7c522037b97b082cd9bac33aeb3",
     "src/game/keywords.ts": "23c0b1b3ec10b57906f5412b8f5dc29039600a03c15d14c538a9246dfac2c4dc",
-    "src/game/engine-support.ts": "89f1907d078560aa13e57f2b8ca6b70df31c645ee29b1c062f16a6ee49f94f27",
-    "src/game/cards.ts": "7fb9a25c5c407b3584d77504c26d514634cf1efe63c8867601f0cfe56fce9972",
+    "src/game/engine-support.ts": "3c72e3239fae02acdba46d3adb6e1d32f0df03185e9609c0088c49a0a3359f39",
+    "src/game/cards.ts": "90f0954cf9c817df936daf4ba2edbeeafdf6eb9bd30e0877f9dff8e538beccff",
     "src/game/catalog.ts": "9d827d4680c8d61f3007e186d34b5c5ff783487ff8454d48404bff976e58f171",
     "src/game/combat.ts": "bb9c574ac2821ce2a7e0f111c03351d6557eed8e6e73b640a5a9e2b6227ad3e0",
     "src/game/presentation.ts": "3c07649cd1a30fe3983bfb6259bc5e906b601ed991ea01b4930a8a80b8f65f33",
@@ -263370,6 +263370,7 @@
     "src/game/civil-war.ts": "77f5571f6fb53307fe4a02356205e3863c440b90324a16c58c4ef3e865a9e84d",
     "src/game/cw-heroes.ts": "b31884247dc791131f6fa28dec1214a57c481d9a6b5258ee14f62e0e294ed814",
     "src/game/silk.ts": "961ec8b3a094b9a40d6c81ba041ceaf2bee787e251220f2079f5efb610e13a5f",
+    "src/game/growing-strong.ts": "6e2bdb511da2cf03c583893af2681da1511b5b0050172ce7bbba815a20d425e1",
     "src/game/reveal-window.ts": "33941f948c63a1e17da531bfe8e2c291426a513556324d28f301455892ef7026",
     "src/game/black-widow.ts": "96238d58d465e37f13bb0c970ca96fc436f2bfc8aa52f1c379f2ea00c8570295",
     "src/game/doctor-strange.ts": "ff1f05c0b4ae868929445b9a813ac56caadb60db3d8f4ea0d03213903bbb0f4a",
@@ -288087,9 +288088,9 @@
   },
   "installedRegistryCoverage": {
     "total": 4551,
-    "executableFaces": 4044,
-    "unsupportedFaces": 507,
-    "dedicatedFaces": 3606,
+    "executableFaces": 4048,
+    "unsupportedFaces": 503,
+    "dedicatedFaces": 3610,
     "dedicatedCodes": [
       "02001a",
       "02001b",
@@ -291114,6 +291115,10 @@
       "52032",
       "52033",
       "52034",
+      "52035",
+      "52036",
+      "52037",
+      "52038",
       "55001",
       "55002",
       "55003",
@@ -291880,6 +291885,7 @@
       "goblin_gear",
       "goblin_gimmicks",
       "gravitational_pull",
+      "growing_strong",
       "guerrilla_tactics",
       "hard_sound",
       "hellfire",
@@ -293813,6 +293819,20 @@
           "57073"
         ],
         "faceCount": 5,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "growing_strong",
+        "name": "Growing Strong",
+        "faceCodes": [
+          "52035",
+          "52036",
+          "52037",
+          "52038"
+        ],
+        "faceCount": 4,
         "unsupportedFaceCodes": [],
         "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
@@ -296169,14 +296189,9 @@
         "code": "silk",
         "name": "Silk",
         "faceCount": 39,
-        "executableFaces": 35,
-        "unsupportedFaceCodes": [
-          "52035",
-          "52036",
-          "52037",
-          "52038"
-        ],
-        "installedCardClosure": false,
+        "executableFaces": 39,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
       },
       {
@@ -318505,26 +318520,26 @@
       },
       {
         "code": "52035",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "52036",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "52037",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "52038",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
