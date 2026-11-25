@@ -8,10 +8,11 @@ import assert from "node:assert/strict";
 
 // Hercules through the public UI: New Labors of Hercules revealing Defeat the
 // Hydra on the set-aside Lernean Hydra, Hercules's attack completing the labor
-// for Atonement and a gift card, and a board with Ares's nemesis set, Appeal to
-// Athena, the labor and gift decks and the pack's cards, at four widths, with
-// accessibility and layout audits and exact reloads. Card rules are covered by
-// the engine tests.
+// for Atonement and a gift card, a board with Ares's nemesis set, Appeal to
+// Athena, the labor and gift decks and the pack's cards, and the All Versus
+// All modular set: Roving Mobs finding the set-aside All Versus All and
+// Hecate's defeat feeding it, at four widths, with accessibility and layout
+// audits and exact reloads. Card rules are covered by the engine tests.
 const output = process.env.OUTPUT_DIR || "output/hercules/browser";
 const url = process.env.BASE_URL || "http://127.0.0.1:5174";
 const widths = (process.env.HERCULES_VIEWPORTS || "1280,768,390,320")
@@ -51,6 +52,8 @@ await build({
       " if(kind==='labors'){}",
       " else if(kind==='atonement'){const hydra=encounter('59037');hydra.engagedWith=s.activePlayerId;hydra.damage=11;s.minions.push(hydra);const labor=s.player.laborDeck.shift();labor.attachedTo=hydra.id;s.player.inPlay.push(labor);result.hydra=hydra.id;result.labor=labor.id;}",
       " else if(kind==='board'){const ares=encounter('59036');ares.engagedWith=s.activePlayerId;s.minions.push(ares);const axe=encounter('59039');axe.attachedTo=ares.id;s.attachments.push(axe);const feud=encounter('59038');feud.counters=3;s.sideSchemes.push(feud);const i=s.player.laborDeck.findIndex(p=>p.code==='59003');const pathos=s.player.laborDeck.splice(i,1)[0];pathos.attachedTo=feud.id;s.player.inPlay.push(pathos);const athena=encounter('59035');athena.ownerId=s.activePlayerId;s.player.inPlay.push(athena);for(const code of ['59005','59006']){const j=s.player.giftDeck.findIndex(p=>p.code===code);s.player.inPlay.push(s.player.giftDeck.splice(j,1)[0]);}const deathcry=take('59018',s.player.inPlay);const avenge=take('59024',s.player.inPlay);avenge.attachedTo=deathcry.id;for(const code of ['59008','59012','59013','59014','59015','59016','59017','59019','59020','59032','59034'])take(code,s.player.inPlay);result.ares=ares.id;}",
+      " else if(kind==='mobs'){const ava=encounter('59041');(s.player.setAside||=[]).push(ava);const mobs=encounter('59045');mobs.counters=1;s.sideSchemes.push(mobs);result.ava=ava.id;result.mobs=mobs.id;}",
+      " else if(kind==='ava'){const ava=encounter('59041');ava.counters=4;s.sideSchemes.push(ava);const hecate=encounter('59042');hecate.engagedWith=s.activePlayerId;hecate.damage=3;s.minions.push(hecate);for(const code of ['59043','59044']){const m=encounter(code);m.engagedWith=s.activePlayerId;s.minions.push(m);}result.ava=ava.id;result.hecate=hecate.id;}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
       "}",
@@ -314,6 +317,59 @@ try {
     await audit("board", width);
     await resumeExact();
     checks.push(`${width}: the Hercules board passes its audits`);
+
+    // All Versus All: Hercules's thwart defeats Roving Mobs, which goes to
+    // the victory display and finds the set-aside All Versus All; it enters
+    // with 2 threat and Hinder 2.
+    data = fixture("mobs");
+    await open(width, data.state);
+    await page.getByRole("button", { name: /Thwart\s*Remove threat/ }).click();
+    s = await until((next) => !!next.prompt, "the thwart's target");
+    if (s.prompt.options.some((o) => o.id === data.mobs))
+      s = await choice(data.mobs);
+    s = await settle();
+    assert.ok(
+      s.victoryDisplay.some((p) => p.id === data.mobs),
+      "Roving Mobs is in the victory display",
+    );
+    assert.equal(
+      s.sideSchemes.find((p) => p.id === data.ava)?.counters,
+      4,
+      "All Versus All enters with 2 threat and Hinder 2",
+    );
+    await onBoard("All Versus All");
+    await audit("mobs", width);
+    await resumeExact();
+    checks.push(`${width}: Roving Mobs finds All Versus All`);
+
+    // Hercules's attack defeats Hecate: All Versus All gets 2 threat, and
+    // Hecate's When Defeated leaves it in play as it is.
+    data = fixture("ava");
+    await open(width, data.state);
+    for (const name of [
+      "All Versus All",
+      "Hecate",
+      "Kyknos",
+      "Bewitched Officer",
+    ])
+      await onBoard(name);
+    await audit("all-versus-all", width);
+    await page.getByRole("button", { name: /Attack\s*Deal damage/ }).click();
+    s = await until((next) => !!next.prompt, "the attack's target");
+    if (s.prompt.options.some((o) => o.id === data.hecate))
+      s = await choice(data.hecate);
+    s = await settle();
+    assert.ok(
+      !s.minions.some((m) => m.id === data.hecate),
+      "Hecate is defeated",
+    );
+    assert.equal(
+      s.sideSchemes.find((p) => p.id === data.ava)?.counters,
+      6,
+      "All Versus All gets 2 threat after Hecate is defeated",
+    );
+    await resumeExact();
+    checks.push(`${width}: Hecate's defeat feeds All Versus All`);
   }
   assert.deepEqual(errors, [], "No page errors");
   await writeFile(

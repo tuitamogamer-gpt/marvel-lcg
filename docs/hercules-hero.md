@@ -1,8 +1,8 @@
 # Hercules
 
-Hercules's hero pack is imported apart from its All Versus All modular set: **Hercules** with his labor deck and gift deck, his ten signature cards, Appeal to Athena and Ares's nemesis set, the leadership and basic cards of his original 40-card starter deck, and the pack's other cards: Deathcry, Namora, Thor, Teamwork, Call for Backup, Recruitment Drive and "Avenge Me!" (leadership), Gilgamesh, Ancient Rivalry, Limitless Stamina, Evaluate Threat, Avengers Compound, Helicarrier and Quincarrier (basic).
+Hercules's hero pack is imported in full: **Hercules** with his labor deck and gift deck, his ten signature cards, Appeal to Athena and Ares's nemesis set, the leadership and basic cards of his original 40-card starter deck, the pack's other cards: Deathcry, Namora, Thor, Teamwork, Call for Backup, Recruitment Drive and "Avenge Me!" (leadership), Gilgamesh, Ancient Rivalry, Limitless Stamina, Evaluate Threat, Avengers Compound, Helicarrier and Quincarrier (basic), and its **All Versus All** modular set.
 
-The engine module is `src/game/hercules.ts`. Energy, Genius, Strength and Helicarrier compile as exact equivalents of the core set's cards. Teamwork (06032), Call for Backup (40018), Limitless Stamina (31023), Avengers Compound (58034) and Quincarrier (08023) reprint earlier cards: each is registered as that rules code, keeping its own printing, and the modules that handle the originals now read the rules code. The imported catalog, original starter list and artwork remain unchanged; God of War's printed **When Revealed** heading, missing from the imported text, is recorded with the other scan-verified printed metadata.
+The engine modules are `src/game/hercules.ts` and, for the modular set, `src/game/all-versus-all.ts`. Energy, Genius, Strength and Helicarrier compile as exact equivalents of the core set's cards. Teamwork (06032), Call for Backup (40018), Limitless Stamina (31023), Avengers Compound (58034) and Quincarrier (08023) reprint earlier cards: each is registered as that rules code, keeping its own printing, and the modules that handle the originals now read the rules code. The imported catalog, original starter list and artwork remain unchanged; God of War's printed **When Revealed** heading, missing from the imported text, is recorded with the other scan-verified printed metadata.
 
 ## Rules
 
@@ -21,6 +21,16 @@ The engine module is `src/game/hercules.ts`. Energy, Genius, Strength and Helica
 - **Leadership cards:** Deathcry deals her hero 1 damage as she attacks to take 1 less consequential damage. Namora gets +1 hit point for each other ally you control. Thor, after his basic thwart, discards encounter cards until a minion and puts it into play engaged with you. Recruitment Drive (alter-ego form only) discards itself so a player's next ally this phase costs 0. "Avenge Me!" (Avenger identity) attaches to an ally without one and draws 2 cards as that ally is defeated.
 - **Basic cards:** Gilgamesh confuses an identity without the Eternal trait as an additional cost. Ancient Rivalry (Team-Up with Thor) returns an identity-specific upgrade from your discard pile and readies Hercules and Thor. Evaluate Threat (Avenger or S.H.I.E.L.D. identity), when defeated, lets each player find an Avenger or S.H.I.E.L.D. card that costs 2 less this phase.
 
+## All Versus All
+
+All Versus All (All Versus All, Hecate, Kyknos, Bewitched Officer and Roving Mobs) is selectable in every scenario with modular sets.
+
+- **All Versus All** (2 threat, hinder 2 per player, hazard icon) gets 2 threat after each character is defeated: an identity, a villain stage, an ally or a minion (Rules Reference, Defeat). When it is defeated, it is set aside instead of discarded.
+- **Hecate** (When Revealed/Defeated) finds the All Versus All side scheme and reveals it: "find" searches the set-aside cards, the encounter deck (shuffled afterwards) and the encounter discard pile (Rules Reference). After Hecate activates, by attacking or scheming, 2 threat go on All Versus All. Her combined When Revealed/Defeated heading resolves as a When Revealed ability when she is revealed and as a When Defeated ability when she is defeated.
+- **Kyknos** (retaliate 1, toughness, Victory 0), after he activates, places 2 threat on All Versus All, or 1 on the main scheme when it is not in play.
+- **Bewitched Officer** (retaliate 1): its attacks gain piercing and ranged.
+- **Roving Mobs** (3 threat, crisis icon, Victory 0), when defeated, finds All Versus All and reveals it; the first player orders that ability and Victory 0.
+
 ## Interface
 
 - The labor deck and the gift deck show their facedown cards beside Hercules, with the Gift cards in play and the labor card in play.
@@ -31,10 +41,10 @@ The engine module is `src/game/hercules.ts`. Energy, Genius, Strength and Helica
 
 - Embody Pathos treats the per-hero icon on its scheme's starting threat as 1; other per-hero values in the scheme's text resolve as printed for the number of players.
 - God of War counts a minion as activating when it begins its attack.
-- The All Versus All modular set is not imported yet.
+- An All Versus All already in play stays as it is when Hecate or Roving Mobs finds it: the Rules Reference describes finding and revealing a minion already in play, not a side scheme. A stunned Hecate or Kyknos whose attack is canceled does not activate.
 
 ## Verification
 
-`tests/hercules.test.ts` exercises every card of the hero, his labor and gift decks, his signature cards, Ares's nemesis set and the pack's player cards with his original starter deck. `scripts/hercules-check.mjs` (`npm run test:hercules`) drives New Labors, a labor's completion with Atonement and a crowded board at four widths against the production build.
+`tests/hercules.test.ts` exercises every card of the hero, his labor and gift decks, his signature cards, Ares's nemesis set and the pack's player cards with his original starter deck; `tests/all-versus-all.test.ts` covers the modular set in 13 cases. `scripts/hercules-check.mjs` (`npm run test:hercules`) drives New Labors, a labor's completion with Atonement, a crowded board, Roving Mobs finding the set-aside All Versus All and Hecate's defeat adding to it at four widths against the production build: 20 flows, 20 accessibility audits and 20 layout checks pass, every flow with an exact reload.
 
-The mission matrix plays Hercules in 16,484 configurations, one per difficulty, scenario and supported encounter module.
+The mission matrix plays Hercules in 16,608 configurations, one per difficulty, scenario and supported encounter module, and All Versus All in 7,688, one per hero, difficulty and scenario with modular sets.

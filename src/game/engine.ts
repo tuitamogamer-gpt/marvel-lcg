@@ -57,6 +57,7 @@ import * as ws from "./winter-soldier.js";
 import * as whiteout from "./whiteout.js";
 import * as wm from "./wonder-man.js";
 import * as herc from "./hercules.js";
+import * as ava from "./all-versus-all.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -1042,6 +1043,8 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
     !isTextBlank(s, p)
   )
     return 1;
+  // Bewitched Officer's attacks gain piercing and ranged.
+  if (ava.avaOfficerKeyword(s, p, name)) return 1;
   const wideawakeKeywords = wideawake.projectWideawakeModifiers(s, p, {
     isTextBlank,
   });
@@ -3152,6 +3155,8 @@ function check(s: GameState) {
     seat.ended = true;
     nebulaVillain.nebulaPlayerEliminated(s, seat.id);
     add(s, ...btc.batrocCharacterDefeated(s, "hero"));
+    // All Versus All: the defeated identity is a defeated character.
+    add(s, ...ava.avaCharacterDefeated(s));
     ebonyMaw.ebonyMawPlayerEliminated(s, seat.id, discardPiece);
     removeDefeatedIronheartIdentities(s, seat);
     removeDefeatedSpdrIdentities(s, seat);
@@ -5239,6 +5244,8 @@ function defeatCharacter(
     .sabretoothAttackDefeatReceipt;
   // Defeat the Hydra (Victory 0): to the victory display with its minion.
   if (minion) add(s, ...herc.herculesHostDefeated(s, m));
+  // Hecate (When Defeated): find All Versus All and reveal it.
+  if (minion) add(s, ...ava.avaMinionDefeated(s, m));
   if (minion) add(s, ...nightcrawler.nightcrawlerDefeated(s, source));
   if (!minion) recordMilesEnemyAttackDefeat(s, source, enemyAttack);
   if (minion) add(s, ...bishop.bishopDefeated(s, m, source, true, attack));
@@ -5291,6 +5298,9 @@ function defeatCharacter(
   // Blizzard: Victory 1.
   else if (minion && whiteout.whiteoutVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
+  // Kyknos: Victory 0.
+  else if (minion && ava.avaVictoryMinion(m) && !textWasBlank)
+    movePieceFromPlay(s, m.id, false, undefined, true);
   // The beguiled Trickster Magic minions: Victory 1.
   else if (minion && ench.enchantressVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
@@ -5319,6 +5329,8 @@ function defeatCharacter(
   // Alert Level: after a character is defeated, except by consequential
   // damage.
   add(s, ...btc.batrocCharacterDefeated(s, source));
+  // All Versus All: after a character is defeated, 2 threat.
+  add(s, ...ava.avaCharacterDefeated(s));
   if (!minion && enemyAttack && sabretoothDefeat?.attackerId === source) {
     delete (m as SabretoothAttackDefeatPiece).sabretoothAttackDefeatReceipt;
     add(
@@ -5791,6 +5803,8 @@ function advanceVillain(
   }
   add(s, ...nightcrawler.nightcrawlerDefeated(s, source));
   add(s, ...daredevil.daredevilVillainDefeated(s, source));
+  // All Versus All: a defeated villain is a defeated character.
+  add(s, ...ava.avaCharacterDefeated(s));
   add(s, ...receipts.flatMap((r) => valkyrie.valkyrieEnemyDefeated(s, r)));
   niNativeAchievement(
     s,
@@ -7095,6 +7109,8 @@ function defeatScheme(
             ? source.slice(5)
             : controller(s, source)?.id || s.activePlayerId,
         ),
+        // Roving Mobs (When Defeated): find All Versus All and reveal it.
+        ...ava.avaSchemeDefeated(s, p),
       ]
     : [];
   const helaFlip = hela.helaSideSchemeDefeated(s);
@@ -7146,6 +7162,7 @@ function defeatScheme(
       ...thanos.THANOS_VICTORY_SCHEMES,
       ...hela.HELA_VICTORY_SCHEMES,
       ...gol.GOD_OF_LIES_VICTORY_SCHEMES,
+      ...ava.ALL_VERSUS_ALL_VICTORY_SCHEMES,
     ].includes(p.code) ||
       (isPlayerSideScheme(p) && playerSideSchemeHasVictory(p))) &&
     !isTextBlank(s, p);
@@ -7169,6 +7186,8 @@ function defeatScheme(
     s.sideSchemes = s.sideSchemes.filter((x) => x.id !== p.id);
     mutagenPorts.shuffleIntoEncounter(s, p);
     log(s, `${card(p).name} is shuffled into the encounter deck.`, "bad");
+  } else if (ava.avaSetsAside(s, p, avaPorts)) {
+    // All Versus All (When Defeated): set aside.
   } else if (
     !victory &&
     !retainFind &&
@@ -7304,13 +7323,15 @@ function defeatScheme(
       ? [
           {
             id: `${p.id}:victory`,
-            title: isPlayerSideScheme(p)
-              ? "Victory 0"
-              : p.code === "32100"
-                ? "Victory 2"
-                : hela.HELA_VICTORY[p.code]
-                  ? `Victory ${hela.HELA_VICTORY[p.code]}`
-                  : "Victory 1",
+            title:
+              isPlayerSideScheme(p) ||
+              ava.ALL_VERSUS_ALL_VICTORY_SCHEMES.includes(p.code)
+                ? "Victory 0"
+                : p.code === "32100"
+                  ? "Victory 2"
+                  : hela.HELA_VICTORY[p.code]
+                    ? `Victory ${hela.HELA_VICTORY[p.code]}`
+                    : "Victory 1",
             effects: [E("encounterVictory", { id: p.id })],
           },
         ]
@@ -10188,61 +10209,65 @@ export function newGame(config: {
                                               "mot",
                                             ].includes(c.set_code || "")
                                           ? "toafk"
-                                          : c.set_code === whiteout.WHITEOUT_SET
-                                            ? "winter"
-                                            : c.set_code === techno.TECHNO_SET
-                                              ? "falcon"
-                                              : c.set_code ===
-                                                  er.EXTREME_RISK_SET
-                                                ? "bp"
+                                          : c.set_code ===
+                                              ava.ALL_VERSUS_ALL_SET
+                                            ? "hercules"
+                                            : c.set_code ===
+                                                whiteout.WHITEOUT_SET
+                                              ? "winter"
+                                              : c.set_code === techno.TECHNO_SET
+                                                ? "falcon"
                                                 : c.set_code ===
-                                                    gs.GROWING_STRONG_SET
-                                                  ? "silk"
-                                                  : c.set_code === "exodus"
-                                                    ? "gambit"
-                                                    : c.set_code === "sauron"
-                                                      ? "iceman"
-                                                      : c.set_code ===
-                                                          "crazy_gang"
-                                                        ? "ncrawler"
+                                                    er.EXTREME_RISK_SET
+                                                  ? "bp"
+                                                  : c.set_code ===
+                                                      gs.GROWING_STRONG_SET
+                                                    ? "silk"
+                                                    : c.set_code === "exodus"
+                                                      ? "gambit"
+                                                      : c.set_code === "sauron"
+                                                        ? "iceman"
                                                         : c.set_code ===
-                                                            "hellfire"
-                                                          ? "magneto"
+                                                            "crazy_gang"
+                                                          ? "ncrawler"
                                                           : c.set_code ===
-                                                              "arcade"
-                                                            ? "jubilee"
+                                                              "hellfire"
+                                                            ? "magneto"
                                                             : c.set_code ===
-                                                                "reavers"
-                                                              ? "rogue"
+                                                                "arcade"
+                                                              ? "jubilee"
                                                               : c.set_code ===
-                                                                  "deathstrike"
-                                                                ? "wolv"
+                                                                  "reavers"
+                                                                ? "rogue"
                                                                 : c.set_code ===
-                                                                    "shadow_king"
-                                                                  ? "storm"
+                                                                    "deathstrike"
+                                                                  ? "wolv"
                                                                   : c.set_code ===
-                                                                      "ironspider_sinister"
-                                                                    ? "spdr"
+                                                                      "shadow_king"
+                                                                    ? "storm"
                                                                     : c.set_code ===
-                                                                        "inheritors"
-                                                                      ? "spiderham"
+                                                                        "ironspider_sinister"
+                                                                      ? "spdr"
                                                                       : c.set_code ===
-                                                                          "zzzax"
-                                                                        ? "ironheart"
+                                                                          "inheritors"
+                                                                        ? "spiderham"
                                                                         : c.set_code ===
-                                                                            "armadillo"
-                                                                          ? "nova"
-                                                                          : [
-                                                                                "goblin_gimmicks",
-                                                                                "a_mess_of_things",
-                                                                                "power_drain",
-                                                                                "running_interference",
-                                                                              ].includes(
-                                                                                c.set_code ||
-                                                                                  "",
-                                                                              )
-                                                                            ? "gob"
-                                                                            : "core")) ||
+                                                                            "zzzax"
+                                                                          ? "ironheart"
+                                                                          : c.set_code ===
+                                                                              "armadillo"
+                                                                            ? "nova"
+                                                                            : [
+                                                                                  "goblin_gimmicks",
+                                                                                  "a_mess_of_things",
+                                                                                  "power_drain",
+                                                                                  "running_interference",
+                                                                                ].includes(
+                                                                                  c.set_code ||
+                                                                                    "",
+                                                                                )
+                                                                              ? "gob"
+                                                                              : "core")) ||
           (c.set_code ===
             (v.id === "magneto"
               ? "magneto_villain"
@@ -26135,6 +26160,19 @@ const herculesPorts: herc.HerculesPorts = {
     gamoraPorts.claimDefense(s, E("hercDefense", { kind: "attack" })),
   attachUpgrade: (s, id, target) => attachPackUpgrade(s, id, target),
 };
+const avaPorts: ava.AllVersusAllPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  setAsideEncounter: (s, p) => {
+    discardPiece(s, p.id);
+    const i = s.encounter.discard.findIndex((q) => q.id === p.id);
+    if (i < 0) return;
+    const [q] = s.encounter.discard.splice(i, 1);
+    (seatView(s, s.firstPlayerId).player.setAside ||= []).push(q);
+  },
+};
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
   log: (s, text, kind) => log(s, text, kind),
@@ -29401,6 +29439,8 @@ function finishScheme(s: GameState) {
     ...cw.cwAfterScheme(s, id),
     // Ares: deal yourself a facedown encounter card.
     ...herc.herculesAfterScheme(s, id),
+    // Hecate and Kyknos: after they activate.
+    ...ava.avaActivated(s, id),
     E("endScheme"),
   ];
   schemeWindow(s, id, amount, after);
@@ -30347,6 +30387,12 @@ function finishAttackAfterDamage(
               before > 0 &&
               a.gmwReturnedDefender !== target &&
               !find(s, target),
+          }),
+          // Hecate and Kyknos: after they activate.
+          ...ava.avaAfterAttack(s, {
+            token: a.id!,
+            attackerId: a.attacker,
+            performed: !!a.completionRecorded,
           }),
           // Protect Humanity's labor counters and Ares's Axe.
           ...herc.herculesAfterEnemyAttack(s, {
@@ -31312,6 +31358,7 @@ function reveal(
         ...whiteout.WHITEOUT_CODES,
         ...wm.WONDER_ENCOUNTER_CODES,
         ...herc.HERCULES_ENCOUNTER_CODES,
+        ...ava.ALL_VERSUS_ALL_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -32567,6 +32614,8 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     // Scythe Strike and Death Cannot Die.
     wm.wonderEncounter(state, piece) ??
     herc.herculesEncounter(state, piece) ??
+    // Hecate: find All Versus All and reveal it.
+    ava.avaReveal(state, piece) ??
     collector.collectorReveal(state, piece) ??
     badoon.badoonReveal(state, piece) ??
     redSkull.redSkullReveal(state, piece) ??
@@ -33574,6 +33623,7 @@ function resolve(s: GameState, e: Effect) {
   if (whiteout.resolveWhiteoutEffect(s, e, whiteoutPorts)) return;
   if (wm.resolveWonderEffect(s, e, wonderPorts)) return;
   if (herc.resolveHerculesEffect(s, e, herculesPorts)) return;
+  if (ava.resolveAllVersusAllEffect(s, e, avaPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;

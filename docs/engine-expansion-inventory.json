@@ -209265,8 +209265,8 @@
       },
       "installedRegistry": {
         "code": "59041",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -209303,8 +209303,8 @@
       },
       "installedRegistry": {
         "code": "59042",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -209348,8 +209348,8 @@
       },
       "installedRegistry": {
         "code": "59043",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -209387,8 +209387,8 @@
       },
       "installedRegistry": {
         "code": "59044",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -209427,8 +209427,8 @@
       },
       "installedRegistry": {
         "code": "59045",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -263139,15 +263139,15 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "4ee80d6c1334c98426779956e852cc1b360c2557a6619c7d2f84659bf0b935d3",
+    "src/game/engine.ts": "3c6220bd2692157f83f2f53ca5c97c0303efe9885d457d4acb82afb325139e75",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
     "src/game/scripts/types.ts": "7c911c5060b6d6945391256137de71ac00a4adb75b5765040b7a6f0a71dbe2fc",
     "src/game/script-registry.ts": "6914c40870648556608434bd91e7ba4570f9f7c522037b97b082cd9bac33aeb3",
     "src/game/keywords.ts": "23c0b1b3ec10b57906f5412b8f5dc29039600a03c15d14c538a9246dfac2c4dc",
-    "src/game/engine-support.ts": "35d8908f67a4e979f4deb1b7b2be0065faa89e559bf1beaa4db379beac5aa06a",
-    "src/game/cards.ts": "fc88678ec3e384f03ceffcecd78ec56e9147a769a33c8b7c01e89f86b5504ea4",
+    "src/game/engine-support.ts": "95d09902492cb2f28056a674587d9c335edd0c4f399b6195d82615d3ea4fe656",
+    "src/game/cards.ts": "1116556bb9500a6fb8bc6cf9618d0c04137d7b968babcef1d0a577a92dcf14f2",
     "src/game/catalog.ts": "9d827d4680c8d61f3007e186d34b5c5ff783487ff8454d48404bff976e58f171",
     "src/game/combat.ts": "bb9c574ac2821ce2a7e0f111c03351d6557eed8e6e73b640a5a9e2b6227ad3e0",
     "src/game/presentation.ts": "3c07649cd1a30fe3983bfb6259bc5e906b601ed991ea01b4930a8a80b8f65f33",
@@ -263230,7 +263230,8 @@
     "src/game/whiteout.ts": "f0255097bd521b375472e9e6868cc509c5e53bfb7df36a4cba3fe719f902b206",
     "src/game/wonder-man.ts": "7e3a80ee873bafdbfbfc7ec711492d6b333d1369890c983708fa7a2109a52086",
     "src/game/hercules.ts": "9b9cddfa6a99a6ba3dcf105bb268c969fdf8e38d63690323e49c91ad1c5a5f34",
-    "src/game/reveal-window.ts": "33941f948c63a1e17da531bfe8e2c291426a513556324d28f301455892ef7026",
+    "src/game/all-versus-all.ts": "57915a3abac0797469b9360ff60dbc89773feed4d5b254d02be15fd7d2cdbab3",
+    "src/game/reveal-window.ts": "3f6287b16e21a94d4d4b724e954ed34b88839cc1a4a721b2962e94098b92b13c",
     "src/game/black-widow.ts": "11d34de1c86d66177ad85dad833c53d1939a8306deed1b6e47bf41fd3ccb4e11",
     "src/game/doctor-strange.ts": "ff1f05c0b4ae868929445b9a813ac56caadb60db3d8f4ea0d03213903bbb0f4a",
     "src/game/hawkeye.ts": "c527e22b4e1701a24878bc9eefc8db9ced875103b047117213f62935fa8e38a8",
@@ -287966,9 +287967,9 @@
   },
   "installedRegistryCoverage": {
     "total": 4551,
-    "executableFaces": 4229,
-    "unsupportedFaces": 322,
-    "dedicatedFaces": 3794,
+    "executableFaces": 4234,
+    "unsupportedFaces": 317,
+    "dedicatedFaces": 3799,
     "dedicatedCodes": [
       "02001a",
       "02001b",
@@ -291536,6 +291537,11 @@
       "59038",
       "59039",
       "59040",
+      "59041",
+      "59042",
+      "59043",
+      "59044",
+      "59045",
       "60001a",
       "60001b",
       "60002",
@@ -291906,6 +291912,7 @@
       "a.i.m._science",
       "a_mess_of_things",
       "acolytes",
+      "all_versus_all",
       "anachronauts",
       "arcade",
       "armadillo",
@@ -293946,6 +293953,21 @@
           "54037"
         ],
         "faceCount": 4,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "all_versus_all",
+        "name": "All Versus All",
+        "faceCodes": [
+          "59041",
+          "59042",
+          "59043",
+          "59044",
+          "59045"
+        ],
+        "faceCount": 5,
         "unsupportedFaceCodes": [],
         "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
@@ -296396,15 +296418,9 @@
         "code": "hercules",
         "name": "Hercules",
         "faceCount": 46,
-        "executableFaces": 41,
-        "unsupportedFaceCodes": [
-          "59041",
-          "59042",
-          "59043",
-          "59044",
-          "59045"
-        ],
-        "installedCardClosure": false,
+        "executableFaces": 46,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
       },
       {
@@ -321857,32 +321873,32 @@
       },
       {
         "code": "59041",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "59042",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "59043",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "59044",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "59045",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {

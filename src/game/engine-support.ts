@@ -99,6 +99,7 @@ import { WINTER_ALL_SCRIPT_CODES } from "./winter-soldier.js";
 import { WHITEOUT_CODES } from "./whiteout.js";
 import { WONDER_ALL_SCRIPT_CODES } from "./wonder-man.js";
 import { HERCULES_ALL_SCRIPT_CODES } from "./hercules.js";
+import { ALL_VERSUS_ALL_CODES } from "./all-versus-all.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -472,6 +473,8 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   // pack's other cards; Teamwork, Call for Backup, Limitless Stamina,
   // Avengers Compound and Quincarrier reprint earlier cards.
   ...HERCULES_ALL_SCRIPT_CODES,
+  // Hercules's pack: the All Versus All modular set.
+  ...ALL_VERSUS_ALL_CODES,
   "60025",
   "60051",
   "60056",

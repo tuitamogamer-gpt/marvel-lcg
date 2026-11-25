@@ -118,6 +118,7 @@ import { WINTER_ALL_SCRIPT_CODES } from "../src/game/winter-soldier";
 import { WHITEOUT_CODES } from "../src/game/whiteout";
 import { WONDER_ALL_SCRIPT_CODES } from "../src/game/wonder-man";
 import { HERCULES_ALL_SCRIPT_CODES } from "../src/game/hercules";
+import { ALL_VERSUS_ALL_CODES } from "../src/game/all-versus-all";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -248,6 +249,8 @@ const badoonCodes = new Set<string>([
   // Hercules, his labor and gift decks, his starter deck's leadership and
   // basic cards, the pack's other cards and five reprints.
   ...HERCULES_ALL_SCRIPT_CODES,
+  // Hercules's pack: the All Versus All modular set.
+  ...ALL_VERSUS_ALL_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -640,7 +643,7 @@ describe("complete expansion rules inventory", () => {
         installedCardClosure: true,
         installedUnsupportedDependencies: [],
       });
-    expect(MODULES).toHaveLength(130);
+    expect(MODULES).toHaveLength(131);
     expect(MODULES.map((module) => module.id)).toEqual(
       expect.arrayContaining([
         "temporal",
@@ -670,9 +673,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4229);
-    expect(coverage.unsupportedFaces).toBe(322);
-    expect(coverage.dedicatedFaces).toBe(3794);
+    expect(coverage.executableFaces).toBe(4234);
+    expect(coverage.unsupportedFaces).toBe(317);
+    expect(coverage.dedicatedFaces).toBe(3799);
     expect(coverage.registeredHeroIds).toHaveLength(67);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -1071,22 +1074,24 @@ describe("complete expansion rules inventory", () => {
     for (const code of WONDER_ALL_SCRIPT_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
   });
-  it("closes Hercules's hero pack apart from its All Versus All modular set: his labor and gift decks, his nemesis set, his starter deck and the pack's other cards", () => {
+  it("closes Hercules's hero pack: his labor and gift decks, his nemesis set, his starter deck, the pack's other cards and the All Versus All modular set", () => {
     const hercules = inventory.installedRegistryCoverage.products.find(
       (pack: { code: string }) => pack.code === "hercules",
     );
     expect(hercules).toMatchObject({
       faceCount: 46,
-      executableFaces: 41,
-      installedCardClosure: false,
+      executableFaces: 46,
+      installedCardClosure: true,
     });
-    expect(hercules.unsupportedFaceCodes).toEqual([
-      "59041",
-      "59042",
-      "59043",
-      "59044",
-      "59045",
-    ]);
+    expect(hercules.unsupportedFaceCodes).toEqual([]);
+    expect(
+      inventory.installedRegistryCoverage.registeredModules.find(
+        (module: { id: string }) => module.id === "all_versus_all",
+      ),
+    ).toMatchObject({
+      faceCodes: ALL_VERSUS_ALL_CODES,
+      installedCardClosure: true,
+    });
     expect(
       inventory.heroes.find(
         (hero: { id: string }) => hero.id === "hercules:hercules",
@@ -1096,7 +1101,7 @@ describe("complete expansion rules inventory", () => {
       installedCardClosure: true,
       installedUnsupportedDependencies: [],
     });
-    for (const code of HERCULES_ALL_SCRIPT_CODES)
+    for (const code of [...HERCULES_ALL_SCRIPT_CODES, ...ALL_VERSUS_ALL_CODES])
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1640,6 +1645,8 @@ describe("complete expansion rules inventory", () => {
         // deck's leadership and basic cards and the pack's other cards, with
         // five reprints.
         37 -
+        // Hercules's pack: the All Versus All modular set.
+        5 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1812,7 +1819,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.registeredModuleIds).toEqual(
       MODULES.map((module) => module.id).sort(),
     );
-    expect(coverage.registeredModules).toHaveLength(130);
+    expect(coverage.registeredModules).toHaveLength(131);
     for (const module of coverage.registeredModules) {
       const source = cards
         .filter(
@@ -2243,7 +2250,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(192);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(193);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

@@ -76,11 +76,14 @@ export function beginRevealWindow(
     ? hinderDeclaration.value *
       (hinderDeclaration.perPlayer ? s.playerCount : 1)
     : 0;
+  // Hecate prints a combined When Revealed/Defeated heading.
   if (
-    /<b>\s*When Revealed(?:\s*\([^)]*\))?\s*(?::\s*<\/b>|<\/b>\s*:)/i.test(
+    /<b>\s*When Revealed(?:\s*\/\s*Defeated)?(?:\s*\([^)]*\))?\s*(?::\s*<\/b>|<\/b>\s*:)/i.test(
       card.text || "",
     ) ||
-    /(?:^|\n)When Revealed(?:\s*\([^)]*\))?\s*:/i.test(card.text || "")
+    /(?:^|\n)When Revealed(?:\s*\/\s*Defeated)?(?:\s*\([^)]*\))?\s*:/i.test(
+      card.text || "",
+    )
   )
     pending.push("text");
   if (incite) pending.push("incite");

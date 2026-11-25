@@ -192,7 +192,7 @@ describe("Dark Beast: original source", () => {
       ...BLUE_MOON_CODES,
     ])
       expect(hasExecutableScript(code), code).toBe(true);
-    expect(MODULES.slice(-51, -48).map((m) => m.id)).toEqual([
+    expect(MODULES.slice(-52, -49).map((m) => m.id)).toEqual([
       "savage_land",
       "genosha",
       "blue_moon",

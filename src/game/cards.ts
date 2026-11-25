@@ -2334,6 +2334,8 @@ export const MODULES = [
   { id: "techno", name: "Techno", difficulty: 3 },
   // Winter Soldier's hero pack.
   { id: "whiteout", name: "Whiteout", difficulty: 3 },
+  // Hercules's hero pack.
+  { id: "all_versus_all", name: "All Versus All", difficulty: 3 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(
