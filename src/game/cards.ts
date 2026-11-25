@@ -2070,6 +2070,26 @@ export const VILLAINS = [
       "She-Hulk argues for registration with gamma strength. Every alter-ego that changes to hero form takes a hit, Superhuman Strength gives her attacks overkill, and only an alter-ego can clear Legal Practice, so choose when to change form before the Mighty Avengers close the case.",
     color: "#3f8f4a",
   },
+  {
+    id: "cw_vision",
+    name: "Vision",
+    // Synthezoid Smackdown in cooperative mode: Vision leads the
+    // Resistance side with his mass form attachment; Protect Secret
+    // Identities and Expose Overreach are his preconstructed main
+    // schemes.
+    codes: ["57040", "57041", "57042", "57043"],
+    schemes: ["57044b", "57045b"],
+    fixedSets: ["vision_leader"],
+    module: "young_avengers",
+    moduleCount: 3,
+    defaultModules: ["young_avengers", "scarlet_twins", "moon_knight_modular"],
+    difficulty: 4,
+    title: "Superhero Resistance",
+    location: "Just Passing Through",
+    description:
+      "Vision shifts his density between every villain phase: Dense hits harder and turns your attacks back on you with Mass Increase, Intangible schemes harder and shrugs off a point of every hit. Strike when his form suits you, and strip his Solar Gem and Cape after a basic attack before Expose Overreach runs out the clock.",
+    color: "#b8323f",
+  },
 ];
 export const MODULES = [
   { id: "a_mess_of_things", name: "A Mess of Things", difficulty: 2 },
@@ -2206,6 +2226,10 @@ export const MODULES = [
   { id: "thunderbolts_modular", name: "Thunderbolts", difficulty: 3 },
   { id: "taskmaster_modular", name: "Taskmaster", difficulty: 3 },
   { id: "deadly_duo", name: "Deadly Duo", difficulty: 3 },
+  { id: "young_avengers", name: "Young Avengers", difficulty: 3 },
+  { id: "scarlet_twins", name: "Scarlet Twins", difficulty: 3 },
+  { id: "moon_knight_modular", name: "Moon Knight", difficulty: 3 },
+  { id: "royal_guard", name: "Royal Guard", difficulty: 2 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(

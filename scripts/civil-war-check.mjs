@@ -7,16 +7,18 @@ import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
 // Civil War in cooperative mode (parts one to four, and Synthezoid
-// Smackdown's She-Hulk) through the public UI: the Iron Man, Captain Marvel,
-// Captain America, Spider-Woman and She-Hulk scenarios' lobbies with their
+// Smackdown's She-Hulk and Vision) through the public UI: the Iron Man,
+// Captain Marvel, Captain America, Spider-Woman, She-Hulk and Vision
+// scenarios' lobbies with their
 // main scheme choices and the tables they set up, the Hero Responses that
 // strip Iron Man's armor and Captain Marvel's Helmet, Cap's Shield changing
 // hands after a basic attack, Tangled Up taking the place of a basic attack,
 // She-Hulk's damage on a change to hero form and Legal Practice's response
-// on a change to alter-ego form, Unregistered Super's, Neptune's Trident's
-// and Taskmaster's Sword's actions, and boards with both sides' schemes and
-// the twenty modular sets, at four widths, with accessibility and layout
-// audits and exact reloads.
+// on a change to alter-ego form, Solar Gem's Hero Response flipping
+// Vision's mass form, Unregistered Super's, Neptune's Trident's, Taskmaster's
+// Sword's and Blood Debt's actions, and boards with both sides' schemes and
+// the twenty-four modular sets, at four widths, with accessibility and
+// layout audits and exact reloads.
 // Card rules are covered by the engine tests.
 const output = process.env.OUTPUT_DIR || "output/civil-war/browser";
 const url = process.env.BASE_URL || "http://127.0.0.1:5174";
@@ -38,8 +40,8 @@ await build({
       "import {syncSeat} from './src/game/team.ts';",
       "export {cwMainNote} from './src/game/civil-war.ts';",
       "export function fixture(kind){",
-      " const cm=kind.startsWith('cm-');const ca=kind.startsWith('ca-');const sw=kind.startsWith('sw-');const sh=kind.startsWith('sh-');",
-      " const config={heroId:'spider_man',aspect:'justice',villainId:sh?'cw_she_hulk':sw?'cw_spider_woman':ca?'cw_captain_america':cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:sh?'57005b':sw?'56172b':ca?'56141b':cm?'56096b':'56122b',cwStageTwo:sh?'57006b':sw?'56173b':ca?'56142b':cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:ca?{modules:['new_avengers','namor_modular','atlanteans']}:sw?{modules:['spider_man_modular','defenders','cloak_and_dagger_modular']}:sh?{modules:['shield_ops','taskmaster_modular','deadly_duo']}:{})};",
+      " const cm=kind.startsWith('cm-');const ca=kind.startsWith('ca-');const sw=kind.startsWith('sw-');const sh=kind.startsWith('sh-');const vs=kind.startsWith('vs-');",
+      " const config={heroId:'spider_man',aspect:'justice',villainId:vs?'cw_vision':sh?'cw_she_hulk':sw?'cw_spider_woman':ca?'cw_captain_america':cm?'cw_captain_marvel':'cw_iron_man',difficulty:'standard',seed:56059,pacing:'expert',heroes:[{heroId:'spider_man',aspect:'justice'}],cwStageOne:vs?'57044b':sh?'57005b':sw?'56172b':ca?'56141b':cm?'56096b':'56122b',cwStageTwo:vs?'57045b':sh?'57006b':sw?'56173b':ca?'56142b':cm?'56097b':'56064b',...(cm?{modules:['cape_killer','martial_law','paladin']}:ca?{modules:['new_avengers','namor_modular','atlanteans']}:sw?{modules:['spider_man_modular','defenders','cloak_and_dagger_modular']}:sh?{modules:['shield_ops','taskmaster_modular','deadly_duo']}:vs?{modules:kind==='vs-blood'?['royal_guard','young_avengers','moon_knight_modular']:['young_avengers','scarlet_twins','moon_knight_modular']}:{})};",
       " let s=newGame(config);",
       " function command(c){s=dispatch(s,c);if(s.error)throw Error(s.error);}",
       " for(let n=0;n<200;n++){",
@@ -70,6 +72,9 @@ await build({
       " else if(kind==='sh-practice'){const practice=s.sideSchemes.find(p=>p.code==='57012');practice.counters=3;s.player.flipped=false;result.practice=practice.id;}",
       " else if(kind==='sh-sword'){result.sword=attach('57023',s.villain.id).id;const genius=makePiece(s,'01089');const strength=makePiece(s,'01090');s.player.hand.push(genius,strength);result.cards=['Genius','Strength'];}",
       " else if(kind==='sh-board'){s.scheme={code:'57006b',threat:3,index:1};attach('57007',s.villain.id);attach('57008',s.villain.id);s.villain.tough=true;s.villain.toughCards=1;const taskmaster=enemy('57022');attach('57023',taskmaster.id);attach('57024',taskmaster.id);const jester=enemy('57027');attach('57029',jester.id);enemy('57013');scheme('57016',2);scheme('57026',3);scheme('57031',2);}",
+      " else if(kind==='vs-gem'){attach('57046a',s.villain.id);result.gem=attach('57047',s.villain.id).id;const energy=makePiece(s,'01088');const strength=makePiece(s,'01090');s.player.hand.push(energy,strength);result.cards=['Energy','Strength'];result.hp=s.villain.hp;}",
+      " else if(kind==='vs-blood'){s.player.form='alter';const debt=take('57072');s.player.inPlay.push(debt);result.debt=debt.id;result.deck=s.player.deck.length;}",
+      " else if(kind==='vs-board'){s.scheme={code:'57045b',threat:3,index:1};const mass=attach('57046a',s.villain.id);mass.code='57046b';attach('57047',s.villain.id);attach('57048',s.villain.id);attach('57049',s.villain.id);const knight=enemy('57065');attach('57066',knight.id);enemy('57055');scheme('57059',2);scheme('57068',3);scheme('57064',2);s.player.inPlay.push(take('57063'));}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
       "}",
@@ -713,6 +718,148 @@ try {
     await audit("sh-board", width);
     await resumeExact();
     checks.push(`${width}: the She-Hulk board passes its audits`);
+
+    // Vision with his preconstructed schemes, or ones from the seed.
+    for (const [difficulty, one, two] of [
+      ["standard", "Protect Secret Identities", "Expose Overreach"],
+      ["expert", "Random", "Random"],
+    ]) {
+      await open(width);
+      await page
+        .locator(".villain-tabs")
+        .getByRole("button", { name: "Vision", exact: true })
+        .click();
+      await page
+        .getByText(
+          /^Civil War in cooperative mode, from Synthezoid Smackdown: Vision/,
+        )
+        .waitFor();
+      await line("Difficulty")
+        .getByRole("button", {
+          name: difficulty === "expert" ? "Expert" : "Standard",
+          exact: true,
+        })
+        .click();
+      await line("Stage 1 scheme")
+        .getByRole("button", { name: one, exact: true })
+        .click();
+      await line("Stage 2 scheme")
+        .getByRole("button", { name: two, exact: true })
+        .click();
+      await audit(`vs-lobby-${difficulty}`, width);
+      await page.locator("#mission-seed").fill("57040");
+      await page.locator("#start-btn").click();
+      let s = await settle();
+      await page
+        .getByRole("button", { name: "Keep hand & begin", exact: true })
+        .click();
+      s = await settle();
+      assert.equal(s.phase, "player");
+      assert.equal(s.villainId, "cw_vision");
+      assert.equal(
+        s.villain.code,
+        difficulty === "expert" ? "57042" : "57040",
+        "Vision I, or III in expert mode",
+      );
+      if (one !== "Random")
+        assert.deepEqual(s.civilWar.schemes, ["57044b", "57045b"]);
+      assert.ok(
+        s.sideSchemes.some((p) => p.code === "57054"),
+        "Just Passing Through is in play",
+      );
+      assert.equal(
+        s.attachments.find((p) => p.code === "57046a")?.attachedTo,
+        s.villain.id,
+        "Vision's mass form is on him, Dense side up",
+      );
+      await onBoard("Dense");
+      await onBoard("Just Passing Through");
+      await audit(`vs-table-${difficulty}`, width);
+      await resumeExact();
+      checks.push(`${width}: the ${difficulty} lobby sets up Vision`);
+    }
+
+    // Solar Gem: after a basic attack against Vision, energy and physical
+    // discard it and flip his mass form.
+    data = fixture("vs-gem");
+    await open(width, data.state);
+    await page.getByRole("button", { name: /^Attack Deal damage/ }).click();
+    await page
+      .locator("[role=dialog]")
+      .last()
+      .getByRole("button", {
+        name: "Spend energy and physical · discard Solar Gem",
+        exact: true,
+      })
+      .click();
+    assert.equal((await saved()).prompt.kind, "payment");
+    for (const name of data.cards)
+      await page
+        .getByRole("button", { name: new RegExp("^" + name + " ·") })
+        .first()
+        .click();
+    await page
+      .getByRole("button", { name: "Confirm payment", exact: true })
+      .click();
+    s = await settle();
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.gem),
+      "Solar Gem is discarded",
+    );
+    assert.ok(
+      s.attachments.some((p) => p.code === "57046b"),
+      "Vision's mass form flips to Intangible",
+    );
+    assert.equal(s.villain.hp, data.hp - 2, "Spider-Man's 2 ATK");
+    await audit("vs-gem", width);
+    await resumeExact();
+    checks.push(`${width}: Solar Gem's Hero Response flips Vision's mass form`);
+
+    // Blood Debt: its Alter-Ego Action discards the top 8 cards of the deck.
+    data = fixture("vs-blood");
+    await open(width, data.state);
+    await page
+      .getByRole("button", {
+        name: "Alter-Ego Action · discard the top 8 cards of your deck: discard Blood Debt",
+        exact: true,
+      })
+      .first()
+      .click();
+    s = await settle();
+    assert.ok(
+      !s.player.inPlay.some((p) => p.id === data.debt),
+      "Blood Debt is discarded",
+    );
+    assert.equal(s.player.deck.length, data.deck - 8, "8 cards discarded");
+    await audit("vs-blood", width);
+    await resumeExact();
+    checks.push(`${width}: Blood Debt's Alter-Ego Action`);
+
+    // Vision's board: Expose Overreach, his mass form Intangible with Solar
+    // Gem, his Cape and Mass Increase, Moon Knight with a Crescent Dart,
+    // Patriot, Just Passing Through, Young Avengers, Khonshu's Avatar,
+    // Superpowered Siblings and Spellcasting in the hero's area.
+    data = fixture("vs-board");
+    await open(width, data.state);
+    for (const name of [
+      "Expose Overreach",
+      "Intangible",
+      "Solar Gem",
+      "Vision's Cape",
+      "Mass Increase",
+      "Moon Knight",
+      "Crescent Dart",
+      "Patriot",
+      "Just Passing Through",
+      "Young Avengers",
+      "Khonshu's Avatar",
+      "Superpowered Siblings",
+      "Spellcasting",
+    ])
+      await onBoard(name);
+    await audit("vs-board", width);
+    await resumeExact();
+    checks.push(`${width}: the Vision board passes its audits`);
 
     // Captain Marvel's Helmet: after a basic attack against her, Energy
     // Channel gains a counter, then 3 energy discard the Helmet.

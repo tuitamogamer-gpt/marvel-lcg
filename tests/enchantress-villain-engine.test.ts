@@ -705,6 +705,48 @@ describe("Temptations and Seduced", () => {
     expect(enchantment(t, "p1")!.counters).toBe(1);
     exact(t);
   }, 30000);
+  it("Alluring Call stages Team Strike's exhaust cost before its reduced payment", () => {
+    let s = settle(
+      newGame({
+        heroId: "shadowcat",
+        aspect: "aggression",
+        villainId: "enchantress_villain",
+        seed: 55001,
+        pacing: "expert",
+      }),
+    );
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    s.player.form = "hero";
+    s.player.exhausted = false;
+    s.player.deck.push(...s.player.hand.splice(0));
+    s.encounter.deck.push(...s.encounter.dealt.splice(0));
+    s.villain.tough = false;
+    s.villain.toughCards = 0;
+    s = settle(reveal(reload(s), ALLURING));
+    const call = s.attachments.find((p) => p.code === ALLURING)!;
+    const strike = makePiece(s, "32045");
+    s.player.hand.push(strike);
+    const hp = s.villain.hp;
+    s = command(s, { type: "ABILITY", id: call.id, action: "forced" });
+    s = choose(s, strike.id);
+    // Its exhaust cost is staged, then the reduced (zero) cost is paid.
+    for (let n = 0; s.prompt && n < 40; n++) {
+      if (s.prompt.kind === "payment") {
+        s = pay(s, []);
+        continue;
+      }
+      const options = s.prompt.options;
+      s = choose(
+        reload(s),
+        options.find((o) => o.id === "hero" || o.id === s.villain.id)?.id ||
+          options[options.length - 1].id,
+      );
+    }
+    expect(s.error).toBeUndefined();
+    expect(s.player.exhausted).toBe(true);
+    expect(s.player.discard.some((p) => p.id === strike.id)).toBe(true);
+    expect(s.villain.hp).toBeLessThan(hp);
+  }, 30000);
   it("a Temptation's boost reveals it, attaching it to your identity", () => {
     let s = started();
     stack(s, KISS);

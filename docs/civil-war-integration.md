@@ -1,9 +1,10 @@
-# Civil War, cooperative mode: parts one to four and Synthezoid Smackdown's She-Hulk
+# Civil War, cooperative mode: parts one to four and Synthezoid Smackdown
 
 `src/game/civil-war.ts` adds Marvel Champions: Civil War's cooperative mode
-with its first four leaders, and Synthezoid Smackdown's Registration leader,
-She-Hulk. It covers 181 printed faces: 47 in part one, 27 in part two, 45 in
-part three, 29 in part four and 33 from Synthezoid Smackdown.
+with its first four leaders, and Synthezoid Smackdown's two leaders, She-Hulk
+and Vision. It covers 218 printed faces: 47 in part one, 27 in part two, 45
+in part three, 29 in part four and 70 from Synthezoid Smackdown (33 in its
+part one, 37 in its part two).
 
 Part one:
 
@@ -93,19 +94,42 @@ Synthezoid Smackdown, part one:
   Lightning are exact reprints of part two's and part one's, and resolve as
   those cards.
 
+Synthezoid Smackdown, part two:
+
+- **Vision's leader set:** Vision I–IV, his mass form attachment (one card,
+  Dense on one side and Intangible on the other), Solar Gem, Vision's Cape,
+  Mass Increase, Density Control, Solar Beam (×2), Superdense Strike, Phase
+  Disruption and Just Passing Through. His four player cards (Calculated
+  Risk, Synthezoid Strike, Phased Out and Android Assistance) and the
+  competitive Choosing Sides set stay unsupported.
+- **Two more Resistance main schemes:** the pack's own Superhero Resistance
+  (1A) with Protect Secret Identities (1B), and Resistance Tactics (2A) with
+  Expose Overreach (2B).
+- **Four more modular sets**, selectable in every scenario with modular sets:
+  Young Avengers (Patriot, Hawkeye, Stature, Teenage Superheroes, Young
+  Avengers), Scarlet Twins (Speed, Wiccan, Superspeed, Spellcasting,
+  Superpowered Siblings), Moon Knight (Moon Knight, Crescent Dart ×2, Fist
+  of Khonshu, Khonshu's Avatar) and Royal Guard (Janus, Amir, Atlanteans,
+  Blood Debt, The Royal Guard). Teenage Superheroes, the Young Avengers side
+  scheme and Atlanteans are exact reprints of part one's Mighty Avengers,
+  S.H.I.E.L.D. Ops' Homeland Security and part three's Atlanteans, and
+  resolve as those cards.
+
 ## The scenarios
 
 The Iron Man (`cw_iron_man`), Captain Marvel (`cw_captain_marvel`), Captain
-America (`cw_captain_america`), Spider-Woman (`cw_spider_woman`) and She-Hulk
-(`cw_she_hulk`) scenarios play the leader as the villain: stages I and II in Standard, III and IV in
+America (`cw_captain_america`), Spider-Woman (`cw_spider_woman`), She-Hulk
+(`cw_she_hulk`) and Vision (`cw_vision`) scenarios play the leader as the
+villain: stages I and II in Standard, III and IV in
 Expert, as the 1A face lists. The encounter deck is the leader's set, the core
 Standard set (or Standard II/III), the Expert set in Expert, and three modular
 sets. Mighty Avengers, The Initiative and Maria Hill are preselected for Iron
 Man; Cape-Killer, Martial Law and Heroes for Hire for Captain Marvel; New
 Avengers, Secret Avengers and Namor for Captain America; Spider-Man, Defenders
 and Hell's Kitchen for Spider-Woman; S.H.I.E.L.D. Ops, Thunderbolts and
-Taskmaster for She-Hulk. Captain America and Spider-Woman play the Resistance
-main schemes.
+Taskmaster for She-Hulk; Young Avengers, Scarlet Twins and Moon Knight for
+Vision. Captain America, Spider-Woman and Vision play the Resistance main
+schemes.
 
 Each side's four stage 1 and four stage 2 main schemes share the same A
 faces. The lobby offers each stage's four B faces; **Random** (the default)
@@ -114,21 +138,24 @@ rematch with the same seed keeps them. The lobby help names the preconstructed
 pairs: S.H.I.E.L.D. Recruits and Hunting Rebel Heroes for Captain Marvel,
 Gathering Support and Secret Avengers for Captain America, Open Rebellion and
 Neighborhood Protectors for Spider-Woman, Enforce the Law and Mighty Avengers
-for She-Hulk. Synthezoid Smackdown adds Enforce the Law and Mighty Avengers to
-every Registration leader's choices; **Random** still picks from the Civil War
-box's four for Iron Man and Captain Marvel, so their seeds keep their pairs,
-and from all five of each stage for She-Hulk. The chosen stage 1B starts with
+for She-Hulk, Protect Secret Identities and Expose Overreach for Vision.
+Synthezoid Smackdown adds Enforce the Law and Mighty Avengers to every
+Registration leader's choices, and Protect Secret Identities and Expose
+Overreach to every Resistance leader's; **Random** still picks from the Civil
+War box's four for the box's leaders, so their seeds keep their pairs, and
+from all five of each stage for She-Hulk and Vision. The chosen stage 1B starts with
 no threat, plus hinder 2 per hero with more than one player.
 
 Setup runs after the opening hands, as every scenario's setup does here:
 Superhero Registration Act's (or Superhero Resistance's) cooperative Setup
 reveals the leader's side scheme (Stark Tower, Alpha Flight Station, Fearless
-Determination, Self-propelled Glide or Legal Practice). Iron Man I's Setup (III's When
+Determination, Self-propelled Glide, Legal Practice or Just Passing Through). Iron Man I's Setup (III's When
 Revealed in Expert) reveals the Iron Man attachment the players choose from
 the encounter deck; Captain Marvel I's and III's Setup attaches Energy
 Channel to her, Captain America I's and III's attaches Cap's Shield to him,
-Spider-Woman I's and III's attaches Finesse to her, and She-Hulk I's and III's
-attaches a Superhuman Strength from the encounter deck to her. S.H.I.E.L.D. Recruits
+Spider-Woman I's and III's attaches Finesse to her, She-Hulk I's and III's
+attaches a Superhuman Strength from the encounter deck to her, and Vision I's
+and III's attaches his mass form attachment to him, Dense side up. S.H.I.E.L.D. Recruits
 and Gathering Support deal the minions the players choose facedown, one to
 each player.
 
@@ -140,7 +167,8 @@ each player.
   Recruits deals, which side schemes The Initiative deals, where a Life Model
   Decoy goes, which ally or upgrade Colleen Wing or Shang-Chi discards
   from an Unregistered identity, which character Daredevil exhausts and which
-  minion Resistance Fighter or Mad Jack's Platform attaches to. Choices the card leaves to you, such
+  minion Resistance Fighter or Mad Jack's Platform attaches to, and which
+  upgrade Phase Disruption exhausts or discards. Choices the card leaves to you, such
   as the scheme Cloak places threat on, stay yours.
 - **"Your leader"** does not exist on a cooperative team. Venom activates
   against you, Bullseye makes you discard an upgrade, Luke Cage stuns you,
@@ -158,7 +186,9 @@ each player.
   Paladin's Pistol attaches to the villain when Paladin is not in play (and
   Taskmaster's Sword and Shield when Taskmaster is not), Mad Jack's Platform
   gains surge when no minion is in play, Jester's Yo-Yo when you control no
-  card to discard, and
+  card to discard, Speed deals 2 damage and Wiccan places 2 threat when you
+  are already stunned or confused, Just Passing Through stuns a player who
+  is already confused, and
   Bring Them In deals you Unregistered Super when no Unregistered identity is
   ready to be exhausted.
 - **"The enemy leader"** on any other card is the villain, in these scenarios
@@ -418,30 +448,106 @@ each player.
   discards an upgrade you choose. Deadly Duo (hinder 1 per hero) has each
   player discard the top 8 cards of their deck when defeated.
 
+## Rules notes: Vision and Synthezoid Smackdown's Resistance schemes
+
+- Every stage's Forced Response flips the mass form attachment after step 1
+  of the villain phase. Dense gives him +1 ATK; Intangible gives him +1 SCH and
+  takes 1 off any damage he would take. Stages II and IV have steady and, like
+  the other leaders', deal each player an encounter card and cannot take
+  damage during the phase they are revealed in.
+- Solar Gem (+1 SCH) gives him stalwart, and Vision's Cape (+1 ATK) gives him
+  retaliate 1. After a basic attack against him, a hero may spend an energy
+  and a physical resource (Gem) or an energy and a mental one (Cape) to
+  discard it and flip the mass form, as Iron Man's armor is stripped. As
+  boost cards both are revealed.
+- Mass Increase prevents all damage from an attack against him while Dense
+  is faceup and stuns the attacking character (the ally that attacks, or the
+  hero), then is discarded. Density Control (surge) flips the mass form to
+  Dense as he attacks and to Intangible as he schemes, and is discarded when
+  it flips it.
+- Solar Beam has him attack a hero, +1 ATK while Dense, or scheme against an
+  alter-ego, +1 SCH while Intangible. Superdense Strike exhausts a character
+  you control (an exhausted one when none is ready): 2 damage to it while
+  Dense, and an Intangible mass form flips. Phase Disruption has the enemy
+  team exhaust one of your ready upgrades, or discard one while Intangible;
+  a Dense mass form flips.
+- Just Passing Through (3 threat) confuses the player who defeats it, or
+  stuns them when they already are confused.
+- Protect Secret Identities (hinder 2 per hero with more than one player)
+  discards the top 3 cards of each player's deck after step 1 of the villain
+  phase. While Expose Overreach is the main scheme, allies enter play
+  exhausted; the players lose if it completes.
+
+## Rules notes: Young Avengers, Scarlet Twins, Moon Knight and Royal Guard
+
+- Patriot (toughness) gives the villain a tough status card as he is
+  revealed; Hawkeye's attacks gain piercing and ranged, and he discards an
+  upgrade you control; Stature (guard) discards a support you control.
+  Teenage Superheroes resolves the When Revealed ability of each minion in
+  play, or gains surge, and the Young Avengers side scheme gives the first
+  minion revealed each round surge, as their originals do.
+- Speed (quickstrike) stuns you and Wiccan (incite 1) confuses you as they are
+  revealed. Superspeed discards a random card from your hand and deals you
+  indirect damage equal to its cost; as a boost card it discards the card you
+  choose, as Superpowered Siblings (hinder 1 per hero) does for the player who
+  defeats it. Spellcasting stays in its player's area and cancels the next
+  card they play, event or not: an event's effects are canceled, any other
+  card is discarded without entering play, and then Spellcasting is
+  discarded.
+- Moon Knight (retaliate 2, toughness) resolves the When Revealed ability of
+  the topmost treachery in the encounter discard pile, which stays there; an
+  ability that would resolve his again within that resolution, such as
+  Teenage Superheroes', does nothing more. Crescent Dart (+2 ATK) attaches to
+  him, otherwise the villain, gives its holder's attack piercing and ranged
+  and is discarded after it. Fist of Khonshu exhausts your identity and deals
+  it 2 damage, and as a boost card exhausts it. Khonshu's Avatar (hinder 1 per
+  hero) discards encounter cards until a treachery and resolves its When
+  Revealed ability when defeated.
+- Blood Debt stays in its player's area and gives them the Hunted trait; its
+  Alter-Ego Action discards the top 8 cards of their deck to discard it.
+  Janus and Amir activate against a Hunted player as they are revealed, and
+  otherwise discard the top 2 cards of your deck. The Royal Guard (hinder 1
+  per hero) deals the player who defeats it a Blood Debt from the encounter
+  deck or discard pile.
+
 ## The table
 
 Energy Channel and Finesse show their counters, Mark V Armor its damage and
 Cap's Shield its effect on the character holding it; Tangled Up shows under
 the hero it holds. Unregistered Super, Neptune's Trident, Horn of Proteus,
-Taskmaster's Sword and Taskmaster's Shield offer their actions as buttons on
-the cards, and Legal Practice its response as a prompt after a change of
-form.
+Taskmaster's Sword, Taskmaster's Shield and Blood Debt offer their actions as
+buttons on the cards; Legal Practice offers its response as a prompt after a
+change of form, and Solar Gem and Vision's Cape theirs after a basic attack.
+The mass form attachment shows its faceup side.
 
 ## Verification
 
-`tests/civil-war-engine.test.ts` exercises every card in 125 cases with the
+`tests/civil-war-engine.test.ts` exercises every card in 145 cases with the
 original physical cards across JSON save/reload boundaries, conserving every
 leader and modular card in exactly one zone. `scripts/civil-war-check.mjs`
-(`npm run test:civil-war`) drives the five lobbies and tables, the Hero
+(`npm run test:civil-war`) drives the six lobbies and tables, the Hero
 Responses against Iron Man's armor and Captain Marvel's Helmet, Cap's Shield
 changing hands, Tangled Up taking the place of a basic attack, She-Hulk's
-damage on a change to hero form, Legal Practice's response, Unregistered
-Super's, Neptune's Trident's and Taskmaster's Sword's actions and five crowded
-boards at four widths: 96 flows, 136 accessibility audits and 136 layout
+damage on a change to hero form, Legal Practice's response, Solar Gem's
+response flipping Vision's mass form, Unregistered Super's, Neptune's
+Trident's, Taskmaster's Sword's and Blood Debt's actions and six crowded
+boards at four widths: 116 flows, 164 accessibility audits and 164 layout
 checks against the production build.
 
-Synthezoid Smackdown's part one adds the She-Hulk scenario with every modular
-set, and its four modular sets to every other scenario: 853,552
+Synthezoid Smackdown's part two adds the Vision scenario with every modular
+set, and its four modular sets to every other scenario: 895,328
+configurations in twenty shards of 44,766 or 44,767. All 853,552 earlier names
+and seeds hash identically to the complete grid of `dd54ff8`. Of the 41,776
+new cases (14,448 for the Vision scenario and 27,328 for the four sets
+elsewhere), the first run failed one on a gap outside the new cards' own
+rules, now fixed with a regression test: Enchantress's Alluring Call played
+Team Strike for 1 less without staging its exhaust cost, so the attack found
+no committed cost. After the fix that case passes, and so do all 258
+configurations of Shadowcat, whose deck holds Team Strike, against
+Enchantress.
+
+Synthezoid Smackdown's part one added the She-Hulk scenario with every
+modular set, and its four modular sets to every other scenario: 853,552
 configurations in twenty shards of 42,677 or 42,678. All 812,672 earlier names
 and seeds hash identically to the complete grid of `ae3021d`. All 40,880 new
 cases (14,000 for the She-Hulk scenario and 26,880 for the four sets

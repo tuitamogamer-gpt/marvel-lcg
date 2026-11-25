@@ -3148,17 +3148,37 @@ export default function App() {
                         <p className="setting-help">
                           Civil War in cooperative mode: Spider-Woman is the
                           villain, through stages I and II (III and IV in
-                          Expert). One of four stage 1 and one of four stage 2
-                          Resistance schemes is played; her preconstructed pair
-                          is Open Rebellion and Neighborhood Protectors, and
-                          with more than one player stage 1 starts with 2 threat
-                          per hero. Self-propelled Glide starts in play and
-                          Finesse on her: each revealed treachery adds a skill
-                          counter (3 at most), and her next attack gets +1 ATK
-                          for each and removes them. Stages II and IV deal each
-                          player an encounter card and cannot be damaged in the
-                          phase they arrive. Spider-Man, Defenders and
-                          Hell&apos;s Kitchen are preselected.
+                          Expert). A stage 1 and a stage 2 Resistance scheme is
+                          played, at random from the Civil War box&apos;s four
+                          unless one is chosen; her preconstructed pair is Open
+                          Rebellion and Neighborhood Protectors, and with more
+                          than one player stage 1 starts with 2 threat per hero.
+                          Self-propelled Glide starts in play and Finesse on
+                          her: each revealed treachery adds a skill counter (3
+                          at most), and her next attack gets +1 ATK for each and
+                          removes them. Stages II and IV deal each player an
+                          encounter card and cannot be damaged in the phase they
+                          arrive. Spider-Man, Defenders and Hell&apos;s Kitchen
+                          are preselected.
+                        </p>
+                      ) : villain.id === "cw_vision" ? (
+                        <p className="setting-help">
+                          Civil War in cooperative mode, from Synthezoid
+                          Smackdown: Vision is the villain, through stages I and
+                          II (III and IV in Expert). One of five stage 1 and one
+                          of five stage 2 Resistance schemes is played; his
+                          preconstructed pair is Protect Secret Identities and
+                          Expose Overreach, and with more than one player stage
+                          1 starts with 2 threat per hero. Just Passing Through
+                          starts in play and his mass form attachment on him,
+                          Dense side up (+1 ATK); after step 1 of every villain
+                          phase it flips to Intangible (+1 SCH, 1 less damage
+                          from each hit) and back. After a basic attack against
+                          him, spend the resources Solar Gem or his Cape shows
+                          to discard it and flip his mass form. Stages II and IV
+                          deal each player an encounter card and cannot be
+                          damaged in the phase they arrive. Young Avengers,
+                          Scarlet Twins and Moon Knight are preselected.
                         </p>
                       ) : villain.id === "cw_she_hulk" ? (
                         <p className="setting-help">
@@ -3182,17 +3202,18 @@ export default function App() {
                         <p className="setting-help">
                           Civil War in cooperative mode: Captain America is the
                           villain, through stages I and II (III and IV in
-                          Expert). One of four stage 1 and one of four stage 2
-                          Resistance schemes is played; his preconstructed pair
-                          is Gathering Support and Secret Avengers, and with
-                          more than one player stage 1 starts with 2 threat per
-                          hero. Fearless Determination starts in play and
-                          Cap&apos;s Shield on him: it gives him a tough status
-                          card and retaliate 1 whenever it attaches to him, and
-                          a hero whose basic attack damages him takes it. Stages
-                          II and IV deal each player an encounter card and
-                          cannot be damaged in the phase they arrive. New
-                          Avengers, Secret Avengers and Namor are preselected.
+                          Expert). A stage 1 and a stage 2 Resistance scheme is
+                          played, at random from the Civil War box&apos;s four
+                          unless one is chosen; his preconstructed pair is
+                          Gathering Support and Secret Avengers, and with more
+                          than one player stage 1 starts with 2 threat per hero.
+                          Fearless Determination starts in play and Cap&apos;s
+                          Shield on him: it gives him a tough status card and
+                          retaliate 1 whenever it attaches to him, and a hero
+                          whose basic attack damages him takes it. Stages II and
+                          IV deal each player an encounter card and cannot be
+                          damaged in the phase they arrive. New Avengers, Secret
+                          Avengers and Namor are preselected.
                         </p>
                       ) : villain.id === "cw_captain_marvel" ? (
                         <p className="setting-help">

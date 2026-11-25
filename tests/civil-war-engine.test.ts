@@ -1,6 +1,7 @@
 /** Civil War in cooperative mode: the leader sets of Iron Man, Captain
  * Marvel, Captain America, Spider-Woman and (from Synthezoid Smackdown)
- * She-Hulk, both sides' main schemes and their twenty modular sets,
+ * She-Hulk and Vision, both sides' main schemes and their twenty-four
+ * modular sets,
  * exercised with the original physical cards. Every command crosses a JSON
  * save/reload boundary. */
 import { describe, expect, it } from "vitest";
@@ -28,7 +29,12 @@ import {
   CW_CAPTAIN_MARVEL_ID,
   CW_PART_FOUR_MODULAR_SETS,
   CW_PART_FIVE_MODULAR_SETS,
+  CW_PART_SIX_MODULAR_SETS,
   CW_SHE_HULK_ID,
+  CW_VISION_ID,
+  VISION_COMPETITIVE_CODES,
+  RESISTANCE_STAGE_ONE,
+  RESISTANCE_STAGE_TWO,
   SHE_HULK_COMPETITIVE_CODES,
   CW_SPIDER_WOMAN_ID,
   SPIDER_WOMAN_COMPETITIVE_CODES,
@@ -198,6 +204,37 @@ const JACK = "57028";
 const PLATFORM = "57029";
 const YOYO = "57030";
 const DUO = "57031";
+const PROTECT_IDS = "57044b";
+const EXPOSE = "57045b";
+const DENSE = "57046a";
+const INTANGIBLE = "57046b";
+const SOLAR_GEM = "57047";
+const CAPE = "57048";
+const MASS_INCREASE = "57049";
+const DENSITY = "57050";
+const SOLAR_BEAM = "57051";
+const SUPERDENSE = "57052";
+const PHASE = "57053";
+const PASSING = "57054";
+const PATRIOT_MINION = "57055";
+const HAWKEYE_MINION = "57056";
+const STATURE = "57057";
+const TEENAGE = "57058";
+const YOUNG_AVENGERS = "57059";
+const SPEED = "57060";
+const WICCAN = "57061";
+const SUPERSPEED = "57062";
+const SPELLCASTING = "57063";
+const SIBLINGS = "57064";
+const MOON_KNIGHT = "57065";
+const DART = "57066";
+const FIST = "57067";
+const AVATAR = "57068";
+const JANUS = "57069";
+const AMIR = "57070";
+const ROYAL_ATLANTEANS = "57071";
+const BLOOD_DEBT = "57072";
+const ROYAL_GUARD = "57073";
 const ADVANCE = "01186";
 const ENERGY = "01088";
 const GENIUS = "01089";
@@ -212,6 +249,7 @@ const CM = CW_CAPTAIN_MARVEL_ID;
 const CA = CW_CAPTAIN_AMERICA_ID;
 const SW = CW_SPIDER_WOMAN_ID;
 const SH = CW_SHE_HULK_ID;
+const VS = CW_VISION_ID;
 function setup(
   options: {
     villain?: string;
@@ -234,8 +272,11 @@ function setup(
           ? [...CW_PART_FOUR_MODULAR_SETS]
           : options.villain === SH
             ? [...CW_PART_FIVE_MODULAR_SETS]
-            : [...CW_PART_ONE_MODULAR_SETS];
-  const resistance = options.villain === CA || options.villain === SW;
+            : options.villain === VS
+              ? [...CW_PART_SIX_MODULAR_SETS]
+              : [...CW_PART_ONE_MODULAR_SETS];
+  const resistance =
+    options.villain === CA || options.villain === SW || options.villain === VS;
   return newGame({
     heroId: "spider_man",
     aspect: "justice",
@@ -344,7 +385,9 @@ function exact(s: GameState) {
           ? "spider_woman_leader"
           : s.civilWar?.leader === SH
             ? "she_hulk_leader"
-            : "iron_man_leader";
+            : s.civilWar?.leader === VS
+              ? "vision_leader"
+              : "iron_man_leader";
   // Ten physical encounter cards besides the stages in each leader set.
   expect(all.filter((p) => card(p).set_code === leaderSet)).toHaveLength(10);
   for (const set of s.modules || [])
@@ -420,16 +463,18 @@ const option = (s: GameState, pattern: RegExp) =>
   s.prompt?.options.find((o) => pattern.test(o.label))?.id;
 
 describe("Civil War: registration and setup", () => {
-  it("registers every face of the five leaders, both sides' schemes and the twenty modular sets", () => {
+  it("registers every face of the six leaders, both sides' schemes and the twenty-four modular sets", () => {
     const sets = [
       "iron_man_leader",
       "captain_marvel_leader",
       "captain_america_leader",
       "spider_woman_leader",
       "she_hulk_leader",
+      "vision_leader",
       "registration",
       "synthezoid_registration",
       "resistance",
+      "synthezoid_resistance",
       ...CW_MODULAR_SETS,
     ];
     const faces = CATALOG_CARDS.filter((c) => sets.includes(c.set_code || ""));
@@ -439,12 +484,13 @@ describe("Civil War: registration and setup", () => {
       ...CAPTAIN_AMERICA_COMPETITIVE_CODES,
       ...SPIDER_WOMAN_COMPETITIVE_CODES,
       ...SHE_HULK_COMPETITIVE_CODES,
+      ...VISION_COMPETITIVE_CODES,
     ];
     expect(
       faces.map((c) => c.code).sort(),
       "every face except the leaders' competitive player cards",
     ).toEqual([...CIVIL_WAR_CODES, ...competitive].sort());
-    expect(CIVIL_WAR_CODES).toHaveLength(181);
+    expect(CIVIL_WAR_CODES).toHaveLength(218);
     for (const code of CIVIL_WAR_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
     for (const code of competitive)
@@ -2730,6 +2776,427 @@ describe("Civil War: Taskmaster and Deadly Duo", () => {
     expect(
       s.players.map((seat) => seatView(s, seat).player.deck.length),
     ).toEqual(decks.map((n) => n - 8));
+    exact(s);
+  });
+});
+
+const massOf = (s: GameState) =>
+  s.attachments.find((p) => p.code === DENSE || p.code === INTANGIBLE);
+
+describe("Civil War: Vision", () => {
+  it("plays Vision I and II with his mass form Dense side up, Just Passing Through and his preconstructed schemes", () => {
+    let s = settle(setup({ villain: VS, one: PROTECT_IDS, two: EXPOSE }));
+    s = settle(command(s, { type: "MULLIGAN", ids: [] }));
+    expect(s.villain.code).toBe("57040");
+    expect(s.villain.hp).toBe(14);
+    expect(s.civilWar).toMatchObject({
+      leader: VS,
+      codes: ["57040", "57041"],
+      schemes: [PROTECT_IDS, EXPOSE],
+    });
+    expect(massOf(s)).toMatchObject({ code: DENSE, attachedTo: s.villain.id });
+    expect(s.sideSchemes.map((p) => p.code)).toContain(PASSING);
+    exact(s);
+    const expert = settle(
+      command(settle(setup({ villain: VS, difficulty: "expert" })), {
+        type: "MULLIGAN",
+        ids: [],
+      }),
+    );
+    expect(expert.villain.code).toBe("57042");
+    expect(expert.villain.hp).toBe(18);
+    expect(expert.civilWar!.codes).toEqual(["57040", "57042", "57043"]);
+    expect(massOf(expert)?.code).toBe(DENSE);
+    exact(expert);
+    expect(VILLAINS.find((v) => v.id === VS)).toMatchObject({
+      codes: ["57040", "57041", "57042", "57043"],
+      schemes: [PROTECT_IDS, EXPOSE],
+      fixedSets: ["vision_leader"],
+      moduleCount: 3,
+      defaultModules: [
+        "young_avengers",
+        "scarlet_twins",
+        "moon_knight_modular",
+      ],
+    });
+  });
+  it("offers Synthezoid Smackdown's Resistance schemes to every Resistance leader; only Vision draws them at random", () => {
+    for (const id of [CA, SW, VS]) {
+      expect(cwSchemeChoices(id)!.stageOne).toContain(PROTECT_IDS);
+      expect(cwSchemeChoices(id)!.stageTwo).toContain(EXPOSE);
+    }
+    expect(cwSchemeChoices(SH)!.stageOne).not.toContain(PROTECT_IDS);
+    const picks = new Set<string>();
+    for (let seed = 1; seed <= 25; seed++) {
+      const s = newGame({
+        heroId: "spider_man",
+        aspect: "justice",
+        villainId: VS,
+        seed,
+        pacing: "expert",
+      });
+      picks.add(s.civilWar!.schemes[0]).add(s.civilWar!.schemes[1]);
+    }
+    expect(picks.size).toBe(10);
+    for (let seed = 1; seed <= 16; seed++) {
+      const s = newGame({
+        heroId: "spider_man",
+        aspect: "justice",
+        villainId: CA,
+        seed,
+        pacing: "expert",
+      });
+      expect(RESISTANCE_STAGE_ONE).toContain(s.civilWar!.schemes[0]);
+      expect(RESISTANCE_STAGE_TWO).toContain(s.civilWar!.schemes[1]);
+    }
+  });
+  it("Dense gives +1 ATK, Intangible +1 SCH and 1 less damage from each hit; the mass form flips after step 1 of each villain phase", () => {
+    let s = started({ villain: VS });
+    attach(s, DENSE);
+    expect(enemyStats(s, s.villain).attack).toBe(1 + 1);
+    expect(enemyStats(s, s.villain).scheme).toBe(1);
+    s = settle(native(s, { type: "villainStepOne", actorId: "p1" }));
+    expect(massOf(s)!.code).toBe(INTANGIBLE);
+    expect(enemyStats(s, s.villain).attack).toBe(1);
+    expect(enemyStats(s, s.villain).scheme).toBe(1 + 1);
+    const hp = s.villain.hp;
+    s = settle(native(s, { type: "damage", target: s.villain.id, amount: 3 }));
+    expect(s.villain.hp).toBe(hp - 2);
+    s = settle(native(s, { type: "villainStepOne", actorId: "p1" }));
+    expect(massOf(s)!.code).toBe(DENSE);
+    exact(s);
+  });
+  it("Solar Gem and Vision's Cape: stalwart and retaliate 1; after a basic attack, spending their resources discards one and flips his mass form", () => {
+    let s = started({ villain: VS });
+    attach(s, DENSE);
+    const gem = attach(s, SOLAR_GEM);
+    const cape = attach(s, CAPE);
+    expect(cwKeyword(s, s.villain, "Stalwart")).toBe(1);
+    expect(cwKeyword(s, s.villain, "Retaliate")).toBe(1);
+    expect(enemyStats(s, s.villain).attack).toBe(1 + 1 + 1);
+    expect(enemyStats(s, s.villain).scheme).toBe(1 + 1);
+    const energy = resource(s, "energy");
+    const strength = resource(s, "physical");
+    s.player.hand.push(energy, strength);
+    s = command(s, { type: "BASIC", action: "attack" });
+    s = settle(
+      s,
+      (v) => (v.prompt?.title === "Vision's items" ? gem.id : undefined),
+      true,
+    );
+    s = settle(pay(s, [energy, strength]));
+    expect(s.attachments.some((p) => p.id === gem.id)).toBe(false);
+    expect(s.attachments.some((p) => p.id === cape.id)).toBe(true);
+    expect(massOf(s)!.code).toBe(INTANGIBLE);
+    exact(s);
+  });
+  it("Mass Increase prevents the damage of an attack against Dense Vision and stuns the attacker", () => {
+    let s = started({ villain: VS });
+    attach(s, DENSE);
+    const increase = attach(s, MASS_INCREASE);
+    const hp = s.villain.hp;
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.villain.hp).toBe(hp);
+    expect(s.player.stunned).toBe(true);
+    expect(s.attachments.some((p) => p.id === increase.id)).toBe(false);
+    s.player.stunned = false;
+    s.player.stunCards = 0;
+    s.player.exhausted = false;
+    s = settle(command(s, { type: "BASIC", action: "attack" }));
+    expect(s.villain.hp).toBe(hp - 2);
+    exact(s);
+  });
+  it("Density Control flips the mass form as Vision activates, and is discarded when it does", () => {
+    let s = started({ villain: VS });
+    attach(s, DENSE).code = INTANGIBLE;
+    const control = attach(s, DENSITY);
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(massOf(s)!.code).toBe(DENSE);
+    expect(s.attachments.some((p) => p.id === control.id)).toBe(false);
+    // Vision I's 1 ATK and Dense's 1.
+    expect(s.player.hp).toBe(10 - 2);
+    attach(s, DENSITY);
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    // Already Dense: it stays.
+    expect(s.attachments.some((p) => p.id === control.id)).toBe(true);
+    s.player.form = "alter";
+    stack(s, ADVANCE);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(massOf(s)!.code).toBe(INTANGIBLE);
+    expect(s.attachments.some((p) => p.id === control.id)).toBe(false);
+    exact(s);
+  });
+  it("Solar Beam: Vision attacks a hero, +1 ATK with Dense, or schemes against an alter-ego, +1 SCH with Intangible", () => {
+    let s = started({ villain: VS });
+    attach(s, DENSE);
+    stack(s, ADVANCE);
+    s = settle(reveal(s, SOLAR_BEAM));
+    expect(s.player.hp).toBe(10 - (1 + 1 + 1));
+    s.player.form = "alter";
+    massOf(s)!.code = INTANGIBLE;
+    stack(s, ADVANCE);
+    s = settle(reveal(s, SOLAR_BEAM));
+    expect(s.scheme.threat).toBe(1 + 1 + 1);
+    exact(s);
+  });
+  it("Superdense Strike exhausts a character you control, 2 damage with Dense, and flips Intangible; Phase Disruption exhausts an upgrade, discards it with Intangible, and flips Dense", () => {
+    let s = started({ villain: VS });
+    attach(s, DENSE);
+    const cat = playerCard(s, "01002");
+    s.player.inPlay.push(cat);
+    s = settle(reveal(s, SUPERDENSE), (v) =>
+      v.prompt?.title === "Superdense Strike" ? "hero" : undefined,
+    );
+    expect(s.player.exhausted).toBe(true);
+    expect(s.player.hp).toBe(10 - 2);
+    expect(massOf(s)!.code).toBe(DENSE);
+    massOf(s)!.code = INTANGIBLE;
+    s = settle(reveal(s, SUPERDENSE));
+    const live = s.player.inPlay.find((p) => p.id === cat.id)!;
+    expect(live.exhausted).toBe(true);
+    expect(live.damage || 0).toBe(0);
+    expect(massOf(s)!.code).toBe(DENSE);
+    const tracer = playerCard(s, "01007");
+    s.player.inPlay.push(tracer);
+    s = settle(reveal(s, PHASE));
+    expect(s.player.inPlay.find((p) => p.id === tracer.id)!.exhausted).toBe(
+      true,
+    );
+    expect(massOf(s)!.code).toBe(INTANGIBLE);
+    s = settle(reveal(s, PHASE));
+    expect(s.player.discard.some((p) => p.id === tracer.id)).toBe(true);
+    expect(massOf(s)!.code).toBe(INTANGIBLE);
+    exact(s);
+  });
+  it("Just Passing Through confuses the player who defeats it, otherwise stuns them", () => {
+    let s = started({ villain: VS });
+    const passing = scheme(s, PASSING, 1);
+    s = settle(native(s, { type: "thwart", target: passing.id, amount: 1 }));
+    expect(s.player.confused).toBe(true);
+    expect(s.player.stunned).toBe(false);
+    const again = scheme(s, PASSING, 1);
+    s = settle(native(s, { type: "thwart", target: again.id, amount: 1 }));
+    expect(s.player.stunned).toBe(true);
+    exact(s);
+  });
+  it("Protect Secret Identities discards the top 3 cards of each deck after step 1; Expose Overreach makes allies enter play exhausted", () => {
+    let s = started({ villain: VS, players: 2, one: PROTECT_IDS });
+    s.scheme = { code: PROTECT_IDS, threat: 0, index: 0 };
+    const decks = s.players.map((seat) => seatView(s, seat).player.deck.length);
+    s = settle(native(s, { type: "villainStepOne", actorId: "p1" }));
+    expect(
+      s.players.map((seat) => seatView(s, seat).player.deck.length),
+    ).toEqual(decks.map((n) => n - 3));
+    s.scheme = { code: EXPOSE, threat: 0, index: 1 };
+    const ally = playerCard(s, "01002");
+    s.player.hand.push(ally);
+    const resources = s.player.deck.splice(0, 4);
+    s.player.hand.push(...resources);
+    s = command(s, { type: "PLAY", id: ally.id });
+    s = settle(pay(s, resources.slice(0, card(ally).cost || 0)));
+    expect(s.player.inPlay.find((p) => p.id === ally.id)!.exhausted).toBe(true);
+    exact(s);
+  });
+});
+
+describe("Civil War: Young Avengers and Scarlet Twins", () => {
+  it("Patriot toughens the villain; Hawkeye's attacks gain piercing and ranged, and he discards an upgrade; Stature a support", () => {
+    let s = started({ villain: VS });
+    s = settle(reveal(s, PATRIOT_MINION));
+    expect(s.villain.tough).toBe(true);
+    const tracer = playerCard(s, "01007");
+    const may = playerCard(s, "01006");
+    s.player.inPlay.push(tracer, may);
+    s = settle(reveal(s, HAWKEYE_MINION));
+    expect(s.player.discard.some((p) => p.id === tracer.id)).toBe(true);
+    const hawkeye = s.minions.find((p) => p.code === HAWKEYE_MINION)!;
+    expect(cwKeyword(s, hawkeye, "Piercing")).toBe(1);
+    expect(cwKeyword(s, hawkeye, "Ranged")).toBe(1);
+    s = settle(reveal(s, STATURE));
+    expect(s.player.discard.some((p) => p.id === may.id)).toBe(true);
+    exact(s);
+  });
+  it("Teenage Superheroes resolves each minion's When Revealed ability, or surges; Young Avengers gives the first minion revealed each round surge", () => {
+    let s = started({ villain: VS });
+    s = settle(reveal(s, TEENAGE));
+    expect(s.encounter.dealt).toHaveLength(1);
+    for (const p of [...s.encounter.dealt]) toDiscard(s, p);
+    engage(s, PATRIOT_MINION);
+    s = settle(reveal(s, TEENAGE));
+    expect(s.villain.tough).toBe(true);
+    expect(s.encounter.dealt).toHaveLength(0);
+    let t = started({ villain: VS });
+    scheme(t, YOUNG_AVENGERS, 3);
+    t = settle(reveal(t, PATRIOT_MINION));
+    expect(t.encounter.dealt).toHaveLength(1);
+    for (const p of [...t.encounter.dealt]) toDiscard(t, p);
+    t = settle(reveal(t, HAWKEYE_MINION));
+    expect(t.encounter.dealt).toHaveLength(0);
+    exact(s);
+    exact(t);
+  });
+  it("Speed stuns you, otherwise deals 2 damage to your identity; Wiccan confuses you, otherwise places 2 threat", () => {
+    let s = started({ villain: VS });
+    s.player.form = "alter";
+    s = settle(reveal(s, SPEED));
+    expect(s.player.stunned).toBe(true);
+    const hp = s.player.hp;
+    s = settle(reveal(s, SPEED));
+    expect(s.player.hp).toBe(hp - 2);
+    const threat = s.scheme.threat;
+    s = settle(reveal(s, WICCAN));
+    expect(s.player.confused).toBe(true);
+    // Incite 1.
+    expect(s.scheme.threat).toBe(threat + 1);
+    s = settle(reveal(s, WICCAN));
+    expect(s.scheme.threat).toBe(threat + 1 + 1 + 2);
+    exact(s);
+  });
+  it("Superspeed discards a random card for indirect damage equal to its cost; its boost and Superpowered Siblings discard the card you choose", () => {
+    let s = started({ villain: VS });
+    const cat = playerCard(s, "01002");
+    s.player.hand.push(cat);
+    s = settle(reveal(s, SUPERSPEED));
+    expect(s.player.discard.some((p) => p.id === cat.id)).toBe(true);
+    expect(s.player.hp).toBe(10 - card(cat).cost!);
+    const may = playerCard(s, "01006");
+    const tracer = playerCard(s, "01007");
+    s.player.hand.push(may, tracer);
+    s.player.form = "alter";
+    stack(s, SUPERSPEED);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }), (v) =>
+      v.prompt?.title === "Superspeed" ? tracer.id : undefined,
+    );
+    expect(s.player.discard.some((p) => p.id === tracer.id)).toBe(true);
+    expect(s.player.hand.some((p) => p.id === may.id)).toBe(true);
+    const siblings = scheme(s, SIBLINGS, 1);
+    s = settle(native(s, { type: "thwart", target: siblings.id, amount: 1 }));
+    expect(s.player.discard.some((p) => p.id === may.id)).toBe(true);
+    exact(s);
+  });
+  it("Spellcasting cancels the next card its player plays, an ally or an event, and is discarded", () => {
+    let s = started({ villain: VS });
+    s = settle(reveal(s, SPELLCASTING));
+    const spell = s.player.inPlay.find((p) => p.code === SPELLCASTING)!;
+    expect(spell).toBeTruthy();
+    const ally = playerCard(s, "01002");
+    s.player.hand.push(ally);
+    const resources = s.player.deck.splice(0, 4);
+    s.player.hand.push(...resources);
+    s = command(s, { type: "PLAY", id: ally.id });
+    s = settle(pay(s, resources.slice(0, card(ally).cost || 0)));
+    expect(s.player.inPlay.some((p) => p.id === ally.id)).toBe(false);
+    expect(s.player.discard.some((p) => p.id === ally.id)).toBe(true);
+    expect(s.player.inPlay.some((p) => p.id === spell.id)).toBe(false);
+    expect(s.encounter.discard.some((p) => p.id === spell.id)).toBe(true);
+    s = settle(reveal(s, SPELLCASTING));
+    const kick = playerCard(s, "01005");
+    s.player.hand.push(kick);
+    const more = s.player.deck.splice(0, 4);
+    s.player.hand.push(...more);
+    const hp = s.villain.hp;
+    s = command(s, { type: "PLAY", id: kick.id });
+    s = settle(pay(s, more.slice(0, card(kick).cost || 0)));
+    expect(s.villain.hp).toBe(hp);
+    expect(s.player.discard.some((p) => p.id === kick.id)).toBe(true);
+    expect(s.player.inPlay.some((p) => p.code === SPELLCASTING)).toBe(false);
+    exact(s);
+  });
+});
+
+describe("Civil War: Moon Knight and Royal Guard", () => {
+  const modules = ["moon_knight_modular", "royal_guard", "young_avengers"];
+  it("Moon Knight resolves the topmost treachery's When Revealed ability; his Crescent Dart gives piercing and ranged and is spent", () => {
+    let s = started({ villain: VS, modules });
+    const fist = take(s, FIST);
+    s.encounter.discard.push(fist);
+    s = settle(reveal(s, MOON_KNIGHT));
+    expect(s.player.exhausted).toBe(true);
+    expect(s.player.hp).toBe(10 - 2);
+    expect(s.encounter.discard.filter((p) => p.id === fist.id)).toHaveLength(1);
+    const knight = s.minions.find((p) => p.code === MOON_KNIGHT)!;
+    s = settle(reveal(s, DART));
+    const dart = s.attachments.find((p) => p.code === DART)!;
+    expect(dart.attachedTo).toBe(knight.id);
+    s.player.exhausted = false;
+    s.player.tough = true;
+    s.player.toughCards = 1;
+    s = settle(
+      native(s, {
+        type: "cw:activate-against",
+        id: knight.id,
+        playerId: "p1",
+        actorId: "p1",
+      }),
+    );
+    // Piercing: the tough status card does not stop his 2 + 2 ATK.
+    expect(s.player.tough).toBe(false);
+    expect(s.player.hp).toBe(10 - 2 - 4);
+    expect(s.attachments.some((p) => p.id === dart.id)).toBe(false);
+    exact(s);
+  });
+  it("Moon Knight and Teenage Superheroes resolve each other once, without a loop", () => {
+    let s = started({ villain: VS, modules });
+    const teen = take(s, TEENAGE);
+    s.encounter.discard.push(teen);
+    s = settle(reveal(s, MOON_KNIGHT));
+    expect(s.minions.some((p) => p.code === MOON_KNIGHT)).toBe(true);
+    expect(seatView(s, s.firstPlayerId).flags.cwMoonKnight).toBeUndefined();
+    exact(s);
+  });
+  it("Fist of Khonshu exhausts your identity and deals 2 damage to it; Khonshu's Avatar digs to a treachery and resolves it", () => {
+    let s = started({ villain: VS, modules });
+    s = settle(reveal(s, FIST));
+    expect(s.player.exhausted).toBe(true);
+    expect(s.player.hp).toBe(10 - 2);
+    s.player.exhausted = false;
+    stack(s, PATRIOT_MINION, FIST);
+    const avatar = scheme(s, AVATAR, 1);
+    s = settle(native(s, { type: "thwart", target: avatar.id, amount: 1 }));
+    expect(s.encounter.discard.map((p) => p.code)).toEqual(
+      expect.arrayContaining([PATRIOT_MINION, FIST]),
+    );
+    expect(s.player.exhausted).toBe(true);
+    expect(s.player.hp).toBe(10 - 4);
+    s.player.exhausted = false;
+    s.player.form = "alter";
+    stack(s, FIST);
+    s = settle(native(s, { type: "villainActivate", actorId: "p1" }));
+    expect(s.player.exhausted).toBe(true);
+    exact(s);
+  });
+  it("Janus and Amir activate against a Hunted player, otherwise discard 2 cards; Blood Debt's action; The Royal Guard deals Blood Debt", () => {
+    let s = started({ villain: VS, modules });
+    const deck = s.player.deck.length;
+    s = settle(reveal(s, JANUS));
+    expect(s.player.deck.length).toBe(deck - 2);
+    expect(s.player.hp).toBe(10);
+    s = settle(reveal(s, BLOOD_DEBT));
+    const debt = s.player.inPlay.find((p) => p.code === BLOOD_DEBT)!;
+    expect(debt).toBeTruthy();
+    s = settle(reveal(s, AMIR));
+    expect(s.player.hp).toBe(10 - 2);
+    s.player.form = "alter";
+    const before = s.player.deck.length;
+    s = settle(
+      command(s, { type: "ABILITY", id: debt.id, action: "blood-debt" }),
+    );
+    expect(s.player.inPlay.some((p) => p.id === debt.id)).toBe(false);
+    expect(s.player.deck.length).toBe(before - 8);
+    const guard = scheme(s, ROYAL_GUARD, 1);
+    s = settle(native(s, { type: "thwart", target: guard.id, amount: 1 }));
+    expect(s.encounter.dealt.some((p) => p.code === BLOOD_DEBT)).toBe(true);
+    exact(s);
+  });
+  it("the Royal Guard's Atlanteans resolves as part three's", () => {
+    let s = started({ villain: VS, modules });
+    const next3 = s.player.deck.slice(0, 3);
+    const types = new Set(next3.map((p) => card(p).type_code)).size;
+    s.player.form = "alter";
+    s = settle(reveal(s, ROYAL_ATLANTEANS));
+    expect(s.scheme.threat).toBe(types);
     exact(s);
   });
 });

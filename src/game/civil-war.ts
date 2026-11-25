@@ -5,9 +5,10 @@
  * Initiative, Maria Hill, Dangerous Recruits, Cape-Killer, Martial Law,
  * Heroes for Hire and Paladin modular sets; the Resistance side's leaders
  * Captain America and Spider-Woman with theirs; and from Synthezoid
- * Smackdown the Registration leader She-Hulk, its two Registration main
- * schemes and the S.H.I.E.L.D. Ops, Thunderbolts, Taskmaster and Deadly
- * Duo modular sets.
+ * Smackdown the Registration leader She-Hulk and the Resistance leader
+ * Vision, each side's two main schemes and the S.H.I.E.L.D. Ops,
+ * Thunderbolts, Taskmaster, Deadly Duo, Young Avengers, Scarlet Twins, Moon
+ * Knight and Royal Guard modular sets.
  *
  * Rules: the Civil War rules insert and the printed card texts. In
  * cooperative mode the chosen leader is the villain, played through its
@@ -361,11 +362,76 @@ export const JACK_O_LANTERN = "57028";
 export const MAD_JACKS_PLATFORM = "57029";
 export const JESTERS_YO_YO = "57030";
 export const DEADLY_DUO = "57031";
-/** Exact reprints of part two's Rapid Response and part one's Justice Like
- * Lightning (S.H.I.E.L.D. Ops and Thunderbolts), resolved as those cards. */
+// Synthezoid Smackdown: Vision's leader set. His mass form attachment is
+// one card: Dense on one side, Intangible on the other.
+export const CW_VISION_ID = "cw_vision";
+export const VISION_STAGES: readonly string[] = [
+  "57040",
+  "57041",
+  "57042",
+  "57043",
+];
+export const DENSE = "57046a";
+export const INTANGIBLE = "57046b";
+export const SOLAR_GEM = "57047";
+export const VISIONS_CAPE = "57048";
+export const MASS_INCREASE = "57049";
+export const DENSITY_CONTROL = "57050";
+export const VISION_ATTACHMENTS: readonly string[] = [
+  DENSE,
+  INTANGIBLE,
+  SOLAR_GEM,
+  VISIONS_CAPE,
+  MASS_INCREASE,
+  DENSITY_CONTROL,
+];
+export const SOLAR_BEAM = "57051";
+export const SUPERDENSE_STRIKE = "57052";
+export const PHASE_DISRUPTION = "57053";
+export const JUST_PASSING_THROUGH = "57054";
+/** Vision's four player cards are for competitive mode only. */
+export const VISION_COMPETITIVE_CODES: readonly string[] = [
+  "57074",
+  "57075",
+  "57076",
+  "57077",
+];
+// Synthezoid Smackdown's Resistance main schemes.
+export const SYNTHEZOID_RESISTANCE = "57044a";
+export const PROTECT_SECRET_IDENTITIES = "57044b";
+export const SYNTHEZOID_RESISTANCE_TACTICS = "57045a";
+export const EXPOSE_OVERREACH = "57045b";
+// Young Avengers.
+export const PATRIOT_MINION = "57055";
+export const HAWKEYE_MINION = "57056";
+export const STATURE = "57057";
+// Scarlet Twins.
+export const SPEED = "57060";
+export const WICCAN_MINION = "57061";
+export const SUPERSPEED = "57062";
+export const SPELLCASTING = "57063";
+export const SUPERPOWERED_SIBLINGS = "57064";
+// Moon Knight.
+export const MOON_KNIGHT = "57065";
+export const CRESCENT_DART = "57066";
+export const FIST_OF_KHONSHU = "57067";
+export const KHONSHUS_AVATAR = "57068";
+// Royal Guard.
+export const JANUS = "57069";
+export const AMIR = "57070";
+export const BLOOD_DEBT = "57072";
+export const THE_ROYAL_GUARD = "57073";
+/** Exact reprints, resolved as those cards: Rapid Response and Justice Like
+ * Lightning (S.H.I.E.L.D. Ops and Thunderbolts) as parts two's and one's,
+ * Teenage Superheroes as part one's Mighty Avengers, Young Avengers as
+ * S.H.I.E.L.D. Ops' Homeland Security, and the Royal Guard's Atlanteans as
+ * part three's. */
 export const CW_REPRINTS: Readonly<Record<string, string>> = {
   "57015": RAPID_RESPONSE,
   "57020": JUSTICE_LIKE_LIGHTNING,
+  "57058": MIGHTY_AVENGERS[0],
+  "57059": HOMELAND_SECURITY_SCHEME,
+  "57071": ATLANTEANS,
 };
 const rules = (code: string) => CW_REPRINTS[code] || code;
 
@@ -405,17 +471,30 @@ export const CW_PART_FIVE_MODULAR_SETS = [
   "taskmaster_modular",
   "deadly_duo",
 ] as const;
+/** Synthezoid Smackdown's Resistance modular sets: with Vision's scenario. */
+export const CW_PART_SIX_MODULAR_SETS = [
+  "young_avengers",
+  "scarlet_twins",
+  "moon_knight_modular",
+  "royal_guard",
+] as const;
 export const CW_MODULAR_SETS = [
   ...CW_PART_ONE_MODULAR_SETS,
   ...CW_PART_TWO_MODULAR_SETS,
   ...CW_PART_THREE_MODULAR_SETS,
   ...CW_PART_FOUR_MODULAR_SETS,
   ...CW_PART_FIVE_MODULAR_SETS,
+  ...CW_PART_SIX_MODULAR_SETS,
 ] as const;
 /** The pack a Civil War modular set comes from: the Civil War box, or
  * Synthezoid Smackdown. */
 export function cwModularPack(set: string) {
-  return (CW_PART_FIVE_MODULAR_SETS as readonly string[]).includes(set)
+  return (
+    [
+      ...CW_PART_FIVE_MODULAR_SETS,
+      ...CW_PART_SIX_MODULAR_SETS,
+    ] as readonly string[]
+  ).includes(set)
     ? "synthezoid"
     : "cw";
 }
@@ -530,6 +609,27 @@ export const CIVIL_WAR_SCRIPT_CODES: readonly string[] = [
   MAD_JACKS_PLATFORM,
   JESTERS_YO_YO,
   DEADLY_DUO,
+  ...VISION_ATTACHMENTS,
+  SOLAR_BEAM,
+  SUPERDENSE_STRIKE,
+  PHASE_DISRUPTION,
+  JUST_PASSING_THROUGH,
+  PATRIOT_MINION,
+  HAWKEYE_MINION,
+  STATURE,
+  SPEED,
+  WICCAN_MINION,
+  SUPERSPEED,
+  SPELLCASTING,
+  SUPERPOWERED_SIBLINGS,
+  MOON_KNIGHT,
+  CRESCENT_DART,
+  FIST_OF_KHONSHU,
+  KHONSHUS_AVATAR,
+  JANUS,
+  AMIR,
+  BLOOD_DEBT,
+  THE_ROYAL_GUARD,
   ...Object.keys(CW_REPRINTS),
 ];
 /** The attachments among them. */
@@ -553,9 +653,16 @@ export const CW_ATTACHMENT_CODES: readonly string[] = [
   TASKMASTERS_SWORD,
   TASKMASTERS_SHIELD,
   MAD_JACKS_PLATFORM,
+  ...VISION_ATTACHMENTS,
+  CRESCENT_DART,
 ];
-/** Unregistered Super stays in its player's play area. */
-export const CW_IN_PLAY_OBLIGATIONS: readonly string[] = UNREGISTERED_SUPER;
+/** Unregistered Super, Spellcasting and Blood Debt stay in their player's
+ * play area. */
+export const CW_IN_PLAY_OBLIGATIONS: readonly string[] = [
+  ...UNREGISTERED_SUPER,
+  SPELLCASTING,
+  BLOOD_DEBT,
+];
 /** Every printed face implemented here. */
 export const CIVIL_WAR_CODES: readonly string[] = [
   ...IRON_MAN_STAGES,
@@ -563,6 +670,7 @@ export const CIVIL_WAR_CODES: readonly string[] = [
   ...CAPTAIN_AMERICA_STAGES,
   ...SPIDER_WOMAN_STAGES,
   ...SHE_HULK_STAGES,
+  ...VISION_STAGES,
   ...REGISTRATION_ACT,
   SYNTHEZOID_REGISTRATION_ACT,
   ENFORCE_THE_LAW,
@@ -572,6 +680,10 @@ export const CIVIL_WAR_CODES: readonly string[] = [
   ...PRO_REGISTRATION_TACTICS,
   ...REGISTRATION_STAGE_TWO,
   ...SUPERHERO_RESISTANCE,
+  SYNTHEZOID_RESISTANCE,
+  PROTECT_SECRET_IDENTITIES,
+  SYNTHEZOID_RESISTANCE_TACTICS,
+  EXPOSE_OVERREACH,
   ...RESISTANCE_STAGE_ONE,
   ...RESISTANCE_TACTICS,
   ...RESISTANCE_STAGE_TWO,
@@ -590,7 +702,7 @@ interface Leader {
   /** The stage 1 and stage 2 schemes of its preconstructed scenario. */
   preferred: readonly [string, string];
   /** What the first stage's Setup (III's in Expert) does. */
-  setup: "attachment" | "channel" | "shield" | "finesse" | "strength";
+  setup: "attachment" | "channel" | "shield" | "finesse" | "strength" | "mass";
   /** The schemes picked when the players choose none: for the Civil War
    * box's leaders the box's four, so that earlier seeds keep their pairs;
    * Synthezoid Smackdown's schemes can still be chosen. */
@@ -607,6 +719,14 @@ const REGISTRATION_CHOICES_ONE: readonly string[] = [
 const REGISTRATION_CHOICES_TWO: readonly string[] = [
   ...REGISTRATION_STAGE_TWO,
   MIGHTY_AVENGERS_STAGE,
+];
+const RESISTANCE_CHOICES_ONE: readonly string[] = [
+  ...RESISTANCE_STAGE_ONE,
+  PROTECT_SECRET_IDENTITIES,
+];
+const RESISTANCE_CHOICES_TWO: readonly string[] = [
+  ...RESISTANCE_STAGE_TWO,
+  EXPOSE_OVERREACH,
 ];
 const LEADERS: Record<string, Leader> = {
   [CW_IRON_MAN_ID]: {
@@ -640,8 +760,10 @@ const LEADERS: Record<string, Leader> = {
     stages: CAPTAIN_AMERICA_STAGES,
     set: "captain_america_leader",
     sideScheme: FEARLESS_DETERMINATION,
-    stageOne: RESISTANCE_STAGE_ONE,
-    stageTwo: RESISTANCE_STAGE_TWO,
+    stageOne: RESISTANCE_CHOICES_ONE,
+    stageTwo: RESISTANCE_CHOICES_TWO,
+    randomOne: RESISTANCE_STAGE_ONE,
+    randomTwo: RESISTANCE_STAGE_TWO,
     preferred: [GATHERING_SUPPORT, SECRET_AVENGERS_STAGE],
     setup: "shield",
     thirdRevealed: false,
@@ -651,8 +773,10 @@ const LEADERS: Record<string, Leader> = {
     stages: SPIDER_WOMAN_STAGES,
     set: "spider_woman_leader",
     sideScheme: SELF_PROPELLED_GLIDE,
-    stageOne: RESISTANCE_STAGE_ONE,
-    stageTwo: RESISTANCE_STAGE_TWO,
+    stageOne: RESISTANCE_CHOICES_ONE,
+    stageTwo: RESISTANCE_CHOICES_TWO,
+    randomOne: RESISTANCE_STAGE_ONE,
+    randomTwo: RESISTANCE_STAGE_TWO,
     preferred: [OPEN_REBELLION, NEIGHBORHOOD_PROTECTORS],
     setup: "finesse",
     thirdRevealed: false,
@@ -666,6 +790,17 @@ const LEADERS: Record<string, Leader> = {
     stageTwo: REGISTRATION_CHOICES_TWO,
     preferred: [ENFORCE_THE_LAW, MIGHTY_AVENGERS_STAGE],
     setup: "strength",
+    thirdRevealed: false,
+  },
+  [CW_VISION_ID]: {
+    name: "Vision",
+    stages: VISION_STAGES,
+    set: "vision_leader",
+    sideScheme: JUST_PASSING_THROUGH,
+    stageOne: RESISTANCE_CHOICES_ONE,
+    stageTwo: RESISTANCE_CHOICES_TWO,
+    preferred: [PROTECT_SECRET_IDENTITIES, EXPOSE_OVERREACH],
+    setup: "mass",
     thirdRevealed: false,
   },
 };
@@ -988,7 +1123,9 @@ export function cwSetupEffects(s: GameState): Effect[] {
           ? CW("finesse-setup", { actorId })
           : leader.setup === "strength"
             ? CW("find-attach", { code: SUPERHUMAN_STRENGTH, actorId })
-            : CW("search-attachment", { discard: false, actorId }),
+            : leader.setup === "mass"
+              ? CW("find-attach", { code: DENSE, actorId })
+              : CW("search-attachment", { discard: false, actorId }),
     ...mainRevealed(s, s.scheme.code, actorId),
   ];
 }
@@ -1056,17 +1193,42 @@ export function cwMainLimit(s: GameState): number | undefined {
       (s.civilWar!.prison?.length || 0),
   );
 }
-/** Public Outrage: after step 1 of the villain phase. */
+/** After step 1 of the villain phase: Vision's stages flip his mass form
+ * attachment; Public Outrage, Superhero Jailbreak and Protect Secret
+ * Identities act for each player. */
 export function cwStepOne(s: GameState): Effect[] {
+  const out: Effect[] = [];
+  if (
+    s.villain &&
+    VISION_STAGES.includes(s.villain.code) &&
+    !isTextBlank(s, s.villain) &&
+    massForm(s)
+  )
+    out.push(CW("mass-flip", { source: s.villain.code }));
+  const seats = playerOrder(s).filter((seat) => !seat.eliminated);
+  // Protect Secret Identities: each player discards the top 3 cards of
+  // their deck.
+  if (mainIs(s, PROTECT_SECRET_IDENTITIES))
+    out.push(
+      ...seats.map((seat) =>
+        CW("atlantean-mill", {
+          playerId: seat.id,
+          count: 3,
+          source: PROTECT_SECRET_IDENTITIES,
+          actorId: seat.id,
+        }),
+      ),
+    );
   const kind = mainIs(s, PUBLIC_OUTRAGE)
     ? "outrage"
     : mainIs(s, SUPERHERO_JAILBREAK)
       ? "jailbreak"
       : "";
-  if (!kind) return [];
-  return playerOrder(s)
-    .filter((seat) => !seat.eliminated)
-    .map((seat) => CW(kind, { playerId: seat.id, actorId: seat.id }));
+  if (kind)
+    out.push(
+      ...seats.map((seat) => CW(kind, { playerId: seat.id, actorId: seat.id })),
+    );
+  return out;
 }
 /** Cut Off Support: when a player reveals a treachery (once per phase per
  * player), as an interrupt. */
@@ -1095,9 +1257,9 @@ export function cwTreacheryRevealed(
   ports.log(s, `${name(scheme)}: 1 threat for the revealed treachery.`, "bad");
   ports.placeThreat(s, "main", 1);
 }
-/** No Going Back: allies enter play exhausted. */
+/** No Going Back and Expose Overreach: allies enter play exhausted. */
 export function cwAlliesEnterExhausted(s: GameState) {
-  return mainIs(s, NO_GOING_BACK);
+  return mainIs(s, NO_GOING_BACK) || mainIs(s, EXPOSE_OVERREACH);
 }
 
 // --------------------------------------------------------------- constant
@@ -1119,7 +1281,14 @@ export function cwKeyword(
     attached(s, p.id, [PALADINS_PISTOL]).length
   )
     return 1;
-  // Resistance Fighter: the attached minion gains stalwart.
+  // Crescent Dart: the attached character's attack gains piercing and
+  // ranged.
+  if (
+    (keyword === "Piercing" || keyword === "Ranged") &&
+    s.attack?.attacker === p.id &&
+    attached(s, p.id, [CRESCENT_DART]).length
+  )
+    return 1;
   // Resistance Fighter and Mad Jack's Platform: the attached minion gains
   // stalwart.
   if (
@@ -1154,6 +1323,7 @@ export function cwKeyword(
         CAPTAIN_MARVELS_HELMET,
         CAPS_HELMET,
         FOCUSED_RAGE,
+        SOLAR_GEM,
       ]).length
     )
       return 1;
@@ -1180,9 +1350,10 @@ export function cwKeyword(
       return 1;
     if (keyword === "Ranged" && attached(s, p.id, [POWERED_GAUNTLETS]).length)
       return 1;
-    // Arc Reactor; Cap's Shield gives its character retaliate 1.
+    // Arc Reactor, Vision's Cape; Cap's Shield gives its character
+    // retaliate 1.
     if (keyword === "Retaliate")
-      return attached(s, p.id, [ARC_REACTOR, CAPS_SHIELD]).length;
+      return attached(s, p.id, [ARC_REACTOR, CAPS_SHIELD, VISIONS_CAPE]).length;
     if (
       keyword === "Piercing" &&
       s.civilWar?.piercing &&
@@ -1205,6 +1376,13 @@ export function cwKeyword(
     return 1;
   // Venom: his attacks gain piercing.
   if (keyword === "Piercing" && minion.code === VENOM && live(s, minion))
+    return 1;
+  // Hawkeye: his attacks gain piercing and ranged.
+  if (
+    (keyword === "Piercing" || keyword === "Ranged") &&
+    minion.code === HAWKEYE_MINION &&
+    live(s, minion)
+  )
     return 1;
   // Earth's Mightiest Heroes: the printed keywords of each other Avenger.
   const sources = mightiestSources(s, minion);
@@ -1304,12 +1482,15 @@ export function cwBoostIcons(s: GameState, p: Piece): number {
 }
 /** "This card gains surge." */
 export function cwRevealCard(s: GameState, p: Piece, c: Card): Card {
-  // Homeland Security: the first minion revealed each round gains surge.
+  // Homeland Security and Young Avengers: the first minion revealed each
+  // round gains surge.
   if (
     c.type_code === "minion" &&
-    (s.modules || [s.module]).includes("shield_ops") &&
+    (s.modules || [s.module]).some(
+      (set) => set === "shield_ops" || set === "young_avengers",
+    ) &&
     firstMinionOfRound(s, p) &&
-    sideScheme(s, HOMELAND_SECURITY_SCHEME) &&
+    homelandActive(s) &&
     printedKeyword(c, "Surge") === 0
   )
     c = { ...c, text: `Surge.\n${c.text || ""}` };
@@ -1320,7 +1501,7 @@ export function cwRevealCard(s: GameState, p: Piece, c: Card): Card {
   )
     return c;
   const surge =
-    (MIGHTY_AVENGERS.includes(p.code) &&
+    (MIGHTY_AVENGERS.includes(rules(p.code)) &&
       !s.minions.some((m) => hasWhenRevealed(s, m))) ||
     (p.code === EXECUTIVE_ORDER && mariaHillInPlay(s)) ||
     (p.code === EXCESSIVE_FORCE && !s.minions.length) ||
@@ -1358,8 +1539,24 @@ export function cwDamageProhibited(
   s: GameState,
   target: string,
   fromAttack: boolean,
-  ports: Pick<CivilWarPorts, "discardPiece">,
+  ports: Pick<CivilWarPorts, "discardPiece" | "queue">,
+  source?: string,
 ): string | undefined {
+  // Mass Increase: an attack against Vision while the Dense attachment is
+  // in play deals no damage, and the attacking character is stunned.
+  const mass = massForm(s);
+  const increase =
+    fromAttack && s.villain && target === s.villain.id && mass?.code === DENSE
+      ? attached(s, target, [MASS_INCREASE])[0]
+      : undefined;
+  if (increase) {
+    ports.discardPiece(s, increase.id);
+    ports.queue(
+      s,
+      E("status", { target: attackingCharacter(s, source), status: "stunned" }),
+    );
+    return "Mass Increase: the attack's damage is prevented, and the attacking character is stunned.";
+  }
   if (
     s.civilWar?.invulnerable === phaseKey(s) &&
     s.villain &&
@@ -1470,9 +1667,10 @@ export function cwPiercingLost(s: GameState, target: string): boolean {
 export function cwAttackStarted(
   s: GameState,
   id: string,
-  ports: Pick<CivilWarPorts, "log">,
+  ports: Pick<CivilWarPorts, "log" | "discardPiece">,
 ) {
   if (!s.attack || !s.villain || id !== s.villain.id) return;
+  densityControl(s, "attack", ports);
   if (
     !SPIDER_WOMAN_STAGES.includes(s.villain.code) ||
     isTextBlank(s, s.villain)
@@ -1565,8 +1763,9 @@ export function cwStatusPlaced(s: GameState, id: string): Effect[] {
 export function cwSchemes(
   s: GameState,
   p: Piece,
-  ports: Pick<CivilWarPorts, "giveTough" | "log">,
+  ports: Pick<CivilWarPorts, "giveTough" | "log" | "discardPiece">,
 ) {
+  if (s.villain && p.id === s.villain.id) densityControl(s, "scheme", ports);
   const horn = attached(s, p.id, [HORN_OF_PROTEUS])[0];
   if (!horn || p.tough) return;
   ports.giveTough(s, p);
@@ -1612,7 +1811,8 @@ export function cwAfterAttack(
       a.attachedTo === r.attackerId &&
       (a.code === PALADINS_PISTOL ||
         a.code === SUPER_SOLDIER_SERUM ||
-        a.code === SUPERHUMAN_STRENGTH),
+        a.code === SUPERHUMAN_STRENGTH ||
+        a.code === CRESCENT_DART),
   );
   if (spent.length)
     responses.push({
@@ -1736,6 +1936,35 @@ export function cwSchemeDefeated(
     ];
   // Deadly Duo: each player discards the top 8 cards of their deck.
   if (p.code === DEADLY_DUO) return [CW("deadly-duo")];
+  // Just Passing Through: the defeating player is confused, otherwise
+  // stunned.
+  if (p.code === JUST_PASSING_THROUGH && alive(s, playerId))
+    return [
+      CW("status-or", {
+        playerId,
+        kind: "confused",
+        otherwise: "stunned",
+        source: p.code,
+        actorId: playerId,
+      }),
+    ];
+  // Superpowered Siblings: the defeating player discards 1 card from their
+  // hand.
+  if (p.code === SUPERPOWERED_SIBLINGS && alive(s, playerId))
+    return [CW("hand-choose", { playerId, source: p.code, actorId: playerId })];
+  // Khonshu's Avatar: discard until a treachery and resolve its When
+  // Revealed ability.
+  if (p.code === KHONSHUS_AVATAR)
+    return [
+      CW("khonshu-dig", {
+        playerId,
+        maximum: s.encounter.deck.length,
+        actorId: playerId,
+      }),
+    ];
+  // The Royal Guard: the defeating player is dealt a Blood Debt.
+  if (p.code === THE_ROYAL_GUARD && alive(s, playerId))
+    return [CW("deal-blood-debt", { playerId, actorId: playerId })];
   return [];
 }
 const RESPONSE_COSTS: Record<string, Resource[]> = {
@@ -1743,6 +1972,8 @@ const RESPONSE_COSTS: Record<string, Resource[]> = {
   [ROCKET_BOOTS]: ["energy", "physical"],
   [MARK_V_HELMET]: ["mental", "physical"],
   [ARC_REACTOR]: ["mental", "physical"],
+  [SOLAR_GEM]: ["energy", "physical"],
+  [VISIONS_CAPE]: ["energy", "mental"],
 };
 /** Hero Responses of Iron Man's attachments after a basic attack against
  * him. */
@@ -2069,8 +2300,67 @@ export function cwReveal(s: GameState, p: Piece): Effect[] | null {
       ];
     case JESTERS_YO_YO:
       return [CW("yo-yo", { playerId, actorId: playerId })];
+    case SOLAR_BEAM:
+      return [CW("solar-beam", { playerId, hero, actorId: playerId })];
+    case SUPERDENSE_STRIKE:
+      return [CW("superdense", { playerId, actorId: playerId })];
+    case PHASE_DISRUPTION:
+      return [CW("phase-disruption", { playerId, actorId: playerId })];
+    case PATRIOT_MINION:
+      return [CW("villain-tough", { source: p.code })];
+    case HAWKEYE_MINION:
+    case STATURE:
+      return [
+        CW("discard-controlled", {
+          playerId,
+          kind: p.code === STATURE ? "support" : "upgrade",
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
+    case SPEED:
+    case WICCAN_MINION:
+      return [
+        CW("status-or", {
+          playerId,
+          kind: p.code === SPEED ? "stunned" : "confused",
+          otherwise: p.code === SPEED ? "damage" : "threat",
+          amount: 2,
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
+    case SUPERSPEED:
+      return [CW("superspeed", { playerId, actorId: playerId })];
+    case MOON_KNIGHT:
+      return [CW("moon-knight", { playerId, actorId: playerId })];
+    case FIST_OF_KHONSHU:
+      return [
+        CW("exhaust-character", {
+          playerId,
+          id: "hero",
+          source: p.code,
+          actorId: playerId,
+        }),
+        CW("identity-damage", {
+          playerId,
+          amount: 2,
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
+    case JANUS:
+    case AMIR:
+      return [
+        CW("royal-guard", {
+          id: p.id,
+          playerId,
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
     default:
-      if (MIGHTY_AVENGERS.includes(p.code))
+      if (MIGHTY_AVENGERS.includes(rules(p.code)))
         return [CW("mighty-avengers", { playerId, actorId: playerId })];
       if (FREEDOM_FIGHTERS.includes(p.code))
         return [
@@ -2156,6 +2446,21 @@ export function cwActions(s: GameState, p: Piece): Option[] {
           ),
         ]
       : [];
+  // Blood Debt: discard the top 8 cards of your deck to discard it.
+  if (p.code === BLOOD_DEBT)
+    return s.phase === "player" &&
+      live(s, p) &&
+      s.player.form === "alter" &&
+      s.player.inPlay.some((q) => q.id === p.id)
+      ? [
+          O(
+            "blood-debt",
+            "Alter-Ego Action · discard the top 8 cards of your deck: discard Blood Debt",
+            [CW("blood-debt-pay", { id: p.id, actorId: s.activePlayerId })],
+            p.code,
+          ),
+        ]
+      : [];
   if (
     !UNREGISTERED_SUPER.includes(p.code) ||
     s.phase !== "player" ||
@@ -2177,7 +2482,9 @@ export function cwActions(s: GameState, p: Piece): Option[] {
 export function cwActionSource(s: GameState, id: string): Piece | undefined {
   return (
     s.player.inPlay.find(
-      (p) => p.id === id && UNREGISTERED_SUPER.includes(p.code),
+      (p) =>
+        p.id === id &&
+        (UNREGISTERED_SUPER.includes(p.code) || p.code === BLOOD_DEBT),
     ) ||
     s.attachments.find((p) => p.id === id && !!ATTACHMENT_ACTION_COSTS[p.code])
   );
@@ -2261,9 +2568,67 @@ export function cwAfterScheme(s: GameState, enemyId: string): Effect[] {
     ? [CW("rage-discard", { id: enemyId })]
     : [];
 }
-/** Taskmaster's Shield: the attached character takes 1 less damage. */
+/** Taskmaster's Shield and Intangible: the attached character takes 1 less
+ * damage. */
 export function cwDamageReduction(s: GameState, target: string): number {
-  return attached(s, target, [TASKMASTERS_SHIELD]).length;
+  return attached(s, target, [TASKMASTERS_SHIELD, INTANGIBLE]).length;
+}
+/** Vision's mass form attachment, whichever side is faceup. */
+function massForm(s: GameState): Piece | undefined {
+  return s.attachments.find((a) => a.code === DENSE || a.code === INTANGIBLE);
+}
+/** Homeland Security and its Young Avengers reprint. */
+function homelandActive(s: GameState): boolean {
+  return s.sideSchemes.some(
+    (q) => rules(q.code) === HOMELAND_SECURITY_SCHEME && live(s, q),
+  );
+}
+/** The character making an attack, from the damage's source: an ally, or
+ * the identity of the player whose hero or card attacks. */
+function attackingCharacter(s: GameState, source?: string): string {
+  if (source?.startsWith("hero:")) return source;
+  const ally =
+    !!source &&
+    playerOrder(s).some((seat) =>
+      seatView(s, seat.id).player.inPlay.some(
+        (q) => q.id === source && card(q).type_code === "ally",
+      ),
+    );
+  return ally ? source! : `hero:${s.activePlayerId}`;
+}
+/** Blood Debt: its player has the Hunted trait. */
+function hunted(s: GameState, playerId: string): boolean {
+  return (
+    alive(s, playerId) &&
+    seatView(s, playerId).player.inPlay.some(
+      (q) => q.code === BLOOD_DEBT && live(s, q),
+    )
+  );
+}
+/** Density Control: as Vision activates, his mass form attachment flips to
+ * Dense for an attack and to Intangible for a scheme; a flip discards it. */
+function densityControl(
+  s: GameState,
+  kind: "attack" | "scheme",
+  ports: Pick<CivilWarPorts, "discardPiece" | "log">,
+) {
+  if (!s.villain || !VISION_STAGES.includes(s.villain.code)) return;
+  const control = attached(s, s.villain.id, [DENSITY_CONTROL])[0];
+  const mass = massForm(s);
+  const to = kind === "attack" ? DENSE : INTANGIBLE;
+  if (!control || !mass || mass.code === to) return;
+  mass.code = to;
+  ports.log(
+    s,
+    `Density Control: ${name(s.villain)}'s mass form flips to ${name(to)}, and Density Control is discarded.`,
+    "bad",
+  );
+  ports.discardPiece(s, control.id);
+}
+/** Spellcasting: the next card its player plays is canceled and discarded,
+ * and so is Spellcasting. */
+export function cwSpellcasting(s: GameState): Piece | undefined {
+  return s.player.inPlay.find((q) => q.code === SPELLCASTING && live(s, q));
 }
 /** Boost abilities. */
 export function cwBoost(s: GameState, p: Piece): Effect[] | null {
@@ -2280,7 +2645,9 @@ export function cwBoost(s: GameState, p: Piece): Effect[] | null {
     case SUPER_SOLDIER_SERUM:
     case CONTAMINANT_IMMUNITY:
     case SUPERHUMAN_STRENGTH:
-    case FOCUSED_RAGE: {
+    case FOCUSED_RAGE:
+    case SOLAR_GEM:
+    case VISIONS_CAPE: {
       const activation = s.attack || s.scheming;
       if (activation && !activation.retainedBoostIds?.includes(p.id))
         (activation.retainedBoostIds ||= []).push(p.id);
@@ -2310,6 +2677,19 @@ export function cwBoost(s: GameState, p: Piece): Effect[] | null {
         CW("damage-choose", {
           playerId,
           amount: 1,
+          source: p.code,
+          actorId: playerId,
+        }),
+      ];
+    case SUPERSPEED:
+      return [
+        CW("hand-choose", { playerId, source: p.code, actorId: playerId }),
+      ];
+    case FIST_OF_KHONSHU:
+      return [
+        CW("exhaust-character", {
+          playerId,
+          id: "hero",
           source: p.code,
           actorId: playerId,
         }),
@@ -2547,7 +2927,7 @@ export function resolveCivilWarEffect(
       if (!p) return true;
       ports.log(
         s,
-        `${name(leader.stageOne === RESISTANCE_STAGE_ONE ? SUPERHERO_RESISTANCE[0] : REGISTRATION_ACT[0])}: ${name(p)} is revealed.`,
+        `${name(leader.stageOne.includes(RESISTANCE_STAGE_ONE[0]) ? SUPERHERO_RESISTANCE[0] : REGISTRATION_ACT[0])}: ${name(p)} is revealed.`,
         "bad",
       );
       ports.reveal(s, p, String(e.actorId || s.firstPlayerId));
@@ -2608,6 +2988,7 @@ export function resolveCivilWarEffect(
           CONTAMINANT_IMMUNITY,
           DARKFORCE,
           ...SHE_HULK_ATTACHMENTS,
+          ...VISION_ATTACHMENTS,
         ].includes(p.code)
       ) {
         ports.attach(s, p, s.villain.id);
@@ -2660,16 +3041,19 @@ export function resolveCivilWarEffect(
           HORN_OF_PROTEUS,
           TASKMASTERS_SWORD,
           TASKMASTERS_SHIELD,
+          CRESCENT_DART,
         ].includes(p.code)
       ) {
-        // Attach to Paladin (Namor, Taskmaster). Otherwise, attach to the
-        // enemy leader.
+        // Attach to Paladin (Namor, Taskmaster, Moon Knight). Otherwise,
+        // attach to the enemy leader.
         const owner =
           p.code === PALADINS_PISTOL
             ? PALADIN
             : p.code === TASKMASTERS_SWORD || p.code === TASKMASTERS_SHIELD
               ? TASKMASTER_MINION
-              : NAMOR;
+              : p.code === CRESCENT_DART
+                ? MOON_KNIGHT
+                : NAMOR;
         const host =
           s.minions.find((m) => m.code === owner && !m.pendingDefeat) ||
           s.villain;
@@ -2780,15 +3164,18 @@ export function resolveCivilWarEffect(
       const options = armorOptions(s, (e.used as string[]) || [], ports);
       if (!options.length) return true;
       const ironMan = IRON_MAN_STAGES.includes(s.villain.code);
+      const vision = VISION_STAGES.includes(s.villain.code);
       const helmet = CAPTAIN_AMERICA_STAGES.includes(s.villain.code)
         ? "Captain America's Helmet"
         : "Captain Marvel's Helmet";
       ports.choose(
         s,
-        ironMan ? "Iron Man's armor" : helmet,
+        ironMan ? "Iron Man's armor" : vision ? "Vision's items" : helmet,
         ironMan
           ? "Spend resources to discard one of Iron Man's attachments?"
-          : `Spend 3 resources of the same type to discard ${helmet}?`,
+          : vision
+            ? "Spend resources to discard Solar Gem or Vision's Cape and flip his mass form attachment?"
+            : `Spend 3 resources of the same type to discard ${helmet}?`,
         [...options, O("pass", "Do not respond", [])],
       );
       return true;
@@ -2803,6 +3190,10 @@ export function resolveCivilWarEffect(
         cost,
         [
           E("discardPiece", { id: p.id }),
+          // Solar Gem and Vision's Cape also flip his mass form attachment.
+          ...(p.code === SOLAR_GEM || p.code === VISIONS_CAPE
+            ? [CW("mass-flip", { source: p.code })]
+            : []),
           CW("basic-response", {
             used: [...((e.used as string[]) || []), p.id],
             actorId: s.activePlayerId,
@@ -3299,14 +3690,12 @@ export function resolveCivilWarEffect(
     }
     // ----------------------------------------------- Heroes for Hire, Paladin
     case "cw:discard-controlled": {
-      // Colleen Wing and Shang-Chi: the enemy team chooses instead for an
-      // Unregistered identity (the grim rule).
+      // Colleen Wing, Shang-Chi and Switching Sides: the enemy team chooses
+      // instead for an Unregistered identity (the grim rule).
       const playerId = String(e.playerId);
       if (!alive(s, playerId)) return true;
       const kinds =
-        e.kind === "ally-upgrade"
-          ? ["ally", "upgrade"]
-          : [e.kind === "ally" ? "ally" : "upgrade"];
+        e.kind === "ally-upgrade" ? ["ally", "upgrade"] : [String(e.kind)];
       const kind = kinds.join(" or ");
       const cards = controlled(s, playerId, kinds);
       if (!cards.length) return true;
@@ -3314,7 +3703,7 @@ export function resolveCivilWarEffect(
         s,
         name(String(e.source)),
         cwUnregistered(s, playerId) &&
-          ![HEROIC_STRIKE, JESTERS_YO_YO].includes(String(e.source))
+          [COLLEEN_WING, SHANG_CHI, SWITCHING_SIDES].includes(String(e.source))
           ? `You are Unregistered: the enemy team chooses. Grim rule: discard the ${kind} an opponent would choose.`
           : `Choose an ${kind} you control to discard.`,
         cards.map((q) =>
@@ -3519,6 +3908,332 @@ export function resolveCivilWarEffect(
         "bad",
       );
       return true;
+    // ------------------------------------------------ Vision and his set
+    case "cw:mass-flip": {
+      // Flip Vision's mass form attachment.
+      const mass = massForm(s);
+      if (!mass) return true;
+      mass.code = mass.code === DENSE ? INTANGIBLE : DENSE;
+      ports.log(
+        s,
+        `${name(String(e.source || mass.code))}: Vision's mass form flips to ${name(mass)}.`,
+        "bad",
+      );
+      return true;
+    }
+    case "cw:solar-beam": {
+      // Vision attacks a hero, +1 ATK with Dense; or schemes against an
+      // alter-ego, +1 SCH with Intangible.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId) || !s.villain) return true;
+      const mass = massForm(s);
+      ports.activate(s, {
+        enemyId: s.villain.id,
+        playerId,
+        kind: e.hero ? "attack" : "scheme",
+        modifier: mass && mass.code === (e.hero ? DENSE : INTANGIBLE) ? 1 : 0,
+      });
+      return true;
+    }
+    case "cw:superdense": {
+      // Exhaust a character you control: with Dense, 2 damage to it; with
+      // Intangible, the attachment flips.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const player = seatView(s, playerId).player;
+      const ready = readyCharacters(s, playerId);
+      const ids = ready.length
+        ? ready
+        : [
+            "hero",
+            ...player.inPlay
+              .filter((q) => card(q).type_code === "ally")
+              .map((q) => q.id),
+          ];
+      const mass = massForm(s);
+      const dense = mass?.code === DENSE;
+      const flip =
+        mass?.code === INTANGIBLE
+          ? [CW("mass-flip", { source: SUPERDENSE_STRIKE })]
+          : [];
+      const strike = (id: string) => [
+        CW("exhaust-character", { playerId, id, source: SUPERDENSE_STRIKE }),
+        ...(dense
+          ? [
+              E("damage", {
+                target: id,
+                amount: 2,
+                actorId: playerId,
+                source: SUPERDENSE_STRIKE,
+              }),
+            ]
+          : []),
+        ...flip,
+      ];
+      if (ids.length === 1) {
+        ports.queue(s, ...strike(ids[0]));
+        return true;
+      }
+      ports.choose(
+        s,
+        name(SUPERDENSE_STRIKE),
+        dense
+          ? "Exhaust a character you control; it takes 2 damage."
+          : "Exhaust a character you control.",
+        ids.map((id) =>
+          O(
+            id,
+            id === "hero"
+              ? ports.heroName(s, playerId)
+              : name(player.inPlay.find((q) => q.id === id)!),
+            strike(id),
+          ),
+        ),
+      );
+      return true;
+    }
+    case "cw:phase-disruption": {
+      // The enemy team exhausts an upgrade you control, or discards it with
+      // Intangible; with Dense, the attachment flips.
+      const playerId = String(e.playerId);
+      const mass = massForm(s);
+      const intangible = mass?.code === INTANGIBLE;
+      const flip =
+        mass?.code === DENSE
+          ? [CW("mass-flip", { source: PHASE_DISRUPTION })]
+          : [];
+      const upgrades = !alive(s, playerId)
+        ? []
+        : intangible
+          ? controlled(s, playerId, ["upgrade"])
+          : seatView(s, playerId).player.inPlay.filter(
+              (q) => card(q).type_code === "upgrade" && !q.exhausted,
+            );
+      const hit = (q: Piece) => [
+        intangible
+          ? E("discardPiece", { id: q.id })
+          : E("exhaust", { id: q.id }),
+        ...flip,
+      ];
+      if (upgrades.length <= 1) {
+        ports.queue(s, ...(upgrades.length ? hit(upgrades[0]) : flip));
+        return true;
+      }
+      ports.choose(
+        s,
+        name(PHASE_DISRUPTION),
+        `Grim rule: ${intangible ? "discard" : "exhaust"} the upgrade an opponent would choose.`,
+        upgrades.map((q) => O(q.id, name(q), hit(q), q.code)),
+      );
+      return true;
+    }
+    case "cw:status-or": {
+      // You are stunned (or confused); otherwise, when you already are, the
+      // card's other effect.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const kind = e.kind as "stunned" | "confused";
+      if (!ports.hasStatus(s, playerId, kind)) {
+        ports.giveStatus(s, playerId, kind);
+        return true;
+      }
+      if (e.otherwise === "stunned" || e.otherwise === "confused")
+        ports.giveStatus(s, playerId, e.otherwise);
+      else if (e.otherwise === "damage")
+        ports.queue(
+          s,
+          E("damage", {
+            target: "hero",
+            amount: Number(e.amount),
+            actorId: playerId,
+            source: e.source,
+          }),
+        );
+      else if (e.otherwise === "threat")
+        ports.queue(
+          s,
+          E("threat", { target: "main", amount: Number(e.amount) }),
+        );
+      return true;
+    }
+    case "cw:superspeed": {
+      // Discard 1 random card from your hand: indirect damage equal to its
+      // cost.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const hand = seatView(s, playerId).player.hand;
+      if (!hand.length) return true;
+      const q = hand[ports.pick(s, hand.length)];
+      const cost = Math.max(0, card(q).cost ?? 0);
+      ports.discardHandCard(s, playerId, q.id);
+      ports.log(
+        s,
+        `Superspeed: ${name(q)} is discarded at random (cost ${cost}).`,
+        "bad",
+      );
+      if (cost) ports.indirect(s, playerId, cost, SUPERSPEED, name(SUPERSPEED));
+      return true;
+    }
+    case "cw:hand-choose": {
+      // Discard 1 card from your hand.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const hand = seatView(s, playerId).player.hand;
+      if (!hand.length) return true;
+      if (hand.length === 1) {
+        ports.discardHandCard(s, playerId, hand[0].id);
+        return true;
+      }
+      ports.choose(
+        s,
+        name(String(e.source)),
+        "Discard 1 card from your hand.",
+        hand.map((q) =>
+          O(
+            q.id,
+            name(q),
+            [CW("hand-discard-id", { playerId, id: q.id })],
+            q.code,
+          ),
+        ),
+      );
+      return true;
+    }
+    case "cw:hand-discard-id": {
+      const playerId = String(e.playerId);
+      if (seatView(s, playerId).player.hand.some((q) => q.id === e.id))
+        ports.discardHandCard(s, playerId, String(e.id));
+      return true;
+    }
+    case "cw:moon-knight": {
+      // Resolve the When Revealed ability of the topmost treachery in the
+      // encounter discard pile, never again within its own resolution.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      const shared = seatView(s, s.firstPlayerId).flags;
+      if (shared.cwMoonKnight === phaseKey(s)) {
+        ports.log(s, "Moon Knight: his ability is already resolving.");
+        return true;
+      }
+      const top = [...s.encounter.discard]
+        .reverse()
+        .find((q) => card(q).type_code === "treachery");
+      if (!top) {
+        ports.log(
+          s,
+          "Moon Knight: no treachery in the encounter discard pile.",
+        );
+        return true;
+      }
+      shared.cwMoonKnight = phaseKey(s);
+      ports.log(
+        s,
+        `Moon Knight: the When Revealed ability of ${name(top)} resolves.`,
+        "bad",
+      );
+      ports.queue(
+        s,
+        E("repeatWhenRevealed", {
+          piece: top,
+          whenRevealedOnly: true,
+          actorId: playerId,
+        }),
+        CW("moon-knight-done"),
+      );
+      return true;
+    }
+    case "cw:moon-knight-done":
+      delete seatView(s, s.firstPlayerId).flags.cwMoonKnight;
+      return true;
+    case "cw:khonshu-dig": {
+      // Khonshu's Avatar: discard until a treachery is discarded, and
+      // resolve its When Revealed ability.
+      const playerId = String(e.playerId);
+      const none = () =>
+        ports.log(s, "Khonshu's Avatar: no treachery was discarded.");
+      if (Number(e.maximum) <= 0) return (none(), true);
+      const { piece: top, emptied } = ports.discardTop(s);
+      if (!top) return (none(), true);
+      if (card(top).type_code === "treachery") {
+        ports.log(
+          s,
+          `Khonshu's Avatar: ${name(top)} is discarded, and its When Revealed ability resolves.`,
+          "bad",
+        );
+        if (alive(s, playerId))
+          ports.queue(
+            s,
+            E("repeatWhenRevealed", {
+              piece: top,
+              whenRevealedOnly: true,
+              actorId: playerId,
+            }),
+          );
+        return true;
+      }
+      if (emptied) return (none(), true);
+      ports.queue(
+        s,
+        CW("khonshu-dig", { ...e, maximum: Number(e.maximum) - 1 }),
+      );
+      return true;
+    }
+    case "cw:royal-guard": {
+      // Janus and Amir activate against a Hunted player; otherwise the top
+      // 2 cards of your deck are discarded.
+      const playerId = String(e.playerId);
+      if (!alive(s, playerId)) return true;
+      if (hunted(s, playerId)) {
+        if (s.minions.some((q) => q.id === e.id && !q.pendingDefeat))
+          ports.queue(
+            s,
+            CW("activate-against", { id: e.id, playerId, actorId: playerId }),
+          );
+        return true;
+      }
+      const discarded = ports.mill(s, playerId, 2);
+      ports.log(
+        s,
+        `${name(String(e.source))}: ${plural(discarded.length, "card")} discarded from the top of the deck.`,
+        "bad",
+      );
+      return true;
+    }
+    case "cw:deal-blood-debt": {
+      // The Royal Guard: the enemy team finds a Blood Debt for the defeating
+      // player.
+      const playerId = String(e.playerId);
+      ports.revealHidden(s);
+      const p = [...s.encounter.deck, ...s.encounter.discard].find(
+        (q) => q.code === BLOOD_DEBT,
+      );
+      ports.shuffleEncounter(s);
+      if (!p || !alive(s, playerId)) {
+        if (!p) ports.log(s, "The Royal Guard: no Blood Debt left.");
+        return true;
+      }
+      ports.dealCard(s, p, playerId);
+      ports.log(
+        s,
+        `The Royal Guard: Blood Debt is dealt facedown to ${ports.heroName(s, playerId)}.`,
+        "bad",
+      );
+      return true;
+    }
+    case "cw:blood-debt-pay": {
+      // Blood Debt's Alter-Ego Action: discard the top 8 cards of your deck,
+      // then Blood Debt.
+      const p = s.player.inPlay.find((q) => q.id === e.id);
+      if (!p) return true;
+      ports.mill(s, s.activePlayerId, 8);
+      ports.discardPiece(s, p.id);
+      ports.log(
+        s,
+        "Blood Debt: the top 8 cards of the deck are discarded, and so is Blood Debt.",
+        "good",
+      );
+      return true;
+    }
     case "cw:rage-discard": {
       // Focused Rage: discarded after She-Hulk schemes.
       const rage = attached(s, String(e.id), [FOCUSED_RAGE]);

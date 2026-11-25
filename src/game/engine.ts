@@ -3867,7 +3867,7 @@ function dealDamage(
         loki.lokiDamageProhibited(s, target) ??
         kang.kangDamageProhibited(s, target) ??
         fne.fneDamageProhibited(s, target) ??
-        cw.cwDamageProhibited(s, target, damageFromAttack, cwPorts) ??
+        cw.cwDamageProhibited(s, target, damageFromAttack, cwPorts, source) ??
         fne.fneDamageRedirected(s, target, dealt, source, attack, fnePorts))
       : undefined;
   if (prohibition) {
@@ -10006,6 +10006,8 @@ export function newGame(config: {
             !!config.expertII)) &&
           !["villain", "leader", "main_scheme"].includes(c.type_code) &&
           c.code !== "32088b" &&
+          // Vision's mass form: Intangible is the back of Dense.
+          c.code !== cw.INTANGIBLE &&
           c.code !== badoon.MILANO &&
           !fne.fneSetupCard(c.code) &&
           !(v.id === "escape_the_museum" && c.set_code === "ship_command") &&
@@ -12080,6 +12082,14 @@ function play(
         niPlayed,
       }),
     );
+  } else if (cw.cwSpellcasting(s)) {
+    // Spellcasting's Forced Interrupt: the card's effects are canceled
+    // and it is discarded, then Spellcasting is.
+    const spellcasting = cw.cwSpellcasting(s)!;
+    Object.assign(p, resetPiece(p, true));
+    s.player.discard.push(p);
+    log(s, `Spellcasting cancels ${c.name}: it is discarded.`, "bad");
+    discardPiece(s, spellcasting.id);
   } else if (isPlayerSideScheme(p)) {
     Object.assign(p, resetPiece(p, true));
     add(s, ...enterPlayerSideScheme(s, p));
@@ -33054,6 +33064,15 @@ function resolve(s: GameState, e: Effect) {
         discardPiece(s, hook.id);
         break;
       }
+      // Spellcasting's Forced Interrupt: the event's effects are canceled,
+      // then Spellcasting is discarded.
+      const spellcasting = cw.cwSpellcasting(s);
+      if (spellcasting) {
+        s.flags[`ghostCancelled:${p.id}`] = true;
+        log(s, `Spellcasting cancels ${c.name}.`, "bad");
+        discardPiece(s, spellcasting.id);
+        break;
+      }
       if (
         !e.mtsPackAdditionalCostPaid &&
         ["21016", "21043", "21050", "21055"].includes(p.code)
@@ -36582,6 +36601,17 @@ function resolve(s: GameState, e: Effect) {
           allyUpgradeTargets(s, p).some((t) => t.id === e.target),
           "The chosen ally is unavailable.",
         );
+      // Team Strike stages its exhaust cost before paying and commits it with
+      // the payment, as a card played from hand does: Alluring Call plays
+      // cards through here.
+      const strikeCost = mgPack.mutantGenesisPlayerPackBeforeEvent(s, p, [
+        { ...e },
+      ]);
+      if (strikeCost) {
+        add(s, ...strikeCost);
+        break;
+      }
+      const strikeCommit = mgPack.mutantGenesisPlayerPackPaymentCommit(s, p);
       const cost =
         Math.max(
           0,
@@ -36621,7 +36651,8 @@ function resolve(s: GameState, e: Effect) {
           p,
           false,
           undefined,
-          p.code === "12011",
+          p.code === "12011" || strikeCommit.length > 0,
+          strikeCommit,
         );
       break;
     }
