@@ -56,6 +56,7 @@ import { fnePackHeroStats } from "./fne-player-pack.js";
 import { cwhHasTrait, cwhHealth, cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
 import { silkHasTrait, silkHeroStats } from "./silk.js";
 import { bpsHeroStats } from "./black-panther-shuri.js";
+import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
 import { mtsPlayerPackHeroStats } from "./mts-player-pack.js";
@@ -2263,6 +2264,8 @@ export const MODULES = [
   { id: "royal_guard", name: "Royal Guard", difficulty: 2 },
   // Silk's hero pack.
   { id: "growing_strong", name: "Growing Strong", difficulty: 3 },
+  // Black Panther (Shuri)'s hero pack.
+  { id: "extreme_risk", name: "Extreme Risk", difficulty: 3 },
 ];
 /** How many modular sets a scenario uses with this many players. */
 export function scenarioModuleCount(
@@ -2904,7 +2907,10 @@ export function handSize(s: GameState) {
         mysterioHandSize(s) +
         mojoGenreHandSize(s) +
         stryfeHandSize(s);
-  return novaHandSize(s, base + deadpoolHandBonus(s), { isTextBlank });
+  // Playing for Keeps: each identity gets +1 hand size.
+  return novaHandSize(s, base + deadpoolHandBonus(s) + extremeRiskHandSize(s), {
+    isTextBlank,
+  });
 }
 /** Printed encounter attachment modifiers apply to their attached enemy.
  * Player cards attached as resources retain their physical printed values,

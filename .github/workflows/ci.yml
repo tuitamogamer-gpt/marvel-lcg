@@ -29,7 +29,7 @@ jobs:
   missions:
     name: Source missions (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Each of the twenty shards now runs 46,724 or 46,725 configurations; the slowest
+    # Each of the twenty shards now runs 47,084 or 47,085 configurations; the slowest
     # took about 119 minutes at 34,450.
     timeout-minutes: 180
     strategy:

@@ -186102,8 +186102,8 @@
       },
       "installedRegistry": {
         "code": "51039",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -186143,8 +186143,8 @@
       },
       "installedRegistry": {
         "code": "51040",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -186179,8 +186179,8 @@
       },
       "installedRegistry": {
         "code": "51041",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -186219,8 +186219,8 @@
       },
       "installedRegistry": {
         "code": "51042",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -263257,15 +263257,15 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "87d9869ed9b5b0d1d963af9cc5fcb9d6b7f268d591b5798b66e6e15538623243",
+    "src/game/engine.ts": "b1db669d97b53a6c4455af0df2ae8d2ff42880d78ff468336343eafe6ef7583d",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
     "src/game/scripts/types.ts": "7c911c5060b6d6945391256137de71ac00a4adb75b5765040b7a6f0a71dbe2fc",
     "src/game/script-registry.ts": "6914c40870648556608434bd91e7ba4570f9f7c522037b97b082cd9bac33aeb3",
     "src/game/keywords.ts": "23c0b1b3ec10b57906f5412b8f5dc29039600a03c15d14c538a9246dfac2c4dc",
-    "src/game/engine-support.ts": "24b0da2404ab9ab80c016b04d8f76333c5e737fd9dda435f1bebdcafab3bee0f",
-    "src/game/cards.ts": "0ceb4d6b265e0122cb09b0e6d47998bb2911761c3533a6f4bf871598c786d48b",
+    "src/game/engine-support.ts": "36951709154dbc7b601cc80c689444424b2a41761372c6935e4d6fc3de88f73b",
+    "src/game/cards.ts": "9d15c00c4badb0b65462b17b6088878c5ebed9c72a698160c9c206ecdb5df039",
     "src/game/catalog.ts": "9d827d4680c8d61f3007e186d34b5c5ff783487ff8454d48404bff976e58f171",
     "src/game/combat.ts": "bb9c574ac2821ce2a7e0f111c03351d6557eed8e6e73b640a5a9e2b6227ad3e0",
     "src/game/presentation.ts": "3c07649cd1a30fe3983bfb6259bc5e906b601ed991ea01b4930a8a80b8f65f33",
@@ -263341,6 +263341,7 @@
     "src/game/silk.ts": "961ec8b3a094b9a40d6c81ba041ceaf2bee787e251220f2079f5efb610e13a5f",
     "src/game/growing-strong.ts": "6e2bdb511da2cf03c583893af2681da1511b5b0050172ce7bbba815a20d425e1",
     "src/game/black-panther-shuri.ts": "79126387ab2a5ff4f6d314f496117af307842a32131acff9405adec31c977d34",
+    "src/game/extreme-risk.ts": "cf9cebe1dee21abb2e7e22f2de0634d5cd12fc36052fbc5eb412d952c3f9a924",
     "src/game/reveal-window.ts": "33941f948c63a1e17da531bfe8e2c291426a513556324d28f301455892ef7026",
     "src/game/black-widow.ts": "96238d58d465e37f13bb0c970ca96fc436f2bfc8aa52f1c379f2ea00c8570295",
     "src/game/doctor-strange.ts": "ff1f05c0b4ae868929445b9a813ac56caadb60db3d8f4ea0d03213903bbb0f4a",
@@ -288058,9 +288059,9 @@
   },
   "installedRegistryCoverage": {
     "total": 4551,
-    "executableFaces": 4083,
-    "unsupportedFaces": 468,
-    "dedicatedFaces": 3645,
+    "executableFaces": 4087,
+    "unsupportedFaces": 464,
+    "dedicatedFaces": 3649,
     "dedicatedCodes": [
       "02001a",
       "02001b",
@@ -291088,6 +291089,10 @@
       "51036",
       "51037",
       "51038",
+      "51039",
+      "51040",
+      "51041",
+      "51042",
       "52001a",
       "52001b",
       "52002",
@@ -291879,6 +291884,7 @@
       "exodus",
       "exper_weapon",
       "extreme_measures",
+      "extreme_risk",
       "fantasy",
       "fne_cops",
       "fne_disasters",
@@ -293837,6 +293843,20 @@
           "52036",
           "52037",
           "52038"
+        ],
+        "faceCount": 4,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
+        "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
+      },
+      {
+        "id": "extreme_risk",
+        "name": "Extreme Risk",
+        "faceCodes": [
+          "51039",
+          "51040",
+          "51041",
+          "51042"
         ],
         "faceCount": 4,
         "unsupportedFaceCodes": [],
@@ -296151,14 +296171,9 @@
         "code": "bp",
         "name": "Black Panther",
         "faceCount": 43,
-        "executableFaces": 39,
-        "unsupportedFaceCodes": [
-          "51039",
-          "51040",
-          "51041",
-          "51042"
-        ],
-        "installedCardClosure": false,
+        "executableFaces": 43,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
       },
       {
@@ -318262,26 +318277,26 @@
       },
       {
         "code": "51039",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "51040",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "51041",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "51042",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {

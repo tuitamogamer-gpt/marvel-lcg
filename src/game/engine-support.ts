@@ -92,6 +92,7 @@ import { CW_HEROES_SCRIPT_CODES } from "./cw-heroes.js";
 import { SILK_ALL_SCRIPT_CODES } from "./silk.js";
 import { GROWING_STRONG_CODES } from "./growing-strong.js";
 import { BPS_ALL_SCRIPT_CODES } from "./black-panther-shuri.js";
+import { EXTREME_RISK_CODES } from "./extreme-risk.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -440,6 +441,8 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   // the pack's other aspect cards; Sonic Rifle and Build Support reprint
   // 20015 and 40027.
   ...BPS_ALL_SCRIPT_CODES,
+  // Black Panther (Shuri)'s pack: the Extreme Risk modular set.
+  ...EXTREME_RISK_CODES,
   "60025",
   "60051",
   "60056",

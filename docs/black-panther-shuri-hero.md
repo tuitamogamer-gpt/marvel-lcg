@@ -1,8 +1,8 @@
 # Black Panther (Shuri)
 
-Black Panther (Shuri)'s hero pack is imported except its Extreme Risk modular set: **Black Panther** and **Shuri** with her twelve signature cards, T'Challa's Shadow and Klaw's nemesis set, the justice and basic cards of her original 40-card starter deck, Redemption, and the pack's two other aspect cards, White Wolf (leadership) and Target Spotter (aggression). The Extreme Risk modular set follows separately.
+Black Panther (Shuri)'s hero pack is imported in full: **Black Panther** and **Shuri** with her twelve signature cards, T'Challa's Shadow and Klaw's nemesis set, the justice and basic cards of her original 40-card starter deck, Redemption, the pack's two other aspect cards, White Wolf (leadership) and Target Spotter (aggression), and its **Extreme Risk** modular set.
 
-The engine module is `src/game/black-panther-shuri.ts`. Vibranium, Energy, Genius and Strength already compiled as exact equivalents. Two cards reprint native ones and are registered as those rules codes, keeping their own printings: Sonic Rifle (51020) and Build Support (51026) reprint Venom's Sonic Rifle (20015) and Cable's Build Support (40027). The modules that hold those rules now read the rules code. The imported catalog, original starter list and artwork remain unchanged.
+The engine modules are `src/game/black-panther-shuri.ts` and, for the modular set, `src/game/extreme-risk.ts`. Vibranium, Energy, Genius and Strength already compiled as exact equivalents. Two cards reprint native ones and are registered as those rules codes, keeping their own printings: Sonic Rifle (51020) and Build Support (51026) reprint Venom's Sonic Rifle (20015) and Cable's Build Support (40027). The modules that hold those rules now read the rules code. The imported catalog, original starter list and artwork remain unchanged.
 
 ## Special abilities
 
@@ -24,8 +24,18 @@ A "Special" ability resolves only when a card says so: Black Panther's response,
 - **Basic cards:** Aneka, Ayo and Okoye each resolve another Dora Milaje ally's Special after using a basic power. Aneka's Special removes 1 threat from a scheme, Ayo's deals 1 damage to an enemy, Okoye's gives a Wakanda hero or ally +1 THW and +1 ATK until the end of the phase. Heart of the Panther (Team-Up: Black Panther/T'Challa and Black Panther/Shuri) puts a Black Panther upgrade from your deck or discard pile into play and resolves up to 4 Specials. Dora Milaje costs nothing for a Wakanda identity and exhausts to resolve a Dora Milaje ally's Special and heal 1 damage from it.
 - **The pack's other aspect cards:** White Wolf places 1 threat on the main scheme after he attacks. Target Spotter (2 target counters) answers a minion that would engage a player: it engages you instead and cannot activate until the end of the phase.
 
+## Extreme Risk
+
+Extreme Risk (Joystick, Energy Truncheon ×2, Playing for Keeps and Extreme Risk ×2) is selectable in every scenario with modular sets.
+
+- **Joystick** (Elite, Thunderbolt; villainous, Victory 1): when she activates against you, you choose: she gets 1 additional boost card for that activation and you draw 1 card, or she gets a tough status card.
+- **Energy Truncheon** attaches to Joystick, otherwise to the villain: the attached enemy gets +1 ATK and its attacks gain piercing. Its Hero Action has the attached enemy attack you; after that attack the Truncheon is discarded and you draw 1 card.
+- **Playing for Keeps** gives each identity +1 hand size, and each enemy activation 1 boost card in addition to any others it gets.
+- **Extreme Risk** finds Joystick in the encounter deck or discard pile and reveals her, or, when she is already in play, has her engage you; she then activates against you (attacks you in hero form, schemes in alter-ego form). When she cannot be found or does not activate, the card gains surge. As a boost card, you may give the activating enemy an additional boost card to draw 1 card.
+
 ## Interface
 
+- Energy Truncheon's Hero Action is a card ability on the attachment. Joystick's choice asks as she activates against you, and Extreme Risk's boost as it is revealed.
 - The minions tucked under The Raft show in the hero's area with their count against its 4; the review lists them faceup.
 - A minion shows the threat Show of Empathy placed on it and the remaining hit points that bring Redemption, and a minion Target Spotter marked shows that it cannot activate this phase.
 - Shuri's Inventor, The Elephant's Trunk, Queen Ramonda, Aja-Adanna and Dora Milaje are card abilities. Black Panther, T'Challa, the Dora Milaje allies, Manifold, the discard choices of the Specials and Show of Empathy's placement ask as you resolve them; Invisibility Gear is offered as an enemy would attack you, Sting Operation after a minion schemes, Target Spotter as a minion would engage a player and The Raft after a minion leaves play.
@@ -39,6 +49,6 @@ A "Special" ability resolves only when a card says so: Black Panther's response,
 
 ## Verification
 
-`tests/black-panther-shuri.test.ts` exercises every card of the pack except Extreme Risk in 35 cases, with her original starter deck, two-player games with Spider-Man and the core set's Black Panther, and Klaw's nemesis set entering through Shadow of the Past. `scripts/black-panther-shuri-check.mjs` (`npm run test:black-panther-shuri`) drives Shuri's Inventor, Black Panther's Special after a basic attack, Show of Empathy's Redemption and a crowded board at four widths against the production build: 16 flows, 16 accessibility audits and 16 layout checks pass, every flow with an exact reload.
+`tests/black-panther-shuri.test.ts` exercises every card of the pack except Extreme Risk in 35 cases, and `tests/extreme-risk.test.ts` the modular set in 10, with her original starter deck, two-player games with Spider-Man and the core set's Black Panther, and Klaw's nemesis set entering through Shadow of the Past. `scripts/black-panther-shuri-check.mjs` (`npm run test:black-panther-shuri`) drives Shuri's Inventor, Black Panther's Special after a basic attack, Show of Empathy's Redemption, Energy Truncheon's Hero Action against Joystick and a crowded board at four widths against the production build: 20 flows, 20 accessibility audits and 20 layout checks pass, every flow with an exact reload.
 
-The mission matrix plays Black Panther (Shuri) in 16,112 configurations, one per difficulty, scenario and supported encounter module; all of them pass. A first pass found The Scream's boost unwired: its engine test resolved the boost effect directly. The boost now resolves through the encounter boost chain, and the test plays it from an enemy attack.
+The mission matrix plays Black Panther (Shuri) in 16,112 configurations, one per difficulty, scenario and supported encounter module, and Extreme Risk in 7,192, one per hero, difficulty and scenario with modular sets; all of them pass. A first pass found The Scream's boost unwired: its engine test resolved the boost effect directly. The boost now resolves through the encounter boost chain, and the test plays it from an enemy attack.

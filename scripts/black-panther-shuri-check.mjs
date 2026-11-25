@@ -9,7 +9,8 @@ import assert from "node:assert/strict";
 // Black Panther (Shuri) through the public UI: Shuri's Inventor playing a
 // Black Panther upgrade from her deck for 2 less, Black Panther resolving
 // Panther Claws' Special after his basic attack, Show of Empathy giving a
-// minion to Redemption, and a board with The Raft's tucked minions,
+// minion to Redemption, the Extreme Risk modular set's Energy Truncheon
+// having Joystick attack, and a board with The Raft's tucked minions,
 // T'Challa's Shadow, Klaw's nemesis set, a minion Target Spotter marked and
 // the pack's upgrades, supports and allies, at four widths, with
 // accessibility and layout audits and exact reloads. Card rules are covered
@@ -51,6 +52,7 @@ await build({
       " if(kind==='inventor'){result.beads=s.player.deck.find(p=>p.code==='51010').id;}",
       " else if(kind==='special'){result.claws=take('51011',s.player.inPlay).id;}",
       " else if(kind==='redemption'){const empathy=take('51017',[]);empathy.counters=6;empathy.playerSideSchemeController=s.activePlayerId;s.sideSchemes.push(empathy);const shocker=encounter('01103');shocker.damage=1;shocker.engagedWith=s.activePlayerId;s.minions.push(shocker);result.empathy=empathy.id;result.shocker=shocker.id;}",
+      " else if(kind==='extreme'){const joystick=encounter('51039');joystick.engagedWith=s.activePlayerId;s.minions.push(joystick);const truncheon=encounter('51040');truncheon.attachedTo=joystick.id;s.attachments.push(truncheon);const keeps=encounter('51041');keeps.counters=3;s.sideSchemes.push(keeps);result.joystick=joystick.id;result.truncheon=truncheon.id;result.hp=s.player.hp;}",
       " else if(kind==='board'){const raft=take('51018',s.player.inPlay);raft.silkTucked=[encounter('01103'),encounter('01101')];const shadow=encounter('51031');shadow.counters=3;s.player.inPlay.push(shadow);const klaw=encounter('51032');klaw.engagedWith=s.activePlayerId;s.minions.push(klaw);const music=encounter('51034');music.engagedWith=s.activePlayerId;music.bpsThreat=1;s.minions.push(music);const scheme=encounter('51033');scheme.counters=5;s.sideSchemes.push(scheme);const spotted=encounter('01101');spotted.engagedWith=s.activePlayerId;spotted.bpsSpotted=s.round+':'+s.phase;s.minions.push(spotted);for(const code of ['51010','51011','51012','51013','51007','51008','51030','51038','51002','51024','51019','51021','51009'])take(code,s.player.inPlay);result.klaw=klaw.id;}",
       " else throw Error('Unknown fixture '+kind);",
       " syncSeat(s);return{state:s,...result};",
@@ -258,6 +260,41 @@ try {
     await audit("redemption", width);
     await resumeExact();
     checks.push(`${width}: Show of Empathy gives a minion to Redemption`);
+
+    // Extreme Risk: Energy Truncheon's Hero Action has Joystick attack you;
+    // her Forced Interrupt gives her a tough status card, and after the
+    // attack the Truncheon is discarded and you draw 1 card.
+    data = fixture("extreme");
+    await open(width, data.state);
+    for (const name of ["Joystick", "Energy Truncheon", "Playing for Keeps"])
+      await onBoard(name);
+    await page
+      .getByRole("button", {
+        name: "Energy Truncheon · the attached enemy attacks you: discard it and draw 1 card",
+        exact: true,
+      })
+      .first()
+      .click();
+    s = await until(
+      (next) => next.prompt?.options?.some((o) => o.id === "er-joystick-tough"),
+      "Joystick's choice",
+    );
+    await audit("extreme", width);
+    s = await choice("er-joystick-tough");
+    s = await settle();
+    assert.ok(
+      !s.attachments.some((p) => p.id === data.truncheon),
+      "Energy Truncheon is discarded",
+    );
+    assert.equal(s.player.hand.length, 1, "Energy Truncheon draws 1 card");
+    assert.equal(
+      s.minions.find((p) => p.id === data.joystick)?.tough,
+      true,
+      "Joystick has a tough status card",
+    );
+    assert.ok(s.player.hp < data.hp, "Joystick's attack damages the hero");
+    await resumeExact();
+    checks.push(`${width}: Energy Truncheon has Joystick attack`);
 
     // The board: The Raft's minions, T'Challa's Shadow, Klaw's nemesis set,
     // a spotted minion and the pack's cards.

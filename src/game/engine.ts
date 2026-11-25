@@ -51,6 +51,7 @@ import * as cwh from "./cw-heroes.js";
 import * as silk from "./silk.js";
 import * as gs from "./growing-strong.js";
 import * as bps from "./black-panther-shuri.js";
+import * as er from "./extreme-risk.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
 import * as absorbingMan from "./absorbing-man.js";
@@ -1095,6 +1096,8 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           cw.cwKeyword(s, p, "Piercing") > 0 ||
           daredevil.daredevilPiercing(s, p.id) ||
           storm.stormPiercing(s, p) ||
+          // Energy Truncheon.
+          er.extremeRiskPiercing(s, p) ||
           redSkullModules.redSkullPiercing(s, p.id) ||
           crossbones.crossbonesPiercing(s, p.id, card) ||
           acolytes.acolytesPiercing(s, p) ||
@@ -5188,6 +5191,9 @@ function defeatCharacter(
     movePieceFromPlay(s, m.id, false, undefined, true);
   // Atlas: Victory 1.
   else if (minion && gs.growingStrongVictoryMinion(m) && !textWasBlank)
+    movePieceFromPlay(s, m.id, false, undefined, true);
+  // Joystick: Victory 1.
+  else if (minion && er.extremeRiskVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
   // The beguiled Trickster Magic minions: Victory 1.
   else if (minion && ench.enchantressVictoryMinion(m) && !textWasBlank)
@@ -9982,49 +9988,53 @@ export function newGame(config: {
                                               "mot",
                                             ].includes(c.set_code || "")
                                           ? "toafk"
-                                          : c.set_code === gs.GROWING_STRONG_SET
-                                            ? "silk"
-                                            : c.set_code === "exodus"
-                                              ? "gambit"
-                                              : c.set_code === "sauron"
-                                                ? "iceman"
-                                                : c.set_code === "crazy_gang"
-                                                  ? "ncrawler"
-                                                  : c.set_code === "hellfire"
-                                                    ? "magneto"
-                                                    : c.set_code === "arcade"
-                                                      ? "jubilee"
-                                                      : c.set_code === "reavers"
-                                                        ? "rogue"
+                                          : c.set_code === er.EXTREME_RISK_SET
+                                            ? "bp"
+                                            : c.set_code ===
+                                                gs.GROWING_STRONG_SET
+                                              ? "silk"
+                                              : c.set_code === "exodus"
+                                                ? "gambit"
+                                                : c.set_code === "sauron"
+                                                  ? "iceman"
+                                                  : c.set_code === "crazy_gang"
+                                                    ? "ncrawler"
+                                                    : c.set_code === "hellfire"
+                                                      ? "magneto"
+                                                      : c.set_code === "arcade"
+                                                        ? "jubilee"
                                                         : c.set_code ===
-                                                            "deathstrike"
-                                                          ? "wolv"
+                                                            "reavers"
+                                                          ? "rogue"
                                                           : c.set_code ===
-                                                              "shadow_king"
-                                                            ? "storm"
+                                                              "deathstrike"
+                                                            ? "wolv"
                                                             : c.set_code ===
-                                                                "ironspider_sinister"
-                                                              ? "spdr"
+                                                                "shadow_king"
+                                                              ? "storm"
                                                               : c.set_code ===
-                                                                  "inheritors"
-                                                                ? "spiderham"
+                                                                  "ironspider_sinister"
+                                                                ? "spdr"
                                                                 : c.set_code ===
-                                                                    "zzzax"
-                                                                  ? "ironheart"
+                                                                    "inheritors"
+                                                                  ? "spiderham"
                                                                   : c.set_code ===
-                                                                      "armadillo"
-                                                                    ? "nova"
-                                                                    : [
-                                                                          "goblin_gimmicks",
-                                                                          "a_mess_of_things",
-                                                                          "power_drain",
-                                                                          "running_interference",
-                                                                        ].includes(
-                                                                          c.set_code ||
-                                                                            "",
-                                                                        )
-                                                                      ? "gob"
-                                                                      : "core")) ||
+                                                                      "zzzax"
+                                                                    ? "ironheart"
+                                                                    : c.set_code ===
+                                                                        "armadillo"
+                                                                      ? "nova"
+                                                                      : [
+                                                                            "goblin_gimmicks",
+                                                                            "a_mess_of_things",
+                                                                            "power_drain",
+                                                                            "running_interference",
+                                                                          ].includes(
+                                                                            c.set_code ||
+                                                                              "",
+                                                                          )
+                                                                        ? "gob"
+                                                                        : "core")) ||
           (c.set_code ===
             (v.id === "magneto"
               ? "magneto_villain"
@@ -13717,6 +13727,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...silk.silkAbilityOptions(s, id, silkPorts),
     ...silk.silkSinclairOptions(s, id, silkPorts),
     ...bps.bpsAbilityOptions(s, id, bpsPorts),
+    ...er.extremeRiskAbilityOptions(s, id),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -17199,6 +17210,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...silk.silkAbilityOptions(s, id, silkPorts),
     ...silk.silkSinclairOptions(s, id, silkPorts),
     ...bps.bpsAbilityOptions(s, id, bpsPorts),
+    ...er.extremeRiskAbilityOptions(s, id),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -25563,6 +25575,18 @@ const bpsPorts: bps.BpsPorts = {
   syncControl: (s) => phoenix.phoenixSyncControlled(s),
   random: (s) => random(s),
 };
+const erPorts: er.ExtremeRiskPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  engage: (s, id, playerId) => thorPorts.engageMinion(s, id, playerId),
+  form: (s, playerId) => seatView(s, playerId).player.form,
+  giveTough: (s, id) => {
+    const p = find(s, id);
+    if (p) giveCharacterStatus(s, p, "tough");
+  },
+};
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
   log: (s, text, kind) => log(s, text, kind),
@@ -27506,6 +27530,11 @@ function enemyAttack(
     delete s.flags.deadpoolFrontAwaiting;
   }
   add(s, ...cyclops.cyclopsEnemyAttackStarted(s, id));
+  // Joystick: when she activates against you, choose.
+  add(
+    s,
+    ...er.extremeRiskActivationInitiated(s, id, s.activePlayerId, "attack"),
+  );
   if (!friendlySource) add(s, ...iceman.icemanAttackStarted(s, id));
   add(s, ...wolverine.wolverineEnemyAttackStarted(s, id));
   // Spider-Woman: Finesse's skill counters join her attack.
@@ -27791,7 +27820,9 @@ function prepareAttackBoosts(s: GameState) {
       (a.fneExtraBoosts || 0) +
       daredevil.daredevilAdditionalBoosts(s, a.attacker) +
       // Klaw: 1 boost card when he attacks.
-      bps.bpsAdditionalBoosts(s, a.attacker);
+      bps.bpsAdditionalBoosts(s, a.attacker) +
+      // Playing for Keeps, and Joystick's choice.
+      er.extremeRiskAdditionalBoosts(s, a.attacker, a.id);
   for (let i = 0; i < n; i++) {
     // Public Support (High): support counters instead of a boost card.
     if (fne.fneBoostPrevented(s, fnePorts)) continue;
@@ -28106,6 +28137,7 @@ function boostEffects(s: GameState, p: Piece) {
     gs.growingStrongBoost(s, p) ??
     // The Scream: you are stunned, or take 1 damage if you were.
     bps.bpsBoost(s, p) ??
+    er.extremeRiskBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
     hela.helaBoost(s, p) ??
     loki.lokiBoost(s, p) ??
@@ -28465,7 +28497,9 @@ function enemyScheme(
     ? 0
     : normal +
       mutagenAdditionalBoosts(s, id) +
-      tb.thunderboltsAdditionalBoosts(s, id);
+      tb.thunderboltsAdditionalBoosts(s, id) +
+      // Playing for Keeps.
+      er.extremeRiskAdditionalBoosts(s, id);
   for (let i = 0; i < n; i++) {
     // Public Support (High): support counters instead of a boost card.
     if (fne.fneBoostPrevented(s, fnePorts)) continue;
@@ -28499,6 +28533,7 @@ function enemyScheme(
     ...zemo.zemoActivationInitiated(s, id, s.activePlayerId, "scheme"),
     ...gol.godOfLiesActivationInitiated(s, id, s.activePlayerId, "scheme"),
     ...fne.fneActivationInitiated(s, id, s.activePlayerId, "scheme"),
+    ...er.extremeRiskActivationInitiated(s, id, s.activePlayerId, "scheme"),
     ...masterMold.masterMoldBeforeScheme(s, moldReceipt, { isTextBlank }),
     E(pendingBoosts.length ? "revealSchemeBoost" : "finishScheme"),
   );
@@ -30600,6 +30635,7 @@ function reveal(
         ...silk.SILK_ENCOUNTER_CODES,
         ...bps.BPS_ENCOUNTER_CODES,
         ...gs.GROWING_STRONG_CODES,
+        ...er.EXTREME_RISK_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -30993,6 +31029,8 @@ function reveal(
       zzzax.zzzaxReveal(s, p) ??
       daredevil.daredevilEncounter(s, p) ??
       cwh.cwhEncounter(s, p) ??
+      // Energy Truncheon: attach to Joystick, otherwise to the villain.
+      er.extremeRiskEncounter(s, p) ??
       domino.dominoEncounter(s, p) ??
       gambit.gambitEncounter(s, p) ??
       cyclops.cyclopsEncounterReveal(s, p) ??
@@ -31117,6 +31155,7 @@ function reveal(
     daredevil.daredevilEncounter(s, p) ??
     echo.echoEncounter(s, p) ??
     cwh.cwhEncounter(s, p) ??
+    er.extremeRiskEncounter(s, p) ??
     domino.dominoEncounter(s, p) ??
     psylocke.psylockeEncounterReveal(s, p) ??
     bishop.bishopEncounter(s, p) ??
@@ -32623,6 +32662,7 @@ function resolve(s: GameState, e: Effect) {
           silk.silkEncounter(state, piece) ??
           gs.growingStrongReveal(state, piece) ??
           bps.bpsEncounter(state, piece) ??
+          er.extremeRiskReveal(state, piece) ??
           collector.collectorReveal(state, piece) ??
           badoon.badoonReveal(state, piece) ??
           redSkull.redSkullReveal(state, piece) ??
@@ -32800,6 +32840,7 @@ function resolve(s: GameState, e: Effect) {
   if (silk.resolveSilkEffect(s, e, silkPorts)) return;
   if (gs.resolveGrowingStrongEffect(s, e, gsPorts)) return;
   if (bps.resolveBpsEffect(s, e, bpsPorts)) return;
+  if (er.resolveExtremeRiskEffect(s, e, erPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -43215,6 +43256,8 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...gol.godOfLiesActions(s, p, golPorts),
               ...fne.fneActions(s, p, fnePorts),
               ...cw.cwActions(s, p),
+              // Energy Truncheon: the attached enemy attacks you.
+              ...er.extremeRiskAbilityOptions(s, p.id),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

@@ -41,6 +41,7 @@ import { fnePackStoredPlayable } from "./game/fne-player-pack";
 import { echoStoredPlayable, ECHO_TUCK_LIMIT } from "./game/echo";
 import { SILK_ID, SILK_TUCK_LIMIT } from "./game/silk";
 import { ATLAS, ATLAS_LIMIT, GROW_INVULNERABLE } from "./game/growing-strong";
+import { ENERGY_TRUNCHEON } from "./game/extreme-risk";
 import {
   msMarvelAbilityOptions,
   msMarvelDiscardPlayable,
@@ -7100,6 +7101,8 @@ function AttachedCards({
                 HORN_OF_PROTEUS,
                 TASKMASTERS_SWORD,
                 TASKMASTERS_SHIELD,
+                // Black Panther (Shuri)'s pack: Energy Truncheon.
+                ENERGY_TRUNCHEON,
               ].includes(p.code)
                 ? abilityOptions(game, p)
                 : []),
