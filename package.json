@@ -119,6 +119,7 @@
     "test:winter-soldier": "node scripts/winter-soldier-check.mjs",
     "test:wonder-man": "node scripts/wonder-man-check.mjs",
     "test:hercules": "node scripts/hercules-check.mjs",
+    "test:luke-cage": "node scripts/luke-cage-check.mjs",
     "test:civil-war": "node scripts/civil-war-check.mjs"
   },
   "dependencies": {

@@ -87,6 +87,8 @@ const nativeAliases = new Map<string, string>([
   ["59027", "31023"],
   ["59032", "58034"],
   ["59034", "08023"],
+  // Luke Cage: Innovation.
+  ["62016", "21058"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));

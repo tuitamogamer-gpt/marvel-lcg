@@ -520,7 +520,8 @@ export function mtsPlayerPackResourcesSpent(
       effects = [
         E("thwart", { target: "main", amount: 1, source: "determination" }),
       ];
-    else if (p.code === "21058" && allies(s).some((p) => p.damage > 0))
+    // Innovation reprints (Luke Cage's 62016) share the native rules.
+    else if (rulesCode(p) === "21058" && allies(s).some((p) => p.damage > 0))
       effects = [P("innovation")];
     // Preservation reprints (Civil War's 56051) share the native rules.
     else if (rulesCode(p) === "21064" && s.player.hp < ports.maxHeroHP(s))

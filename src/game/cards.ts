@@ -64,6 +64,11 @@ import {
   herculesHeroStats,
   herculesMaxHP,
 } from "./hercules.js";
+import {
+  lukeCageHealth,
+  lukeCageHeroStats,
+  lukeCageMaxHP,
+} from "./luke-cage.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -1109,6 +1114,20 @@ export const HEROES = [
       "Reveal labors in alter-ego form, complete them with his own attacks and thwarts, and earn gifts that power up his Olympus cards.",
     style: "Labors and gifts · Leadership",
     complexity: 3,
+  },
+  {
+    id: "luke_cage",
+    code: "62001a",
+    alter: "62001b",
+    name: "Luke Cage",
+    identity: "Luke Cage",
+    aspect: "leadership" as Aspect,
+    color: "#d4a017",
+    tag: "Unbreakable.",
+    description:
+      'Stack any number of tough status cards, power Harlem\'s Hero, "Stand with Me!" and "Sweet Christmas!" with them, and lead Heroes for Hire allies.',
+    style: "Tough status cards · Leadership",
+    complexity: 2,
   },
 ];
 export const VILLAINS = [
@@ -2549,6 +2568,7 @@ export function deckCodes(
       (hero === "winter_soldier" && aspect === "aggression") ||
       (hero === "wonder_man" && aspect === "justice") ||
       (hero === "hercules" && aspect === "leadership") ||
+      (hero === "luke_cage" && aspect === "leadership") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2717,7 +2737,9 @@ export function maxHP(s: GameState) {
     // Heroic Conditioning.
     wonderMaxHP(s) +
     // Nemean Lion Skin, Shield of Perseus and Sword of Peleus.
-    herculesMaxHP(s)
+    herculesMaxHP(s) +
+    // Black Belt.
+    lukeCageMaxHP(s)
   );
 }
 export function aerial(s: GameState, visited: string[] = []): boolean {
@@ -2770,16 +2792,19 @@ const silkCwhStats = <
   s: GameState,
   stats: T,
 ): T =>
-  herculesHeroStats(
+  lukeCageHeroStats(
     s,
-    wonderHeroStats(
+    herculesHeroStats(
       s,
-      falconHeroStats(
+      wonderHeroStats(
         s,
-        bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
-        () =>
-          aerial(s) ||
-          (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+        falconHeroStats(
+          s,
+          bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
+          () =>
+            aerial(s) ||
+            (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+        ),
       ),
     ),
   );
@@ -3094,6 +3119,8 @@ export function pieceHP(s: GameState, p: Piece) {
     // Hydra Hit Squad and S.H.I.E.L.D. Deputy.
     winterHealth(s, p) +
     // Defeat the Hydra and Namora.
-    herculesHealth(s, p)
+    herculesHealth(s, p) +
+    // Black Belt.
+    lukeCageHealth(s, p)
   );
 }

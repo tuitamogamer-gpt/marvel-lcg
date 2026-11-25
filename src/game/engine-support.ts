@@ -100,6 +100,7 @@ import { WHITEOUT_CODES } from "./whiteout.js";
 import { WONDER_ALL_SCRIPT_CODES } from "./wonder-man.js";
 import { HERCULES_ALL_SCRIPT_CODES } from "./hercules.js";
 import { ALL_VERSUS_ALL_CODES } from "./all-versus-all.js";
+import { LUKE_CAGE_ALL_SCRIPT_CODES } from "./luke-cage.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -270,6 +271,7 @@ export const SCRIPTED_HERO_IDS = new Set([
   "winter_soldier",
   "wonder_man",
   "hercules",
+  "luke_cage",
 ]);
 export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...NIGHTCRAWLER_SCRIPT_CODES,
@@ -475,6 +477,8 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...HERCULES_ALL_SCRIPT_CODES,
   // Hercules's pack: the All Versus All modular set.
   ...ALL_VERSUS_ALL_CODES,
+  // Luke Cage, his starter deck and the pack's other cards.
+  ...LUKE_CAGE_ALL_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",

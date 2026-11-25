@@ -58,6 +58,7 @@ import * as whiteout from "./whiteout.js";
 import * as wm from "./wonder-man.js";
 import * as herc from "./hercules.js";
 import * as ava from "./all-versus-all.js";
+import * as lc from "./luke-cage.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -743,6 +744,14 @@ function nativeStatusModifiers(s: GameState, p: StatusState) {
     ...(tb.thunderboltsLosesStalwart(s, piece) ? { stalwart: false } : {}),
   };
 }
+/** How many tough status cards an identity can have: Colossus's Organic
+ * Steel and Luke Cage's Unbreakable Skin. */
+function identityToughLimit(view: GameState): number {
+  return Math.max(
+    colossus.colossusToughLimit(view, colossusPorts),
+    lc.lukeCageToughLimit(view),
+  );
+}
 function giveCharacterStatus(
   s: GameState,
   p: StatusState,
@@ -794,7 +803,7 @@ function giveCharacterStatus(
             nebula.nebulaAttackKeywords(identity).stalwart ||
             vision.visionStalwart(identity) ||
             fne.fneIdentityStalwart(s, identity.activePlayerId),
-          toughLimit: colossus.colossusToughLimit(identity, colossusPorts),
+          toughLimit: identityToughLimit(identity),
           steady:
             magik.magikStats(identity).steady ||
             magnetoHero.magnetoHeroStats(identity).steady ||
@@ -1030,7 +1039,9 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           // Captain America's Shield.
           falcon.falconHeroRetaliate(s) +
           // Shield of Perseus and Gauntlets of Hercules.
-          herc.herculesRetaliate(s)
+          herc.herculesRetaliate(s) +
+          // Metal Bracer.
+          lc.lukeCageRetaliate(s)
         : 0)
     );
   const p = find(s, source);
@@ -3656,6 +3667,7 @@ function attackExcess(s: GameState, packet: Effect): number {
   )
     amount += gambit.gambitDamageBonus(s);
   amount += cyclops.cyclopsAttackModifiers(s, target.id).damage;
+  amount += lc.lukeCageAttackBonus(s, target.id).damage;
   const resistance = s.attachments.filter(
     (p) =>
       p.code === "14027" && p.attachedTo === target.id && !isTextBlank(s, p),
@@ -3670,7 +3682,8 @@ function attackExcess(s: GameState, packet: Effect): number {
     target.tough &&
     !(
       (packet.piercing ?? !!sourceKeyword(s, source, "Piercing")) &&
-      !cw.cwPiercingLost(s, target.id)
+      !cw.cwPiercingLost(s, target.id) &&
+      !lc.lukeCagePiercingLost(s, target.id)
     )
   )
     return 0;
@@ -3857,7 +3870,9 @@ function dealDamage(
   )
     n +=
       cyclops.cyclopsAttackModifiers(s, target).damage +
-      magnetoHero.magnetoHeroAttackBonus(s, target);
+      magnetoHero.magnetoHeroAttackBonus(s, target) +
+      // Cruisin' for a Bruisin': 2 additional damage.
+      lc.lukeCageAttackBonus(s, target).damage;
   // Beast Mode and Controller increase damage a friendly character takes.
   if (!traits.noDamageInstance)
     n = hoodModular.hoodModularIncreaseDamage(
@@ -4166,7 +4181,9 @@ function dealDamage(
     attack &&
     (n > 0 || (cap !== undefined && dealt > 0)) &&
     (traits.piercing ?? !!sourceKeyword(s, source, "Piercing")) &&
-    !cw.cwPiercingLost(s, target)
+    !cw.cwPiercingLost(s, target) &&
+    // Unbreakable Skin: attacks against Luke Cage lose piercing.
+    !lc.lukeCagePiercingLost(s, target)
   )
     colossusNativeDiscardTough(
       s,
@@ -4843,6 +4860,8 @@ function allyDefeatInterruptOptions(
     ...herc.herculesAllyDefeatOptions(s, m, [
       E("finishDefeat", { id: m.id, source, attack, enemyAttack }),
     ]),
+    // Valkyrie: heal the ally to 1 hit point instead.
+    ...lc.lukeCageAllyDefeatOptions(s, m),
     ...doctorStrangeDefeatOptions(view, m, []),
     ...msMarvelRedDaggerOptions(view, m, [], msPorts),
     ...(!usedMajorIds.includes(m.id)
@@ -7111,6 +7130,14 @@ function defeatScheme(
         ),
         // Roving Mobs (When Defeated): find All Versus All and reveal it.
         ...ava.avaSchemeDefeated(s, p),
+        // Venomous Whispers (When Defeated): a Serpent Society minion.
+        ...lc.lukeCageSchemeDefeated(
+          s,
+          p,
+          source.startsWith("hero:")
+            ? source.slice(5)
+            : controller(s, source)?.id || s.activePlayerId,
+        ),
       ]
     : [];
   const helaFlip = hela.helaSideSchemeDefeated(s);
@@ -7423,6 +7450,7 @@ export function targets(
               !sinisterSix.sixAttackForbidden(s, t.id) &&
               !kang.kangAttackForbidden(s, t.id) &&
               !bwv.blackWidowAttackForbidden(s, t.id) &&
+              !lc.lukeCageAttackForbidden(s, t.id, captainPackHasTrait) &&
               (t.id !== s.villain.id ||
                 !mystique.mystiqueVillainAttackProhibited(s, mystiquePorts)))),
       );
@@ -7616,9 +7644,8 @@ function scriptContext(
           node.status,
           id?.startsWith("hero")
             ? {
-                toughLimit: colossus.colossusToughLimit(
+                toughLimit: identityToughLimit(
                   id === "hero" ? s : seatView(s, id.slice(5)),
-                  colossusPorts,
                 ),
                 stalwart: !!sourceKeyword(
                   id === "hero" ? s : seatView(s, id.slice(5)),
@@ -7723,6 +7750,8 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       // The Gift of Battle, Wisdom of Athena, Recruitment Drive and
       // Evaluate Threat.
       herc.herculesCostModifier(s, c, physical) +
+      // "Sweet Christmas!".
+      lc.lukeCageCostModifier(s, c) +
       fnePack.fnePackCostModifier(s, c, (trait) =>
         captainPackHasTrait(s, "hero", trait),
       ) +
@@ -7770,6 +7799,8 @@ function captainPackHasTrait(
   if (ws.winterHasTrait(s, target, trait)) return true;
   // Defeat the Hydra: the attached minion gains the Elite trait.
   if (herc.herculesHasTrait(s, target, trait)) return true;
+  // Black Belt: its character gains the Martial Artist trait.
+  if (lc.lukeCageHasTrait(s, target, trait)) return true;
   if (trait === "Aerial" && horsemen.horsemenAerial(s, target)) return true;
   if (db.darkBeastTrait(s, target, trait)) return true;
   if (mdk.modokTrait(s, target, trait)) return true;
@@ -8026,6 +8057,8 @@ function attackAction(
   } = {},
 ) {
   overkill ||= cyclops.cyclopsAttackModifiers(s, target).overkill;
+  // Cruisin' for a Bruisin': attacks against its minion gain overkill.
+  overkill ||= lc.lukeCageAttackBonus(s, target).overkill;
   const p = source === "hero" ? s.player : find(s, source);
   if (!p) return;
   if (
@@ -11553,6 +11586,7 @@ export function playable(s: GameState, p: Piece): string | null {
     ws.winterPlayRestriction(s, p, winterPorts) ||
     wm.wonderPlayRestriction(s, p, wonderPorts) ||
     herc.herculesPlayRestriction(s, p, herculesPorts) ||
+    lc.lukeCagePlayRestriction(s, p, lukeCagePorts) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -12513,6 +12547,7 @@ function play(
       ...ws.winterEntered(s, p, fromHand),
       ...wm.wonderEntered(s, p, fromHand),
       ...herc.herculesEntered(s, p, fromHand),
+      ...lc.lukeCageEntered(s, p, fromHand),
       ...whiteout.whiteoutAllyEntered(s, p),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
@@ -12570,13 +12605,15 @@ function play(
       cwh.cwhRaisesHitPoints(p) ||
       wm.wonderRaisesHitPoints(p) ||
       herc.herculesRaisesHitPoints(p) ||
+      lc.lukeCageRaisesHitPoints(p) ||
       ws.winterRaisesHitPoints(p)
     )
       s.player.hp += maxHP(s) - healthBefore;
     if (
       (["01057", "01065", "01081"].includes(rulesCode(p)) ||
         cwh.cwhAnyPlayerControl(s, p) ||
-        wm.wonderAnyPlayerControl(s, p)) &&
+        wm.wonderAnyPlayerControl(s, p) ||
+        lc.lukeCageAnyPlayerControl(s, p)) &&
       s.playerCount > 1
     )
       choosePlayer(
@@ -13017,6 +13054,7 @@ function event(
     ws.winterEvent(s, p, paid) ??
     wm.wonderEvent(s, p, lightningX) ??
     herc.herculesEvent(s, p) ??
+    lc.lukeCageEvent(s, p) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13854,6 +13892,8 @@ function allyStat(s: GameState, p: Piece, kind: "attack" | "thwart") {
     falcon.falconAllyModifiers(s, p, (id, trait) =>
       captainPackHasTrait(s, id, trait),
     )[kind] +
+    // Jessica Jones, Misty Knight, Hulk, Take a Stand and Righteous Purpose.
+    lc.lukeCageAllyModifiers(s, p, (q) => pieceHP(s, q) - q.damage)[kind] +
     (kind === "attack" ? storm.stormGlobal(s).attack : 0) +
     hoodModular.hoodModularGlobal(s)[kind] +
     mojoGenres.mojoGenreGlobal(s)[kind] +
@@ -14014,6 +14054,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...ws.winterAbilityOptions(s, id, winterPorts),
     ...wm.wonderAbilityOptions(s, id, wonderPorts),
     ...herc.herculesAbilityOptions(s, id, herculesPorts),
+    ...lc.lukeCageAbilityOptions(s, id, lukeCagePorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -15197,6 +15238,13 @@ function openMsDamageWindow(s: GameState, packet: Effect): boolean {
     ...falcon.falconDamageOptions(s, packet, amount, falconPorts),
     // Stronger Together.
     ...wm.wonderDamageOptions(s, packet, amount, wonderPorts),
+    // Metal Bracer.
+    ...lc.lukeCageDamageOptions(
+      s,
+      amount,
+      (n) => E("ms:prevent-damage", { packet, amount: n }),
+      [packet],
+    ),
     ...scarletWitch.scarletWitchDamageOptions(
       s,
       packet,
@@ -15741,7 +15789,7 @@ const dsPorts: DoctorStrangePorts = {
         target === "hero" || target.startsWith("hero:")
           ? {
               stalwart: !!sourceKeyword(v, "hero", "Stalwart"),
-              toughLimit: colossus.colossusToughLimit(v, colossusPorts),
+              toughLimit: identityToughLimit(v),
               steady: spdrPack.spdrPackCharacterSteady(v, "hero", {
                 isTextBlank,
               }),
@@ -17518,6 +17566,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...ws.winterAbilityOptions(s, id, winterPorts),
     ...wm.wonderAbilityOptions(s, id, wonderPorts),
     ...herc.herculesAbilityOptions(s, id, herculesPorts),
+    ...lc.lukeCageAbilityOptions(s, id, lukeCagePorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -24059,6 +24108,10 @@ function colossusNativeDiscardTough(
         colossusPorts,
       ),
     ),
+    // Unbreakable Skin, Power Man and Fogwell's Gym.
+    ...receipts.flatMap((receipt) =>
+      lc.lukeCageToughDiscarded(s, receipt, captainPackHasTrait),
+    ),
     ...after,
   );
 }
@@ -24481,7 +24534,9 @@ function nativePutAttachmentTargets(s: GameState, p: Piece) {
     // Caught in the Crossfire and Coordinated Effort.
     wm.wonderAttachmentTargets(s, p) ??
     // "Avenge Me!": an ally without one.
-    herc.herculesAttachmentTargets(s, p);
+    herc.herculesAttachmentTargets(s, p) ??
+    // Cruisin' for a Bruisin' and Black Belt.
+    lc.lukeCageAttachmentTargets(s, p, lukeCagePorts.heroName);
   if (native !== null)
     return native.filter((t) => playerAttachmentTarget(s, p, t.id));
   const ally = allyUpgradeTargets(s, p);
@@ -24589,6 +24644,7 @@ export function nativePutIntoPlay(
     ...ws.winterEntered(s, p),
     ...wm.wonderEntered(s, p),
     ...herc.herculesEntered(s, p),
+    ...lc.lukeCageEntered(s, p),
     ...whiteout.whiteoutAllyEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
@@ -26160,6 +26216,69 @@ const herculesPorts: herc.HerculesPorts = {
     gamoraPorts.claimDefense(s, E("hercDefense", { kind: "attack" })),
   attachUpgrade: (s, id, target) => attachPackUpgrade(s, id, target),
 };
+/** Unpreventable damage (Luke Cage): it ignores tough status cards and
+ * every prevention or reduction, and is taken by the identity directly. */
+function lukeCageUnpreventable(s: GameState, playerId: string, n: number) {
+  if (n <= 0 || s.players.find((seat) => seat.id === playerId)?.eliminated)
+    return;
+  const prev = s.activePlayerId;
+  activateSeat(s, playerId);
+  s.player.hp -= n;
+  add(s, ...nickFury.nickFuryDamaged(s, undefined, n, "hero"));
+  deadpool.deadpoolDamageTaken(s);
+  if (s.player.hp <= 0) recordMilesEnemyAttackDefeat(s, "", false);
+  track(s, "damageTaken", n);
+  log(s, `${heroCard(s).name} takes ${n} unpreventable damage.`, "bad");
+  check(s);
+  activateSeat(s, prev);
+}
+const lukeCagePorts: lc.LukeCagePorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: wonderPorts.shuffleDeck,
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  remainingHP: (s, id) => {
+    if (id === "hero" || id.startsWith("hero:")) {
+      const seat = id === "hero" ? s.activePlayerId : id.slice(5);
+      return seatView(s, seat).player.hp;
+    }
+    if (id === s.villain?.id) return s.villain.hp;
+    const p = find(s, id);
+    return p ? pieceHP(s, p) - p.damage : 0;
+  },
+  discardTough: (s, targetId, count, after) =>
+    colossusNativeDiscardTough(s, [{ targetId, amount: count }], after),
+  takeUnpreventable: (s, playerId, amount) =>
+    lukeCageUnpreventable(s, playerId, amount),
+  returnEvent: (s, id) => msPorts.returnEvent(s, id),
+  engage: (s, minionId, playerId) => {
+    const m = s.minions.find((q) => q.id === minionId);
+    if (m) m.engagedWith = playerId;
+  },
+  dealFacedown: (s, p, playerId) => hoodPorts.dealPiece(s, p, playerId),
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  attackCharacter: (s, enemyId, playerId, targetId) =>
+    add(
+      s,
+      E("enemyAttack", {
+        id: enemyId,
+        originalTarget: targetId.startsWith("hero:") ? undefined : targetId,
+        actorId: playerId,
+      }),
+    ),
+  identityMaxHP: (s, playerId) => maxHP(seatView(s, playerId)),
+  baseHP: (s, playerId) => Number(heroCard(seatView(s, playerId)).health || 0),
+  cardCost: (s, p) => cardCost(s, card(p), p),
+  canPlayCost: (s, p) => canPay(s, cardCost(s, card(p), p), [], p.id, p.code),
+  saveAlly: (s, id) => {
+    const p = find(s, id);
+    if (!p) return;
+    p.damage = Math.max(0, pieceHP(s, p) - 1);
+    delete p.pendingDefeat;
+  },
+};
 const avaPorts: ava.AllVersusAllPorts = {
   ...mutagenPorts,
   log: (s, text, kind) => log(s, text, kind),
@@ -27507,13 +27626,34 @@ function mutantGenesisIncomingPiercing(
 ) {
   const a = s.attack;
   const targetId = target === "hero" ? `hero:${s.activePlayerId}` : target;
+  // Augmented Jaws (Forced Interrupt): when the attached enemy attacks a
+  // character, each tough status card is discarded from that character.
+  const jaws = a as
+    (NonNullable<GameState["attack"]> & { lcJawsTargets?: string[] }) | null;
+  if (
+    jaws &&
+    lc.lukeCageJawsAttack(s, jaws.attacker) &&
+    !(jaws.lcJawsTargets || []).includes(targetId)
+  ) {
+    (jaws.lcJawsTargets ||= []).push(targetId);
+    const subject = target === "hero" ? s.player : find(s, target);
+    if (subject && statusCards(subject, "tough"))
+      colossusNativeDiscardTough(
+        s,
+        [{ targetId: target, amount: statusCards(subject, "tough") }],
+        [],
+        true,
+      );
+  }
   if (
     !a ||
     amount <= 0 ||
     a.piercingTargets?.includes(targetId) ||
     !(a.piercing || sourceKeyword(s, a.attacker, "Piercing")) ||
     // Cap's Shield: attacks against its character lose piercing.
-    cw.cwPiercingLost(s, targetId)
+    cw.cwPiercingLost(s, targetId) ||
+    // Unbreakable Skin: attacks against Luke Cage lose piercing.
+    lc.lukeCagePiercingLost(s, targetId)
   )
     return;
   (a.piercingTargets ||= []).push(targetId);
@@ -28793,6 +28933,8 @@ function boostEffects(s: GameState, p: Piece) {
     falcon.falconBoost(s, p) ??
     techno.technoBoost(s, p) ??
     whiteout.whiteoutBoost(s, p) ??
+    // Cottonmouth, Venomous Whispers and Asp.
+    lc.lukeCageBoost(s, p) ??
     // Death Cannot Die: Grim Reaper activates after this activation.
     wm.wonderBoost(s, p) ??
     thanos.thanosBoost(s, p) ??
@@ -29441,6 +29583,8 @@ function finishScheme(s: GameState) {
     ...herc.herculesAfterScheme(s, id),
     // Hecate and Kyknos: after they activate.
     ...ava.avaActivated(s, id),
+    // Asp: you are stunned.
+    ...lc.lukeCageAfterScheme(s, id),
     E("endScheme"),
   ];
   schemeWindow(s, id, amount, after);
@@ -29843,6 +29987,10 @@ function finishAttack(s: GameState, effect: Effect = E("finishAttack")) {
           r,
           colossusPorts,
         ),
+      ),
+      // Unbreakable Skin, Power Man and Fogwell's Gym.
+      ...receipts.flatMap((r) =>
+        lc.lukeCageToughDiscarded(s, r, captainPackHasTrait),
       ),
       E("mutantGenesisAttackDamageComplete", {
         target,
@@ -30392,6 +30540,14 @@ function finishAttackAfterDamage(
           ...ava.avaAfterAttack(s, {
             token: a.id!,
             attackerId: a.attacker,
+            performed: !!a.completionRecorded,
+          }),
+          // Cottonmouth's additional attacks and Hulk's rage counter.
+          ...lc.lukeCageAfterEnemyAttack(s, {
+            token: a.id!,
+            attackerId: a.attacker,
+            playerId: recipientId,
+            targetId: target === "hero" ? `hero:${recipientId}` : target,
             performed: !!a.completionRecorded,
           }),
           // Protect Humanity's labor counters and Ares's Axe.
@@ -31359,6 +31515,7 @@ function reveal(
         ...wm.WONDER_ENCOUNTER_CODES,
         ...herc.HERCULES_ENCOUNTER_CODES,
         ...ava.ALL_VERSUS_ALL_CODES,
+        ...lc.LUKE_CAGE_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -31445,6 +31602,9 @@ function reveal(
         ) ||
         (wm.WONDER_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
         (herc.HERCULES_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
+          p.code,
+        ) ||
+        (lc.LUKE_CAGE_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
           p.code,
         ))
     ) {
@@ -31898,6 +32058,8 @@ function reveal(
     whiteout.whiteoutEncounter(s, p) ??
     // Ares's Axe: attach to Ares, otherwise to the villain.
     herc.herculesEncounter(s, p) ??
+    // Augmented Jaws: attach to Cottonmouth, otherwise to the villain.
+    lc.lukeCageEncounter(s, p) ??
     domino.dominoEncounter(s, p) ??
     psylocke.psylockeEncounterReveal(s, p) ??
     bishop.bishopEncounter(s, p) ??
@@ -32616,6 +32778,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     herc.herculesEncounter(state, piece) ??
     // Hecate: find All Versus All and reveal it.
     ava.avaReveal(state, piece) ??
+    lc.lukeCageEncounter(state, piece) ??
     collector.collectorReveal(state, piece) ??
     badoon.badoonReveal(state, piece) ??
     redSkull.redSkullReveal(state, piece) ??
@@ -33624,6 +33787,7 @@ function resolve(s: GameState, e: Effect) {
   if (wm.resolveWonderEffect(s, e, wonderPorts)) return;
   if (herc.resolveHerculesEffect(s, e, herculesPorts)) return;
   if (ava.resolveAllVersusAllEffect(s, e, avaPorts)) return;
+  if (lc.resolveLukeCageEffect(s, e, lukeCagePorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -34715,6 +34879,8 @@ function resolve(s: GameState, e: Effect) {
         ...x23.x23Recovered(s),
         ...tb.thunderboltsRecovered(s),
         ...daredevil.daredevilRecovered(s),
+        // Toughen Up and Internal Injury.
+        ...lc.lukeCageRecovered(s, lukeCagePorts.baseHP),
       );
       break;
     case "basicPower": {
@@ -36688,6 +36854,37 @@ function resolve(s: GameState, e: Effect) {
       add(s, { ...e, type: "damage", attack: true });
       break;
     case "damage":
+      // Unpreventable damage (Luke Cage) ignores tough status cards and
+      // every prevention or reduction.
+      if (
+        e.unpreventable &&
+        (e.target === "hero" || e.target?.startsWith("hero:"))
+      ) {
+        lukeCageUnpreventable(
+          s,
+          e.target === "hero" ? s.activePlayerId : e.target.slice(5),
+          Number(e.amount || 0),
+        );
+        break;
+      }
+      // Sidewinder (Forced Interrupt): when he is attacked.
+      if (e.attack && !e.lcSidewinderHandled && e.target) {
+        const interrupt = lc.lukeCageAttacked(
+          s,
+          e.target,
+          s.activePlayerId,
+          String(
+            e.eventId ||
+              s.currentAttackProgramId ||
+              s.currentEventId ||
+              `attack${s.nextId++}`,
+          ),
+        );
+        if (interrupt.length) {
+          add(s, ...interrupt, { ...e, lcSidewinderHandled: true });
+          break;
+        }
+      }
       // Spider Claws: +1 ATK for each tucked card from the attacked
       // enemy's set.
       if (e.silkClaws && !e.silkBonusApplied && e.target) {
@@ -37029,7 +37226,8 @@ function resolve(s: GameState, e: Effect) {
           e.attack &&
           e.amount > 0 &&
           !damageProhibition(s, "hero", false) &&
-          (e.piercing ?? !!sourceKeyword(s, e.source || "hero", "Piercing"))
+          (e.piercing ?? !!sourceKeyword(s, e.source || "hero", "Piercing")) &&
+          !lc.lukeCagePiercingLost(s, "hero")
         )
           colossusNativeDiscardTough(
             s,
@@ -41735,6 +41933,27 @@ function resolve(s: GameState, e: Effect) {
             falconPorts,
           ),
         );
+      // Metal Bracer for Luke Cage; Iron Fist as he defends.
+      if (!(heroTarget ? s.player.tough : find(s, shieldTarget)?.tough))
+        opts.unshift(
+          ...(heroTarget
+            ? lc.lukeCageDamageOptions(
+                s,
+                nativeIncomingAttackDamage(s, a),
+                (n) => E("ms:prevent-damage", { amount: n }),
+                [E("damageWindow")],
+              )
+            : a.defender === shieldTarget
+              ? lc.lukeCageDefenderOptions(
+                  s,
+                  shieldTarget,
+                  a.id || "",
+                  nativeIncomingAttackDamage(s, a),
+                  (q) => allyStat(s, q, "attack"),
+                  [E("damageWindow")],
+                )
+              : []),
+        );
       if (heroTarget)
         opts.unshift(
           ...quicksilverPack.quicksilverPackDamageOptions(
@@ -42459,6 +42678,14 @@ function resolve(s: GameState, e: Effect) {
           ...o,
           effects: [...o.effects, { ...e }],
         })),
+        // Take a Stand.
+        ...(e.defended
+          ? lc.lukeCageDefendedResponses(
+              s,
+              [E("defenseResponses", { ...e })],
+              lukeCagePorts,
+            )
+          : []),
         ...packOptions.map((o) => ({
           ...o,
           effects: [
@@ -43213,6 +43440,8 @@ function resolve(s: GameState, e: Effect) {
         s,
         ...towerDefense.towerDefensePlayerPhaseEnded(s),
         ...zemo.zemoPlayerPhaseEnded(s),
+        // Internal Injury: 3 unpreventable damage.
+        ...lc.lukeCagePlayerPhaseEnded(s),
         E("villainPhaseForcedInterrupts", {
           remaining: [
             ...inheritors.inheritorsVillainPhaseInterrupts(s),
@@ -44404,6 +44633,8 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...techno.technoAbilityOptions(s, p.id, technoPorts),
               // High-Tech Armament: exhaust a character to discard it.
               ...ws.winterAbilityOptions(s, p.id, winterPorts),
+              // Augmented Jaws: spend 2 mental resources to discard it.
+              ...lc.lukeCageAbilityOptions(s, p.id, lukeCagePorts),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

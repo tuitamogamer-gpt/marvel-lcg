@@ -45,7 +45,12 @@ function base(
   s = dispatch(s, { type: "MULLIGAN", ids: [] });
   return settle(s);
 }
+// A greedy choice can spend a wild resource on a requirement that a later
+// source matches exactly; only when it fails are exact matches tried first.
 function payIds(s: GameState) {
+  return payIdsWith(s, false) ?? payIdsWith(s, true);
+}
+function payIdsWith(s: GameState, exactFirst: boolean) {
   const p = s.prompt!;
   const sources = paymentSources(s, p.card?.id, p.paymentTarget);
   const req = [...(p.requirements || [])];
@@ -58,11 +63,15 @@ function payIds(s: GameState) {
       pool.splice(i, 1);
       continue;
     }
-    const src = sources.find(
-      (x) =>
-        !ids.includes(x.id) &&
-        (x.resources.includes(r) || x.resources.includes("wild")),
-    );
+    const src =
+      (exactFirst
+        ? sources.find((x) => !ids.includes(x.id) && x.resources.includes(r))
+        : undefined) ??
+      sources.find(
+        (x) =>
+          !ids.includes(x.id) &&
+          (x.resources.includes(r) || x.resources.includes("wild")),
+      );
     if (!src) return null;
     ids.push(src.id);
     pool.push(...src.resources);

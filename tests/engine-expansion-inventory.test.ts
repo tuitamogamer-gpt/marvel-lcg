@@ -119,6 +119,7 @@ import { WHITEOUT_CODES } from "../src/game/whiteout";
 import { WONDER_ALL_SCRIPT_CODES } from "../src/game/wonder-man";
 import { HERCULES_ALL_SCRIPT_CODES } from "../src/game/hercules";
 import { ALL_VERSUS_ALL_CODES } from "../src/game/all-versus-all";
+import { LUKE_CAGE_ALL_SCRIPT_CODES } from "../src/game/luke-cage";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -251,6 +252,9 @@ const badoonCodes = new Set<string>([
   ...HERCULES_ALL_SCRIPT_CODES,
   // Hercules's pack: the All Versus All modular set.
   ...ALL_VERSUS_ALL_CODES,
+  // Luke Cage, his starter deck's leadership and basic cards, the pack's
+  // other cards and a reprint.
+  ...LUKE_CAGE_ALL_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -673,10 +677,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4234);
-    expect(coverage.unsupportedFaces).toBe(317);
-    expect(coverage.dedicatedFaces).toBe(3799);
-    expect(coverage.registeredHeroIds).toHaveLength(67);
+    expect(coverage.executableFaces).toBe(4268);
+    expect(coverage.unsupportedFaces).toBe(283);
+    expect(coverage.dedicatedFaces).toBe(3833);
+    expect(coverage.registeredHeroIds).toHaveLength(68);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -1102,6 +1106,28 @@ describe("complete expansion rules inventory", () => {
       installedUnsupportedDependencies: [],
     });
     for (const code of [...HERCULES_ALL_SCRIPT_CODES, ...ALL_VERSUS_ALL_CODES])
+      expect(hasExecutableScript(code), code).toBe(true);
+  });
+  it("closes Luke Cage's hero pack: his nemesis set, his starter deck and the pack's other cards", () => {
+    const luke = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "luke_cage",
+    );
+    expect(luke).toMatchObject({
+      faceCount: 38,
+      executableFaces: 38,
+      installedCardClosure: true,
+    });
+    expect(luke.unsupportedFaceCodes).toEqual([]);
+    expect(
+      inventory.heroes.find(
+        (hero: { id: string }) => hero.id === "luke_cage:luke_cage",
+      ),
+    ).toMatchObject({
+      registeredHeroIds: ["luke_cage"],
+      installedCardClosure: true,
+      installedUnsupportedDependencies: [],
+    });
+    for (const code of LUKE_CAGE_ALL_SCRIPT_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1647,6 +1673,9 @@ describe("complete expansion rules inventory", () => {
         37 -
         // Hercules's pack: the All Versus All modular set.
         5 -
+        // Luke Cage, his nemesis set, his starter deck's leadership and basic
+        // cards and the pack's other cards, with a reprint.
+        34 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2250,7 +2279,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(193);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(194);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))
