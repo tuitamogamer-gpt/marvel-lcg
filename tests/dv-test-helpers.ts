@@ -142,6 +142,7 @@ function nestedPieces(pieces: Piece[]): Piece[] {
     p,
     ...nestedPieces(p.storedCards || []),
     ...nestedPieces(p.captured || []),
+    ...nestedPieces(p.silkTucked || []),
     ...(p.droneCard ? nestedPieces([p.droneCard]) : []),
   ]);
 }
@@ -342,6 +343,9 @@ export function encounterPhysical(s: GameState) {
     ...(s.environments || []),
     ...s.players.flatMap((seat) => seatView(s, seat).player.inPlay),
     ...s.players.flatMap((seat) => seatView(s, seat).player.setAside || []),
+    ...s.players.flatMap(
+      (seat) => seatView(s, seat).player.encounterTucked || [],
+    ),
     ...s.resolving.filter((p) => card(p).faction_code === "encounter"),
     ...s.removed.filter((p) => card(p).faction_code === "encounter"),
   ]).filter((p) => card(p).faction_code === "encounter");

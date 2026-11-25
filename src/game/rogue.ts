@@ -293,7 +293,8 @@ export function roguePlayRestriction(
   const c = card(p);
   if (p.code === "38002")
     return "Touched is attached through Skin Contact or Energy Transfer.";
-  if (["38008", "38015", "38016"].includes(p.code))
+  // Not Today! is reprinted in the Silk pack (52015).
+  if (["38008", "38015", "38016"].includes(rulesCode(p)))
     return "Play this Defense event at its printed interrupt window.";
   if (p.code === "38009" && !adaptation(s).length)
     return "Touched must be attached to a friendly character with a matching event in its owner's discard pile.";
@@ -469,7 +470,7 @@ export function rogueEvent(_s: GameState, p: Piece): Effect[] | null {
     "38009",
     "38016",
     "38020",
-  ].includes(p.code)
+  ].includes(rulesCode(p))
     ? [R("event", { piece: p })]
     : null;
 }
@@ -486,7 +487,7 @@ export function rogueDefenseOptions(
     const eligible =
       stage === "attacks"
         ? p.code === "38008" && rogueTouchedTarget(s)?.id === a.attacker
-        : p.code === "38016" &&
+        : rulesCode(p) === "38016" &&
           a.defender === "hero" &&
           a.targetPlayerId === s.activePlayerId;
     if (eligible && ports.canPay(s, p))
@@ -793,7 +794,7 @@ export function resolveRogueEffect(s: GameState, e: Effect, ports: RoguePorts) {
           R("adapt"),
           ports,
         );
-      if (p.code === "38016" && s.attack) {
+      if (rulesCode(p) === "38016" && s.attack) {
         s.attack.defense += 2;
         s.attack.defenseBonus = Number(s.attack.defenseBonus || 0) + 2;
         const key = `rogueNotToday:${s.attack.id}`;

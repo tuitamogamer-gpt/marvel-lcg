@@ -68,6 +68,12 @@ function cardLocations(s: GameState) {
     put(p.senseDeck || [], "Sense deck", name);
     // Events tucked under Echo are faceup.
     put(p.echoTucked || [], "Tucked under Echo", name);
+    // Encounter cards tucked under an identity are faceup (Silk's pack), as
+    // are those tucked under Silk Sense Overload.
+    put(p.encounterTucked || [], `Tucked under ${name}`);
+    for (const q of p.inPlay)
+      if (q.silkTucked?.length)
+        put(q.silkTucked, "Tucked under Silk Sense Overload");
   }
   put(s.encounter.deck, "Deck", "Encounter", false);
   put(s.encounter.discard, "Discard");

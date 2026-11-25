@@ -101,6 +101,8 @@ export interface Piece {
   treatedAsAlly?: boolean;
   /** Coup de Grâce: the minion's "When Defeated" abilities are ignored. */
   cwhIgnoreText?: boolean;
+  /** Encounter cards tucked faceup under Silk Sense Overload. */
+  silkTucked?: Piece[];
   /** Possessed turns this physical ally into a Controlled minion. */
   stormControlled?: boolean;
   /** Monotonic entry order of a physical control-changing attachment. */
@@ -515,6 +517,9 @@ export interface GameState {
     /** Events tucked under Echo (Watch and Learn): faceup, not in play, at
      * most three. Each keeps its owner. */
     echoTucked?: Piece[];
+    /** Encounter cards tucked faceup under this identity (Silk's pack):
+     * not in play, discarded to the encounter discard pile. */
+    encounterTucked?: Piece[];
   };
   villain: Piece & { hp: number; maxHp: number; stage: number };
   scheme: { code: string; threat: number; index: number };

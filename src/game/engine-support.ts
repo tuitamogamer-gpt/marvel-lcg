@@ -89,6 +89,7 @@ import { CIVIL_WAR_CODES } from "./civil-war.js";
 import { DAREDEVIL_SCRIPT_CODES } from "./daredevil.js";
 import { ECHO_SCRIPT_CODES } from "./echo.js";
 import { CW_HEROES_SCRIPT_CODES } from "./cw-heroes.js";
+import { SILK_ALL_SCRIPT_CODES } from "./silk.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -253,6 +254,7 @@ export const SCRIPTED_HERO_IDS = new Set([
   "echo",
   "tigra",
   "hulkling",
+  "silk",
 ]);
 export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...NIGHTCRAWLER_SCRIPT_CODES,
@@ -425,6 +427,10 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   // cards; Spider-Girl, Suppressing Fire and "Bring It!" reprint 04040,
   // 46014 and 19030.
   ...CW_HEROES_SCRIPT_CODES,
+  // Silk, her starter deck's protection and basic cards and the pack's
+  // other aspect cards; Not Today!, Spider-Man and Across the Spider-Verse
+  // reprint 38016, 27049 and 27018.
+  ...SILK_ALL_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",

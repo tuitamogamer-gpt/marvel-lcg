@@ -54,6 +54,7 @@ import { spectrumStats } from "./spectrum.js";
 import { daredevilHasTrait, daredevilStats } from "./daredevil.js";
 import { fnePackHeroStats } from "./fne-player-pack.js";
 import { cwhHasTrait, cwhHealth, cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
+import { silkHasTrait, silkHeroStats } from "./silk.js";
 import { warlockStats } from "./warlock.js";
 import { mtsPlayerPackHeroStats } from "./mts-player-pack.js";
 import { nebulaStats, nebulaNamedCharacterModifiers } from "./nebula.js";
@@ -1013,6 +1014,20 @@ export const HEROES = [
       "Wear one Shapeshift upgrade at a time, change it to ready yourself, and turn every event into its response.",
     style: "Shapeshifting · Protection",
     complexity: 2,
+  },
+  {
+    id: "silk",
+    code: "52001a",
+    alter: "52001b",
+    name: "Silk",
+    identity: "Cindy Moon",
+    aspect: "protection" as Aspect,
+    color: "#b72126",
+    tag: "Sense it, tuck it, use it.",
+    description:
+      "Tuck the encounter cards you defeat and resolve under Silk, then spend them against enemies and schemes from the same encounter set.",
+    style: "Tucked encounter cards · Protection",
+    complexity: 3,
   },
 ];
 export const VILLAINS = [
@@ -2437,6 +2452,7 @@ export function deckCodes(
       (hero === "echo" && aspect === "protection") ||
       (hero === "tigra" && aspect === "aggression") ||
       (hero === "hulkling" && aspect === "protection") ||
+      (hero === "silk" && aspect === "protection") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2640,9 +2656,16 @@ export function aerial(s: GameState, visited: string[] = []): boolean {
       s.player.form === "hero" &&
       !!heroCard(s).traits?.includes("Aerial.")) ||
     waspHeroTraits(textActiveState(s)).includes("Aerial") ||
-    cwhHasTrait(s, "hero", "Aerial")
+    cwhHasTrait(s, "hero", "Aerial") ||
+    silkHasTrait(s, "hero", "Aerial")
   );
 }
+const silkCwhStats = <
+  T extends { attack: number; thwart: number; defense: number },
+>(
+  s: GameState,
+  stats: T,
+): T => silkHeroStats(s, cwhHeroStats(s, stats));
 export function heroStats(s: GameState) {
   const h =
     s.heroId === "ironheart"
@@ -2651,8 +2674,9 @@ export function heroStats(s: GameState) {
         ? heroCard(s)
         : card(HEROES.find((h) => h.id === s.heroId)!.code);
   s = textActiveState(s);
-  // Innate Reflexes, Ronin and The Best Offense... (Fear No Evil).
-  return cwhHeroStats(
+  // Innate Reflexes, Ronin and The Best Offense... (Fear No Evil); Organic
+  // Webbing (Silk).
+  return silkCwhStats(
     s,
     fnePackHeroStats(s, {
       attack:

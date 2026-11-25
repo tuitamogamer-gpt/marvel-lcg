@@ -119,6 +119,8 @@ export interface MutagenEnginePorts {
 export interface MutagenActivation {
   nickStealthSuit?: string;
   nickInformantHandled?: boolean;
+  /** Ready for a Fight and Investigative Journalism were offered. */
+  silkSchemeHandled?: boolean;
   enemyId: string;
   playerId: string;
   kind: "attack" | "scheme";

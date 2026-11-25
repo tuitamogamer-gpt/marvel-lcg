@@ -300,7 +300,7 @@ export interface SinisterPlayerPackPorts {
 export function sinisterPlayerPackRequirements(p: Piece): Resource[] {
   return p.code === "27016"
     ? ["physical"]
-    : p.code === "27049"
+    : rulesCode(p) === "27049"
       ? ["energy", "mental", "physical"]
       : [];
 }
@@ -369,7 +369,7 @@ export function sinisterPlayerPackPlayRestriction(
   )
     return "What Doesn't Kill Me requires healing exactly 2 damage as its cost and an identity that can ready.";
   if (
-    p.code === "27018" &&
+    rulesCode(p) === "27018" &&
     (!ports.controlledTraitCards(s, "Web-Warrior", true).length ||
       !s.player.discard.some(
         (p) =>
@@ -548,7 +548,9 @@ export function sinisterPlayerPackAllyPowerResponses(
   const p = own(s, receipt.allyId);
   if (!p || !receipt.performed || ports.isTextBlank(s, p)) return null;
   if (p.code === "27046") return [P("agent-window", { id: p.id, after })];
-  if (p.code === "27049") return [P("parker-window", { id: p.id, after })];
+  // Spider-Man is reprinted in the Silk pack (52022).
+  if (rulesCode(p) === "27049")
+    return [P("parker-window", { id: p.id, after })];
   return null;
 }
 export function sinisterPlayerPackAllyDefenseInterrupt(

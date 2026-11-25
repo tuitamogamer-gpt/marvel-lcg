@@ -39,6 +39,7 @@ import {
 import { daredevilStoredPlayable } from "./game/daredevil";
 import { fnePackStoredPlayable } from "./game/fne-player-pack";
 import { echoStoredPlayable, ECHO_TUCK_LIMIT } from "./game/echo";
+import { SILK_ID, SILK_TUCK_LIMIT } from "./game/silk";
 import {
   msMarvelAbilityOptions,
   msMarvelDiscardPlayable,
@@ -10432,6 +10433,62 @@ function Tabletop({
                       </div>
                     </section>
                   )}
+                {(s.player.encounterTucked || []).length > 0 && (
+                  <section
+                    className="attached-event-area silk-tucked-area"
+                    aria-label={`Encounter cards tucked under ${heroCard(s).name}`}
+                  >
+                    <span className="table-group-label">
+                      TUCKED UNDER {heroCard(s).name.toUpperCase()} ·{" "}
+                      {(s.player.encounterTucked || []).length}
+                      {s.heroId === SILK_ID ? `/${SILK_TUCK_LIMIT}` : ""}
+                    </span>
+                    <div className="attached-card-list">
+                      {(s.player.encounterTucked || []).map((p) => (
+                        <div className="attached-piece" key={p.id}>
+                          <button
+                            className="attached-card"
+                            aria-label={`Inspect ${card(p).name} tucked under ${heroCard(s).name}`}
+                            onClick={() => inspect({ code: p.code, piece: p })}
+                          >
+                            <CardImage code={p.code} />
+                            <span>{card(p).name}</span>
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+                {s.player.inPlay
+                  .filter((p) => (p.silkTucked || []).length > 0)
+                  .map((host) => (
+                    <section
+                      key={host.id}
+                      className="attached-event-area silk-tucked-area"
+                      aria-label={`Encounter cards tucked under ${card(host).name}`}
+                    >
+                      <span className="table-group-label">
+                        TUCKED UNDER {card(host).name.toUpperCase()} ·{" "}
+                        {(host.silkTucked || []).length}
+                      </span>
+                      <div className="attached-card-list">
+                        {(host.silkTucked || []).map((p) => (
+                          <div className="attached-piece" key={p.id}>
+                            <button
+                              className="attached-card"
+                              aria-label={`Inspect ${card(p).name} tucked under ${card(host).name}`}
+                              onClick={() =>
+                                inspect({ code: p.code, piece: p })
+                              }
+                            >
+                              <CardImage code={p.code} />
+                              <span>{card(p).name}</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  ))}
                 {s.encounter.dealt.filter((p) => p.dealtTo === s.activePlayerId)
                   .length > 0 && (
                   <div
@@ -10488,6 +10545,14 @@ function Tabletop({
                               {view.player.hand.length} in hand ·{" "}
                               {view.player.deck.length} in deck
                             </small>
+                            {(view.player.encounterTucked || []).length > 0 && (
+                              <small>
+                                {plural(
+                                  (view.player.encounterTucked || []).length,
+                                  "tucked encounter card",
+                                )}
+                              </small>
+                            )}
                           </span>
                           <ArrowRight size={14} />
                         </button>

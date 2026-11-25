@@ -108,6 +108,7 @@ import {
   VISION_COMPETITIVE_CODES,
 } from "../src/game/civil-war";
 import { CW_HEROES_SCRIPT_CODES } from "../src/game/cw-heroes";
+import { SILK_ALL_SCRIPT_CODES } from "../src/game/silk";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -209,6 +210,9 @@ const badoonCodes = new Set<string>([
   // Civil War's heroes: Tigra and Hulkling, their starter decks' aspect and
   // basic cards and their nine reprints.
   ...CW_HEROES_SCRIPT_CODES,
+  // Silk, her starter deck's protection and basic cards, the pack's other
+  // aspect cards and three reprints.
+  ...SILK_ALL_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -586,6 +590,7 @@ describe("complete expansion rules inventory", () => {
       ["fne", "echo"],
       ["cw", "tigra"],
       ["cw", "hulkling"],
+      ["silk", "silk"],
     ])
       expect(
         inventory.heroes.find(
@@ -626,10 +631,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4012);
-    expect(coverage.unsupportedFaces).toBe(539);
-    expect(coverage.dedicatedFaces).toBe(3574);
-    expect(coverage.registeredHeroIds).toHaveLength(61);
+    expect(coverage.executableFaces).toBe(4044);
+    expect(coverage.unsupportedFaces).toBe(507);
+    expect(coverage.dedicatedFaces).toBe(3606);
+    expect(coverage.registeredHeroIds).toHaveLength(62);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -886,6 +891,28 @@ describe("complete expansion rules inventory", () => {
         ),
         set,
       ).toBe(true);
+  });
+  it("closes Silk's hero pack: Silk, her nemesis set, her starter deck and the pack's other aspect cards", () => {
+    const silk = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "silk",
+    );
+    // The Growing Strong modular set is the pack's only unsupported part.
+    expect(silk).toMatchObject({ faceCount: 39, executableFaces: 35 });
+    expect(silk.unsupportedFaceCodes).toEqual([
+      "52035",
+      "52036",
+      "52037",
+      "52038",
+    ]);
+    expect(
+      inventory.heroes.find((hero: { id: string }) => hero.id === "silk:silk"),
+    ).toMatchObject({
+      registeredHeroIds: ["silk"],
+      installedCardClosure: true,
+      installedUnsupportedDependencies: [],
+    });
+    for (const code of SILK_ALL_SCRIPT_CODES)
+      expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
     const products = inventory.installedRegistryCoverage.products;
@@ -1400,6 +1427,9 @@ describe("complete expansion rules inventory", () => {
         // schemes, Young Avengers, Scarlet Twins, Moon Knight and Royal
         // Guard, with three reprints.
         37 -
+        // Silk, her nemesis set, her starter deck's protection and basic
+        // cards and the pack's other aspect cards, with three reprints.
+        32 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2003,7 +2033,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(182);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(183);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

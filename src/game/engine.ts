@@ -48,6 +48,7 @@ import * as cw from "./civil-war.js";
 import * as daredevil from "./daredevil.js";
 import * as echo from "./echo.js";
 import * as cwh from "./cw-heroes.js";
+import * as silk from "./silk.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
 import * as absorbingMan from "./absorbing-man.js";
@@ -1309,9 +1310,12 @@ function finishResolution(s: GameState, id: string) {
     (card(p).faction_code === "encounter" &&
       !(taskmaster.TASKMASTER_CAPTIVES.includes(p.code) && p.ownerId)) ||
     mtsPlayerPack.mtsIsCosmicEntity(p)
-  )
+  ) {
     s.encounter.discard.push(resetPiece(p));
-  else {
+    // Silk Sense: after you resolve a treachery card.
+    if (!s.flags[`ghostCancelled:${p.id}`])
+      add(s, ...silk.silkTreacheryResolved(s, p));
+  } else {
     const owner = s.players.find((seat) => seat.id === p.ownerId);
     if (owner?.eliminated) s.removed.push(resetPiece(p));
     else (owner ? seatView(s, owner) : s).player.discard.push(resetPiece(p));
@@ -1946,6 +1950,8 @@ function movePieceFromPlay(
   const healthBefore = maxHP(viewBefore);
   const removedSource = find(s, id);
   if (removedSource && redSkull.redSkullLocked(s, removedSource)) return;
+  // Silk Sense Overload: the cards tucked under it are discarded.
+  if (removedSource) silk.silkLeavingPlay(s, removedSource);
   if (removedSource?.mojoThreat)
     add(s, ...mojoVillain.mojoCharacterThreatLeaves(s, removedSource.id));
   // Mutant Massacre: the players lose with no Morlock ally left in play.
@@ -3165,6 +3171,8 @@ function check(s: GameState) {
         add(s, ...spiderHam.spiderHamMinionEngaged(s, m, heir));
         add(s, ...ironspider.ironspiderSinisterEngagementResponses(s, m, heir));
       }
+    // Silk: the cards tucked under the identity are discarded with it.
+    silk.silkEliminated(s, seat.id);
     for (const other of s.players) {
       const state = seatView(s, other).player;
       for (const key of [
@@ -5289,6 +5297,15 @@ function defeatCharacter(
         : []),
       // Dangerous Recruits: the minion becomes a facedown boost card.
       ...(minion ? cw.cwMinionDefeated(s, m) : []),
+      // Silk Sense and Morlun's When Defeated.
+      ...(minion
+        ? silk.silkMinionDefeated(
+            s,
+            m,
+            silkDefeater(s, source) || "",
+            textWasBlank,
+          )
+        : []),
     );
     add(
       s,
@@ -6860,6 +6877,8 @@ function defeatScheme(
     ),
   );
   add(s, ...nightcrawlerEncounter.nightcrawlerEncounterSchemeDefeated(s, p));
+  // Silk Sense: after you defeat a side scheme.
+  add(s, ...silk.silkSideSchemeDefeated(s, p, silkDefeater(s, source) || ""));
   add(
     s,
     ...iceman.icemanSchemeDefeated(s, p),
@@ -7520,6 +7539,9 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       daredevil.daredevilCostModifier(s) +
       echo.echoCostModifier(s, c, physical) +
       cwh.cwhCostModifier(s, c) +
+      silk.silkCostModifier(s, c, (id, trait) =>
+        captainPackHasTrait(s, id, trait),
+      ) +
       fnePack.fnePackCostModifier(s, c, (trait) =>
         captainPackHasTrait(s, "hero", trait),
       ) +
@@ -7559,6 +7581,8 @@ function captainPackHasTrait(
   if (daredevil.daredevilHasTrait(s, target, trait)) return true;
   // Winged Shape: Hulkling gains the Aerial trait.
   if (cwh.cwhHasTrait(s, target, trait)) return true;
+  // Organic Webbing: Silk gains the Aerial trait until the end of the round.
+  if (silk.silkHasTrait(s, target, trait)) return true;
   if (trait === "Aerial" && horsemen.horsemenAerial(s, target)) return true;
   if (db.darkBeastTrait(s, target, trait)) return true;
   if (mdk.modokTrait(s, target, trait)) return true;
@@ -8248,6 +8272,7 @@ function sinisterPlayRequirements(p: Piece): Resource[] {
     ...ghostSpider.ghostSpiderEventRequirements(p),
     ...niPack.novaIronheartPackRequirements(p),
     ...spiderHamPack.spiderHamPackRequirements(p),
+    ...silk.silkRequirements(p),
   ];
 }
 function requestPayment(
@@ -11242,6 +11267,7 @@ export function playable(s: GameState, p: Piece): string | null {
     echo.echoPlayRestriction(s, p) ||
     fnePack.fnePackPlayRestriction(s, p, fnePackPorts) ||
     cwh.cwhPlayRestriction(s, p, cwhPorts) ||
+    silk.silkPlayRestriction(s, p, silkPorts) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -11822,6 +11848,37 @@ function play(
     );
     return;
   }
+  // Quick Quip: deal 1 damage to a Web-Warrior character you control.
+  const silkCosts = silk.silkAdditionalCostOptions(s, p, silkPorts);
+  if (silkCosts !== null) {
+    need(silkCosts.length, "This card requires its actual additional cost.");
+    choose(
+      s,
+      `${c.name} · additional cost`,
+      "Choose the Web-Warrior character you control to deal 1 damage to.",
+      silkCosts.map((o) => ({
+        ...o,
+        effects: [
+          ...o.effects,
+          E("play", {
+            piece: p,
+            paid,
+            lightningX,
+            masterInvocationId,
+            attachedTarget,
+            agilityHandled,
+            overpaid,
+            paidForCard,
+            fromDeck,
+            generatedForCard,
+            novaDamageContext,
+            syncPaid,
+          }),
+        ],
+      })),
+    );
+    return;
+  }
   if (p.code === "45016" && !s.flags[`bishopSidekickCost:${p.id}`]) {
     const candidates = bishop
       .bishopSidekicks(s)
@@ -12142,6 +12199,7 @@ function play(
       ...daredevil.daredevilEntered(s, p),
       ...fnePack.fnePackEntered(s, p),
       ...cwh.cwhEntered(s, p, cwhPorts, fromHand),
+      ...silk.silkEntered(s, p),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
       ...phoenix.phoenixCardEntered(s, p),
@@ -12635,6 +12693,7 @@ function event(
     daredevil.daredevilEvent(s, p) ??
     echo.echoEvent(s, p) ??
     cwh.cwhEvent(s, p) ??
+    silk.silkEvent(s, p) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13618,6 +13677,8 @@ function ability(s: GameState, id: string, action = "special") {
     ...daredevil.daredevilAbilityOptions(s, id, ddPorts),
     ...echo.echoAbilityOptions(s, id, echoPorts),
     ...cwh.cwhAbilityOptions(s, id, cwhPorts),
+    ...silk.silkAbilityOptions(s, id, silkPorts),
+    ...silk.silkSinclairOptions(s, id, silkPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -14787,6 +14848,8 @@ function openMsDamageWindow(s: GameState, packet: Effect): boolean {
     ...gol.godOfLiesDamageOptions(s, packet, amount, [packet]),
     // Cat-Like Reflexes: prevent 3 of the damage.
     ...cwh.cwhDamageOptions(s, packet, amount, [packet]),
+    // Scarlet Spider and Energy Shield.
+    ...silk.silkDamageOptions(s, packet, amount, [packet], silkPorts),
     ...scarletWitch.scarletWitchDamageOptions(
       s,
       packet,
@@ -17095,6 +17158,8 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...daredevil.daredevilAbilityOptions(s, id, ddPorts),
     ...echo.echoAbilityOptions(s, id, echoPorts),
     ...cwh.cwhAbilityOptions(s, id, cwhPorts),
+    ...silk.silkAbilityOptions(s, id, silkPorts),
+    ...silk.silkSinclairOptions(s, id, silkPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -24038,7 +24103,8 @@ function nativePutAttachmentTargets(s: GameState, p: Piece) {
       mutantGenesisPackPorts,
     ) ??
     daredevil.daredevilAttachmentTargets(s, p, ddPorts) ??
-    fnePack.fnePackAttachmentTargets(s, p, fnePackPorts);
+    fnePack.fnePackAttachmentTargets(s, p, fnePackPorts) ??
+    silk.silkAttachmentTargets(s, p, silkPorts);
   if (native !== null)
     return native.filter((t) => playerAttachmentTarget(s, p, t.id));
   const ally = allyUpgradeTargets(s, p);
@@ -24140,6 +24206,7 @@ export function nativePutIntoPlay(
     ...daredevil.daredevilEntered(s, p),
     ...fnePack.fnePackEntered(s, p),
     ...cwh.cwhEntered(s, p, cwhPorts),
+    ...silk.silkEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
     ...phoenix.phoenixCardEntered(s, p),
@@ -25269,6 +25336,71 @@ const cwhPorts: cwh.CwHeroesPorts = {
   maxHP: (s) => maxHP(s),
   allyPower: (s, p, kind) => allyStat(s, p, kind),
   identitySet: (s) => heroCard(s).set_code,
+};
+/** The player who defeats a character with this damage source. */
+function silkDefeater(s: GameState, source: string): string | undefined {
+  if (source === "hero") return s.activePlayerId;
+  if (source.startsWith("hero:")) return source.slice(5);
+  return controller(s, source)?.id;
+}
+const silkPorts: silk.SilkPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: (s) => {
+    revealHidden(s);
+    s.player.deck = shuffle(s, s.player.deck);
+  },
+  enemies: (s, attack) => targets(s, "enemy", attack),
+  schemes: (s, thwart) => targets(s, "scheme", false, thwart),
+  attack: niAttackProgram,
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  canStatus: (s, id, status) => fnePackPorts.canStatus(s, id, status),
+  maxHP: (s) => maxHP(s),
+  recover: (s) => heroStats(s).recover,
+  removeFromGame: (s, id) => movePieceFromPlay(s, id, true),
+  cancelReveal: (s, p) => {
+    removeEncounterInstance(s, p.id);
+    s.queue = s.queue.filter(
+      (e) => !(e.type === "reveal" && e.piece?.id === p.id),
+    );
+  },
+  takeEncounterTop: (s) => drawEncounter(s),
+  returnToHand: (s, id) => msPorts.returnAlly(s, id),
+  putPlayerScheme: (s, p) => nativePutIntoPlay(s, p),
+  attackInstead: (s, request) => {
+    log(
+      s,
+      `${card(find(s, request.enemyId) || request.enemyId).name} attacks instead of scheming.`,
+    );
+    enemyAttack(s, request.enemyId, request.extra, {
+      ...request,
+      kind: "attack",
+    });
+  },
+  cancelActivation: (s, request) => {
+    if (request.after)
+      add(s, {
+        ...request.after,
+        performed: false,
+        damagePlaced: 0,
+        threatPlaced: 0,
+      });
+  },
+  canFlipToHero: (s) =>
+    s.player.form === "alter" && canChangeIdentityForm(s, "hero"),
+  identityCode: (s, playerId) => heroCard(seatView(s, playerId)).code,
+  cardCost: (s, p) => cardCost(s, card(p), p),
+  canPayCard: (s, p) =>
+    canPay(
+      s,
+      cardCost(s, card(p), p),
+      sinisterPlayRequirements(p),
+      p.id,
+      p.code,
+    ),
+  random: (s) => random(s),
 };
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
@@ -27332,6 +27464,8 @@ function enemyATK(s: GameState, p: Piece, originalPlayerId: string): number {
     }) +
     // Cape-Killer: +2 ATK against an Unregistered identity.
     cw.cwEnemyStat(s, p, "attack", originalPlayerId) +
+    // Morlun: +1 ATK for each encounter card tucked under each identity.
+    silk.silkEnemyStat(s, p, "attack") +
     mansionAttack.mansionAttackModifiers(s, p, { isTextBlank }).attack;
   const attachments = enemyAttachmentModifier(s, p.id, "attack");
   const base =
@@ -28047,6 +28181,33 @@ function enemyScheme(
     );
     return;
   }
+  // Ready for a Fight and Investigative Journalism: when an enemy would
+  // scheme during the active player's activation.
+  if (!request?.silkSchemeHandled) {
+    const silkRequest: silk.SilkSchemeRequest = {
+      ...request,
+      enemyId: id,
+      playerId: s.activePlayerId,
+      kind: "scheme",
+      modifier: request?.modifier || 0,
+      silkSchemeHandled: true,
+      extra,
+    };
+    const next = E("ghostNativeEnemyScheme", {
+      id,
+      extra,
+      request: silkRequest,
+      colossusActivationHandled: true,
+    });
+    const options = silk.silkSchemeOptions(s, id, silkRequest, next, silkPorts);
+    if (options.length) {
+      choose(s, "Enemy schemes", `${card(p).name} would scheme.`, [
+        ...options,
+        option("continue", "Continue scheme", [next]),
+      ]);
+      return;
+    }
+  }
   if (!request?.nickInformantHandled && s.minions.some((q) => q.id === id)) {
     const next = E("ghostNativeEnemyScheme", {
       id,
@@ -28177,7 +28338,8 @@ function enemySCH(s: GameState, p: Piece, playerId: string): number {
       hasTrait: (id, trait) => captainPackHasTrait(s, id, trait),
     }) +
     fnePack.fnePackEnemyStat(s, p, "scheme") +
-    cw.cwEnemyStat(s, p, "scheme")
+    cw.cwEnemyStat(s, p, "scheme") +
+    silk.silkEnemyStat(s, p, "scheme")
   );
 }
 /** The highest THW among characters in play (Chameleon). */
@@ -29561,6 +29723,7 @@ function finishAttackAfterDamage(
         heroDefended: target === "hero" && a.defender !== "none",
         basicDefense: !!a.basicDefense,
         defenderDamage: a.damage,
+        heroDefense: a.defense,
         neverBackDownCount:
           (a as typeof a & { neverBackDownCount?: number })
             .neverBackDownCount || 0,
@@ -29710,6 +29873,13 @@ function reveal(
       );
     opts.push(...nickFury.nickFuryRevealOptions(s, p));
     const revealing = s.activePlayerId;
+    // Eidetic Memory: reveal a tucked card from the same set instead.
+    opts.push(
+      ...silk.silkRevealOptions(s, p, revealing).map((o) => ({
+        ...o,
+        effects: o.effects.map((q) => ({ ...q, actorId: revealing })),
+      })),
+    );
     for (const seat of playerOrder(s))
       opts.push(
         ...doctorStrangeTreacheryOptions(seatView(s, seat), p, dsPorts).map(
@@ -30235,6 +30405,7 @@ function reveal(
         ...gol.GOD_OF_LIES_SCRIPT_CODES,
         ...fne.FNE_SCRIPT_CODES,
         ...cw.CIVIL_WAR_SCRIPT_CODES,
+        ...silk.SILK_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -30313,7 +30484,8 @@ function reveal(
         ) ||
         (zemo.ZEMO_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
         (fne.FNE_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
-        (cw.CW_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
+        (cw.CW_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
+        (silk.SILK_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
       if (!s.player.inPlay.some((x) => x.id === p.id)) {
@@ -32252,6 +32424,7 @@ function resolve(s: GameState, e: Effect) {
           gol.godOfLiesReveal(state, piece) ??
           fne.fneReveal(state, piece) ??
           cw.cwReveal(state, piece) ??
+          silk.silkEncounter(state, piece) ??
           collector.collectorReveal(state, piece) ??
           badoon.badoonReveal(state, piece) ??
           redSkull.redSkullReveal(state, piece) ??
@@ -32426,6 +32599,7 @@ function resolve(s: GameState, e: Effect) {
   if (fne.resolveFearNoEvilEffect(s, e, fnePorts)) return;
   if (cw.resolveCivilWarEffect(s, e, cwPorts)) return;
   if (cwh.resolveCwHeroesEffect(s, e, cwhPorts)) return;
+  if (silk.resolveSilkEffect(s, e, silkPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -33799,6 +33973,36 @@ function resolve(s: GameState, e: Effect) {
           break;
         }
       }
+      if (!replaced && !e.silkBasicHandled) {
+        const packet = {
+          ...continuation,
+          grootBasicHandled: true,
+          gmwBasicHandled: true,
+          cwhBasicHandled: true,
+        };
+        const options =
+          power === "attack"
+            ? silk.silkBasicAttackOptions(s, packet, [])
+            : silk.silkBasicThwartOptions(s, packet, []);
+        if (options.length) {
+          choose(
+            s,
+            power === "attack"
+              ? "Basic attack interrupts"
+              : "Basic thwart interrupts",
+            power === "attack"
+              ? "Use Spider Claws before resolving this basic attack?"
+              : "Use Outwit before resolving this basic thwart?",
+            [
+              ...options,
+              option("continue", "Continue", [
+                { ...packet, silkBasicHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
       if (!replaced && power === "attack" && !e.draxBasicHandled) {
         const packet = {
           ...continuation,
@@ -33904,6 +34108,9 @@ function resolve(s: GameState, e: Effect) {
         }
       }
       const metadata = {
+        silkClaws: e.silkClaws,
+        silkOutwit: e.silkOutwit,
+        silkPlayerId: e.silkPlayerId,
         spiderHamPackEntrances: e.spiderHamPackEntrances,
         draxPackLeadingBlows: e.draxPackLeadingBlows,
         venomPackEntrances: e.venomPackEntrances,
@@ -34924,6 +35131,7 @@ function resolve(s: GameState, e: Effect) {
         ...magnetoHero.magnetoHeroSideDefeated(s, p),
         ...daredevil.daredevilSchemeDefeated(s, p),
         ...fnePack.fnePackSchemeDefeated(s, p),
+        ...silk.silkSchemeDefeated(s, p),
       ];
       add(s, ...rewards.map((e) => ({ ...e, abilityControllerId })));
       break;
@@ -35334,6 +35542,12 @@ function resolve(s: GameState, e: Effect) {
       add(s, { ...e, type: "damage", attack: true });
       break;
     case "damage":
+      // Spider Claws: +1 ATK for each tucked card from the attacked
+      // enemy's set.
+      if (e.silkClaws && !e.silkBonusApplied && e.target) {
+        e.amount += silk.silkBasicBonus(s, e).amount;
+        e.silkBonusApplied = true;
+      }
       if (e.attack) {
         const nickAttack = nickFury.nickFuryAttackWindow(s, e, nickFuryPorts);
         if (nickAttack) {
@@ -36357,6 +36571,11 @@ function resolve(s: GameState, e: Effect) {
       }
       break;
     case "thwart": {
+      // Outwit: +1 THW for each tucked card from the thwarted scheme's set.
+      if (e.silkOutwit && !e.silkBonusApplied && e.target) {
+        e.amount += silk.silkBasicBonus(s, e).amount;
+        e.silkBonusApplied = true;
+      }
       // Traffic Jam: an identity with a Vehicle attachment removes threat
       // from it instead.
       const jam = fne.fneThwartTarget(s, e);
@@ -38038,6 +38257,8 @@ function resolve(s: GameState, e: Effect) {
           sinisterPlayerPackPorts,
         ) || []),
       );
+      // Spider-Man 2099: after he uses a basic power.
+      add(s, ...silk.silkAfterAllyBasic(s, p));
       add(
         s,
         ...starLordPack.starLordPackAfterAllyBasic(s, p, {
@@ -39423,6 +39644,7 @@ function resolve(s: GameState, e: Effect) {
             [E("boostAttack")],
             roguePorts,
           ),
+          ...silk.silkDefenseOptions(s, [E("boostAttack")]),
           ...doctorStrangeDefenseOptions(s, [E("boostAttack")], dsPorts),
           ...captainPackExpertDefenseOptions(s, [E("boostAttack")]),
         ];
@@ -40216,6 +40438,22 @@ function resolve(s: GameState, e: Effect) {
             nativeIncomingAttackDamage(s, a),
             [E("damageWindow")],
           ),
+          ...silk
+            .silkDamageOptions(
+              s,
+              undefined,
+              nativeIncomingAttackDamage(s, a),
+              [E("damageWindow")],
+              silkPorts,
+            )
+            .filter((o) => !a.interruptsUsed?.includes(o.id))
+            .map((o) => ({
+              ...o,
+              effects: [
+                E("ms:mark-attack-interrupt", { id: o.id }),
+                ...o.effects,
+              ],
+            })),
         );
       if (heroTarget)
         opts.unshift(
@@ -40436,6 +40674,22 @@ function resolve(s: GameState, e: Effect) {
             excess,
             [E("damageWindow")],
           ),
+          ...silk
+            .silkDamageOptions(
+              s,
+              { type: "damage", kind: "overkill" },
+              excess,
+              [E("damageWindow")],
+              silkPorts,
+            )
+            .filter((o) => !a.interruptsUsed?.includes(o.id))
+            .map((o) => ({
+              ...o,
+              effects: [
+                E("ms:mark-attack-interrupt", { id: o.id }),
+                ...o.effects,
+              ],
+            })),
         );
         opts.unshift(
           ...msMarvelDamageOptions(
@@ -40626,6 +40880,13 @@ function resolve(s: GameState, e: Effect) {
         add(s, ...rogue.rogueAfterAttack(s, e.snapshot || {}), {
           ...e,
           rogueAfterHandled: true,
+        });
+        break;
+      }
+      if (!e.silkAfterHandled) {
+        add(s, ...silk.silkDefenseResponses(s, e.snapshot || {}, silkPorts), {
+          ...e,
+          silkAfterHandled: true,
         });
         break;
       }
@@ -43245,6 +43506,9 @@ export function summarize(s: GameState) {
         p.heroId === echo.ECHO_ID
           ? (seatView(s, p).player.echoTucked || []).map((q) => q.code)
           : undefined,
+      encounterTucked: seatView(s, p).player.encounterTucked?.length
+        ? seatView(s, p).player.encounterTucked!.map((q) => q.code)
+        : undefined,
       exhausted: seatView(s, p).player.exhausted,
       statuses: {
         tough: seatView(s, p).player.tough,

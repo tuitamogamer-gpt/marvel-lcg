@@ -66,6 +66,10 @@ const nativeAliases = new Map<string, string>([
   ["57058", "56076"],
   ["57059", "57016"],
   ["57071", "56166"],
+  // Silk: Not Today!, Spider-Man and Across the Spider-Verse.
+  ["52015", "38016"],
+  ["52022", "27049"],
+  ["52023", "27018"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));
