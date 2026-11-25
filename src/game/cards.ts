@@ -57,6 +57,7 @@ import { cwhHasTrait, cwhHealth, cwhHeroStats, cwhMaxHP } from "./cw-heroes.js";
 import { silkHasTrait, silkHeroStats } from "./silk.js";
 import { bpsHeroStats } from "./black-panther-shuri.js";
 import { falconAllyHealth, falconHeroStats } from "./falcon.js";
+import { winterHealth, winterMaxHP } from "./winter-soldier.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -1060,6 +1061,20 @@ export const HEROES = [
       "Play with the top encounter card faceup, discard it after every Aerial card you play and turn its boost icons into damage, threat removal and ready allies.",
     style: "Encounter deck control · Leadership",
     complexity: 3,
+  },
+  {
+    id: "winter_soldier",
+    code: "54001a",
+    alter: "54001b",
+    name: "Winter Soldier",
+    identity: "Bucky Barnes",
+    aspect: "aggression" as Aspect,
+    color: "#4d6a86",
+    tag: "Strike from the shadows.",
+    description:
+      "Fuel Attack events with Cybernetic Arm, defeat enemies to remove threat and ready again, and arm S.H.I.E.L.D. characters with Bambino and Sidearms.",
+    style: "Attack events · Aggression",
+    complexity: 2,
   },
 ];
 export const VILLAINS = [
@@ -2493,6 +2508,7 @@ export function deckCodes(
       (hero === "silk" && aspect === "protection") ||
       (hero === "black_panther_shuri" && aspect === "justice") ||
       (hero === "falcon" && aspect === "leadership") ||
+      (hero === "winter_soldier" && aspect === "aggression") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -2653,7 +2669,9 @@ export function maxHP(s: GameState) {
     novaIronheartCharacterModifiers(s, "hero").health +
     sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).health +
     captainPackModifiers(s, "hero").hp +
-    cwhMaxHP(s)
+    cwhMaxHP(s) +
+    // Winter Armor and S.H.I.E.L.D. Deputy.
+    winterMaxHP(s)
   );
 }
 export function aerial(s: GameState, visited: string[] = []): boolean {
@@ -3017,6 +3035,8 @@ export function pieceHP(s: GameState, p: Piece) {
     cwhHealth(s, p) +
     growingStrongHealth(s, p) +
     // Spectrum: an energy resource on her tucked card.
-    falconAllyHealth(s, p)
+    falconAllyHealth(s, p) +
+    // Hydra Hit Squad and S.H.I.E.L.D. Deputy.
+    winterHealth(s, p)
   );
 }

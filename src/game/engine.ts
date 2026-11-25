@@ -53,6 +53,7 @@ import * as gs from "./growing-strong.js";
 import * as bps from "./black-panther-shuri.js";
 import * as er from "./extreme-risk.js";
 import * as falcon from "./falcon.js";
+import * as ws from "./winter-soldier.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -675,7 +676,8 @@ function nativeStatusModifiers(s: GameState, p: StatusState) {
     !("code" in p) &&
     (magik.magikStats(s).steady ||
       magnetoHero.magnetoHeroStats(s).steady ||
-      hoodModular.hoodModularSteady(s))
+      hoodModular.hoodModularSteady(s) ||
+      ws.winterSteady(s))
   )
     return { steady: true };
   if (!("code" in p))
@@ -797,7 +799,9 @@ function giveCharacterStatus(
             mansionAttack.mansionAttackModifiers(identity, "hero", {
               isTextBlank,
             }).steady ||
-            hoodModular.hoodModularSteady(s),
+            hoodModular.hoodModularSteady(s) ||
+            // Winter Armor: you gain steady.
+            ws.winterSteady(identity),
         }
       : nativeStatusModifiers(s, p),
   );
@@ -2510,7 +2514,9 @@ function endGame(s: GameState, won: boolean, reason: string) {
 function restrictedLimitExceeded(s: GameState) {
   const restricted = s.player.inPlay.filter(
     (p) =>
-      keyword(p, "Restricted") || (p.code === "44055" && !isTextBlank(s, p)),
+      keyword(p, "Restricted") ||
+      (p.code === "44055" && !isTextBlank(s, p)) ||
+      ws.winterRestricted(s, p),
   );
   const general =
     2 +
@@ -3602,7 +3608,8 @@ function attackExcess(s: GameState, packet: Effect): number {
         mgPack.mutantGenesisPlayerPackAttackEventBonus(
           s,
           s.currentEventId || "",
-        ));
+        ) +
+        ws.winterEventBonus(s, s.currentEventId || ""));
   if (
     !packet.mutantGenesisBonusApplied &&
     ["hero", `hero:${s.activePlayerId}`].includes(source)
@@ -3774,7 +3781,11 @@ function dealDamage(
     n +=
       msMarvelEventAmountModifier(s, s.currentEventId, "damage") +
       Number(s.flags[`niHoned:${s.currentEventId}`] || 0) +
-      mgPack.mutantGenesisPlayerPackAttackEventBonus(s, s.currentEventId || "");
+      mgPack.mutantGenesisPlayerPackAttackEventBonus(
+        s,
+        s.currentEventId || "",
+      ) +
+      ws.winterEventBonus(s, s.currentEventId || "");
   if (
     !traits.noDamageInstance &&
     ["hero", `hero:${s.activePlayerId}`, s.currentEventId].includes(source) &&
@@ -7242,6 +7253,7 @@ function defeatScheme(
       ? [E("forcedResponses", { responses, actorId: s.firstPlayerId })]
       : []),
     ...cable.cableSideDefeated(s, p, source),
+    ...ws.winterSchemeDefeated(s, p, source),
   );
   if (s.villain.hp <= 0) advanceVillain(s);
 }
@@ -7598,6 +7610,8 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       bps.bpsCostModifier(s) +
       // Soup Kitchen: the next ally or support costs 2 less.
       falcon.falconCostModifier(s, c) +
+      // Man on the Wall: the next card you play this phase.
+      ws.winterCostModifier(s) +
       fnePack.fnePackCostModifier(s, c, (trait) =>
         captainPackHasTrait(s, "hero", trait),
       ) +
@@ -7641,6 +7655,8 @@ function captainPackHasTrait(
   if (silk.silkHasTrait(s, target, trait)) return true;
   // Jet Pack: the attached enemy gains the Aerial trait.
   if (techno.technoHasTrait(s, target, trait)) return true;
+  // Winter Mask: Spy; S.H.I.E.L.D. Deputy: S.H.I.E.L.D.
+  if (ws.winterHasTrait(s, target, trait)) return true;
   if (trait === "Aerial" && horsemen.horsemenAerial(s, target)) return true;
   if (db.darkBeastTrait(s, target, trait)) return true;
   if (mdk.modokTrait(s, target, trait)) return true;
@@ -9554,6 +9570,7 @@ function pay(
           warMachinePorts,
         );
         source.exhausted = true;
+        ws.winterResourceSpent(s, source, p.card);
         for (const effect of [
           ...(msSpent || []),
           ...thorResourceSpent(s, source),
@@ -11353,6 +11370,7 @@ export function playable(s: GameState, p: Piece): string | null {
     falcon.falconPlayRestriction(s, p, (id, trait) =>
       captainPackHasTrait(s, id, trait),
     ) ||
+    ws.winterPlayRestriction(s, p, winterPorts) ||
     iceman.icemanPlayRestriction(s, p, icemanPorts) ||
     gambit.gambitPlayRestriction(s, p, gambitPorts) ||
     cyclops.cyclopsPlayRestriction(s, p, cyclopsPorts) ||
@@ -12186,6 +12204,8 @@ function play(
     ...falcon.falconCardPlayed(s, p, (id, trait) =>
       captainPackHasTrait(s, id, trait),
     ),
+    // Man on the Wall: its reduction was for this card.
+    ...ws.winterCardPlayed(s),
   );
   s.flags.basicAttack = false;
   s.flags.heroKill = false;
@@ -12294,6 +12314,7 @@ function play(
       ...silk.silkEntered(s, p),
       ...bps.bpsEntered(s, p),
       ...falcon.falconEntered(s, p, true),
+      ...ws.winterEntered(s, p, fromHand),
       ...deadpool.deadpoolCardEntered(s, p),
       ...cyclops.cyclopsCardEntered(s, p),
       ...phoenix.phoenixCardEntered(s, p),
@@ -12790,6 +12811,7 @@ function event(
     silk.silkEvent(s, p) ??
     bps.bpsEvent(s, p) ??
     falcon.falconEvent(s, p) ??
+    ws.winterEvent(s, p, paid) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -13785,6 +13807,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...er.extremeRiskAbilityOptions(s, id),
     ...falcon.falconAbilityOptions(s, id, falconPorts),
     ...techno.technoAbilityOptions(s, id, technoPorts),
+    ...ws.winterAbilityOptions(s, id, winterPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -15118,10 +15141,14 @@ function countActivationBoost(s: GameState, id: string, after: Effect[]): void {
 const bwPorts: BlackWidowPorts = {
   practicedPlan: nickFury.nickFuryPracticedPlan,
   preparationResolved: (s, p, after) =>
-    blackWidowPreparationResolved(
+    ws.winterPreparationResolved(
       s,
       p,
-      nickFury.nickFuryPreparationResolved(s, p, after),
+      blackWidowPreparationResolved(
+        s,
+        p,
+        nickFury.nickFuryPreparationResolved(s, p, after),
+      ),
     ),
   queue: add,
   choose,
@@ -17280,6 +17307,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...er.extremeRiskAbilityOptions(s, id),
     ...falcon.falconAbilityOptions(s, id, falconPorts),
     ...techno.technoAbilityOptions(s, id, technoPorts),
+    ...ws.winterAbilityOptions(s, id, winterPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -17420,6 +17448,7 @@ const thorPorts: ThorEnginePorts = {
       ...ironspider.ironspiderSinisterEngagementResponses(s, p, playerId),
       E("valkPackEngagementWindow", { id: p.id, actorId: playerId }),
       ...thorEngagementResponses(s, p, old, false),
+      ...ws.winterMinionEngaged(s, p, playerId),
       ...tb.thunderboltsMinionEngaged(s, p, playerId),
       ...cwh.cwhMinionEngaged(s, p, playerId),
     );
@@ -22145,6 +22174,7 @@ function minionEntered(s: GameState, p: Piece) {
     E("valkPackEngagementWindow", { id: p.id }),
     E("minionReactions", { id: p.id }),
     ...thorEngagementResponses(s, p),
+    ...ws.winterMinionEngaged(s, p, s.activePlayerId),
   );
   add(s, ...zola.zolaMinionEntered(s, p));
   add(s, ...badoon.badoonMinionEngaged(s, p));
@@ -24233,7 +24263,9 @@ function nativePutAttachmentTargets(s: GameState, p: Piece) {
     // Wingman: an Aerial ally without a Wingman.
     falcon.falconAttachmentTargets(s, p, (id, trait) =>
       captainPackHasTrait(s, id, trait),
-    );
+    ) ??
+    // Bambino, S.H.I.E.L.D. Sidearm and S.H.I.E.L.D. Deputy.
+    ws.winterAttachmentTargets(s, p, winterPorts);
   if (native !== null)
     return native.filter((t) => playerAttachmentTarget(s, p, t.id));
   const ally = allyUpgradeTargets(s, p);
@@ -24338,6 +24370,7 @@ export function nativePutIntoPlay(
     ...silk.silkEntered(s, p),
     ...bps.bpsEntered(s, p),
     ...falcon.falconEntered(s, p),
+    ...ws.winterEntered(s, p),
     ...deadpool.deadpoolCardEntered(s, p),
     ...cyclops.cyclopsCardEntered(s, p),
     ...phoenix.phoenixCardEntered(s, p),
@@ -24895,6 +24928,7 @@ const nightcrawlerEncounterPorts: nightcrawlerEncounter.NightcrawlerEncounterPor
           ...spiderHam.spiderHamMinionEngaged(s, p),
           E("valkPackEngagementWindow", { id: p.id }),
           ...thorEngagementResponses(s, p),
+          ...ws.winterMinionEngaged(s, p, playerId),
         );
         activateSeat(s, original);
         if (
@@ -25716,6 +25750,56 @@ const technoPorts: techno.TechnoPorts = {
     return p ? enemySCH(s, p, s.activePlayerId) : 0;
   },
 };
+const winterPorts: ws.WinterPorts = {
+  ...mutagenPorts,
+  log: (s, text, kind) => log(s, text, kind),
+  revealHidden,
+  shuffleDeck: (s, playerId) => {
+    revealHidden(s);
+    const view = seatView(s, playerId);
+    view.player.deck = shuffle(s, view.player.deck);
+  },
+  heroName: (s, playerId) => heroCard(seatView(s, playerId)).name,
+  hasTrait: (s, id, trait) => captainPackHasTrait(s, id, trait),
+  cardCost: (s, p) => cardCost(s, card(p), p),
+  requirements: (p) => sinisterPlayRequirements(p),
+  canPutIntoPlay: (s, p) => nativeCanPutIntoPlay(s, p),
+  putIntoPlay: (s, p, attachedTo) => {
+    p.ownerId ||= s.activePlayerId;
+    nativePutIntoPlay(s, p, attachedTo);
+  },
+  attachUpgrade: (s, id, target) => attachPackUpgrade(s, id, target),
+  canChangeToAlter: (s, playerId) =>
+    canChangeIdentityForm(seatView(s, playerId), "alter"),
+  attackAvailable: (s, token, attackerId) =>
+    mutantGenesisPackPorts.attackAvailable(s, {
+      token,
+      attackerId,
+      playerId: s.activePlayerId,
+      stage: "attacks",
+    }),
+  canDefend: (s, attackerId) => !defenseBlocked(s, attackerId),
+  claimDefense: (s) => {
+    const a = s.attack;
+    if (!a || defenseBlocked(s, a.attacker)) return;
+    if (!a.defender || a.defender === "none") {
+      a.defender = "hero";
+      a.basicDefense = false;
+      a.defense = 0;
+      a.targetPlayerId = s.activePlayerId;
+      a.eventDefense = true;
+      add(s, E("quicksilverLateDefense"));
+    }
+  },
+  preventAttack: (s) => {
+    if (s.attack) s.attack.preventAllDamage = true;
+  },
+  preparationResolved: (s, p, after) =>
+    bwPorts.preparationResolved!(s, p, after),
+  practicedPlan: (s, p, after) => nickFury.nickFuryPracticedPlan(s, p, after),
+  reveal: (s, p, playerId) => blackWidowVillainPorts.reveal(s, p, playerId),
+  form: (s, playerId) => seatView(s, playerId).player.form,
+};
 const cwPorts: cw.CivilWarPorts = {
   ...mutagenPorts,
   log: (s, text, kind) => log(s, text, kind),
@@ -25985,10 +26069,14 @@ const nickFuryPorts: nickFury.NickFuryPorts = {
   cancelReveal: bwPorts.cancelEncounter,
   prevent: bwPorts.preventDamage,
   preparationsResolved: (s, p, after) =>
-    blackWidowPreparationResolved(
+    ws.winterPreparationResolved(
       s,
       p,
-      nickFury.nickFuryPreparationResolved(s, p, after),
+      blackWidowPreparationResolved(
+        s,
+        p,
+        nickFury.nickFuryPreparationResolved(s, p, after),
+      ),
     ),
   attackProgram: bwPorts.attackProgram,
   changeForm: (s) => {
@@ -26649,6 +26737,7 @@ const mutantGenesisPackPorts: mgPack.MutantGenesisPlayerPackPorts = {
   attackEventTotalBonus: (s, eventId) =>
     Number(s.flags[`gambitEvent:${eventId}`] || 0) +
     mgPack.mutantGenesisPlayerPackAttackEventBonus(s, eventId) +
+    ws.winterEventBonus(s, eventId) +
     Number(s.flags[`niHoned:${eventId}`] || 0) +
     msMarvelEventAmountModifier(s, eventId, "damage"),
   choose,
@@ -26986,6 +27075,8 @@ function mutantGenesisAttackOptions(
       seat.id === (a.targetPlayerId || s.activePlayerId)
     )
       opts.push(...mariaHill.mariaHillLmdOptions(view, after));
+    if (stage === "attacks")
+      opts.push(...ws.winterAttackOptions(view, after, winterPorts));
     if (stage === "attacks")
       opts.push(
         ...angel.angelDefenseOptions(view, after, angelPorts),
@@ -27789,6 +27880,8 @@ function enemyATK(s: GameState, p: Piece, originalPlayerId: string): number {
     mdk.modokEnemyStat(s, p, "attack") +
     // Tech-Pac: +1 ATK for each other Tech attachment.
     techno.technoEnemyAttack(s, p) +
+    // Hydra Hit Squad: each Hydra minion gets +1 ATK.
+    ws.winterEnemyAttack(s, p) +
     tb.thunderboltsEnemyStat(
       s,
       p,
@@ -29834,6 +29927,17 @@ function finishAttackAfterDamage(
               !find(s, target),
             boostCodes: a.boostCodes || [],
           }),
+          ...ws.winterAfterAttack(s, {
+            token: a.id!,
+            attackerId: a.attacker,
+            textBlank: !p || isTextBlank(s, p),
+            defeatedAlly:
+              target !== "hero" &&
+              !target.startsWith("hero:") &&
+              before > 0 &&
+              a.gmwReturnedDefender !== target &&
+              !find(s, target),
+          }),
           ...hela.helaAfterAttack(s, {
             token: a.id!,
             attackerId: a.attacker,
@@ -30780,6 +30884,7 @@ function reveal(
         ...er.EXTREME_RISK_CODES,
         ...falcon.FALCON_ENCOUNTER_CODES,
         ...techno.TECHNO_CODES,
+        ...ws.WINTER_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -31181,6 +31286,8 @@ function reveal(
       er.extremeRiskEncounter(s, p) ??
       // Jet Pack and Tech-Pac: attach to Fixer, otherwise to the villain.
       techno.technoEncounter(s, p) ??
+      // High-Tech Armament: attach to Crossbones, otherwise to the villain.
+      ws.winterEncounter(s, p) ??
       domino.dominoEncounter(s, p) ??
       gambit.gambitEncounter(s, p) ??
       cyclops.cyclopsEncounterReveal(s, p) ??
@@ -31307,6 +31414,7 @@ function reveal(
     cwh.cwhEncounter(s, p) ??
     er.extremeRiskEncounter(s, p) ??
     techno.technoEncounter(s, p) ??
+    ws.winterEncounter(s, p) ??
     domino.dominoEncounter(s, p) ??
     psylocke.psylockeEncounterReveal(s, p) ??
     bishop.bishopEncounter(s, p) ??
@@ -31665,6 +31773,10 @@ function obligation(s: GameState, p: Piece) {
   }
   if (p.code === cwh.IN_TOO_DEEP || p.code === cwh.COMPLICATED_LINEAGE) {
     add(s, ...cwh.cwhObligation(s, p)!);
+    return;
+  }
+  if (p.code === ws.RED_ROOM_PROGRAMMING) {
+    add(s, ...ws.winterObligation(s, p)!);
     return;
   }
   const second: Effect[] =
@@ -33002,6 +33114,7 @@ function resolve(s: GameState, e: Effect) {
   if (er.resolveExtremeRiskEffect(s, e, erPorts)) return;
   if (falcon.resolveFalconEffect(s, e, falconPorts)) return;
   if (techno.resolveTechnoEffect(s, e, technoPorts)) return;
+  if (ws.resolveWinterEffect(s, e, winterPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -34056,6 +34169,7 @@ function resolve(s: GameState, e: Effect) {
         ...falcon.falconCardPlayed(s, p, (id, trait) =>
           captainPackHasTrait(s, id, trait),
         ),
+        ...ws.winterCardPlayed(s),
       );
       break;
     }
@@ -34439,6 +34553,31 @@ function resolve(s: GameState, e: Effect) {
               ...options,
               option("continue", "Continue", [
                 { ...packet, falconBasicHandled: true },
+              ]),
+            ],
+          );
+          break;
+        }
+      }
+      if (!replaced && power === "attack" && !e.winterBasicHandled) {
+        const packet = {
+          ...continuation,
+          grootBasicHandled: true,
+          gmwBasicHandled: true,
+          cwhBasicHandled: true,
+          silkBasicHandled: true,
+          falconBasicHandled: true,
+        };
+        const options = ws.winterBasicAttackOptions(s, packet);
+        if (options.length) {
+          choose(
+            s,
+            "Basic attack interrupts",
+            "Use Winter Rifle, Bambino or S.H.I.E.L.D. Sidearm before resolving this basic attack?",
+            [
+              ...options,
+              option("continue", "Continue", [
+                { ...packet, winterBasicHandled: true },
               ]),
             ],
           );
@@ -35042,6 +35181,13 @@ function resolve(s: GameState, e: Effect) {
           e.wasMinion && !find(s, e.target),
           true,
         ),
+        // Lethal Protector, Silent Infiltration and Winter Mask.
+        ...ws.winterAfterHeroAttack(
+          s,
+          e.wasMinion
+            ? !find(s, e.target)
+            : !!e.defeatedCode && find(s, e.target)?.code !== e.defeatedCode,
+        ),
         ...thorAfterHeroAttack(s, {
           target: e.target,
           defeatedMinion: e.wasMinion && !find(s, e.target),
@@ -35195,6 +35341,7 @@ function resolve(s: GameState, e: Effect) {
         if (e.actorId || p.ownerId) activateSeat(s, e.actorId || p.ownerId);
         mtsPlayerPack.mtsPlayerPackEventFinished(s, p);
         mgPack.mutantGenesisPlayerPackEventFinished(s, p.id);
+        ws.winterEventFinished(s, p.id);
         add(
           s,
           ...angel.angelEventFinished(s, p, angelPorts),
@@ -35893,7 +36040,8 @@ function resolve(s: GameState, e: Effect) {
             .filter(
               (p) =>
                 (keyword(p, "Restricted") ||
-                  (p.code === "44055" && !isTextBlank(s, p))) &&
+                  (p.code === "44055" && !isTextBlank(s, p)) ||
+                  ws.winterRestricted(s, p)) &&
                 !isPermanent(card(p)),
             )
             .map((p) =>
@@ -37947,6 +38095,27 @@ function resolve(s: GameState, e: Effect) {
             ...options,
             option("continue", "Continue", [packet]),
           ]);
+          break;
+        }
+      }
+      if (attack && !e.winterAllyHandled && !p.stunned) {
+        const packet = {
+          ...e,
+          amount: e.amount ?? allyStat(s, p, "attack"),
+        };
+        const options = ws.winterAllyAttackOptions(s, p, packet);
+        if (options.length) {
+          choose(
+            s,
+            "Basic attack interrupts",
+            "Use Bambino or S.H.I.E.L.D. Sidearm before this attack?",
+            [
+              ...options,
+              option("continue", "Continue", [
+                { ...packet, winterAllyHandled: true },
+              ]),
+            ],
+          );
           break;
         }
       }
@@ -43543,6 +43712,8 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...er.extremeRiskAbilityOptions(s, p.id),
               // Tech-Pac: exhaust characters to discard it.
               ...techno.technoAbilityOptions(s, p.id, technoPorts),
+              // High-Tech Armament: exhaust a character to discard it.
+              ...ws.winterAbilityOptions(s, p.id, winterPorts),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

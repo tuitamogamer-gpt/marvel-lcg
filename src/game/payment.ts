@@ -63,6 +63,7 @@ import { doctorStrangeResourceSources } from "./doctor-strange.js";
 import { msMarvelResourceSources } from "./ms-marvel.js";
 import { rulesCode } from "./rules-code.js";
 import { falconReserveSources, falconResourceSources } from "./falcon.js";
+import { winterResourceSources } from "./winter-soldier.js";
 import { CARDS, card, heroCard, resources, maxHP } from "./cards.js";
 import { allInPlay, playerOrder, seatView } from "./team.js";
 import { captainResourceSources } from "./captain-america.js";
@@ -284,6 +285,8 @@ function localPaymentSources(
   sources.push(...captainResourceSources(s));
   // Falcon's Flock: a bird counter for an energy resource for an Aerial card.
   sources.push(...falconResourceSources(s, targetCode));
+  // Cybernetic Arm: a wild resource for an Attack event.
+  sources.push(...winterResourceSources(s, targetCode));
   sources.push(...hulkResourceSources(s));
   sources.push(
     ...captainPackResourceSources(s),

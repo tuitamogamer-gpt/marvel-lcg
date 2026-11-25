@@ -77,6 +77,9 @@ const nativeAliases = new Map<string, string>([
   ["53014", "17011"],
   ["53016", "29014"],
   ["53028", "42022"],
+  // Winter Soldier: One by One and Nick Fury, Sr.
+  ["54015", "28014"],
+  ["54021", "50054"],
 ]);
 for (const card of catalog as Card[]) {
   const canonical = fingerprints.get(fingerprint(card));

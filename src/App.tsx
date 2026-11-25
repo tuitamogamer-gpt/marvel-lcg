@@ -43,6 +43,7 @@ import { SILK_ID, SILK_TUCK_LIMIT } from "./game/silk";
 import { ATLAS, ATLAS_LIMIT, GROW_INVULNERABLE } from "./game/growing-strong";
 import { ENERGY_TRUNCHEON } from "./game/extreme-risk";
 import { TECH_PAC } from "./game/techno";
+import { HIGH_TECH_ARMAMENT } from "./game/winter-soldier";
 import {
   RESOURCE_RESERVE,
   SPECTRUM_ALLY,
@@ -4651,7 +4652,14 @@ function PaymentDecision({
         </span>
       </div>
       <div className="payment-workspace">
-        <aside className="payment-target">
+        <aside
+          className="payment-target"
+          // A payment without a card to read keeps its scrollable summary
+          // reachable from the keyboard.
+          {...(subject
+            ? {}
+            : { tabIndex: 0, "aria-label": `Paying for ${p.title}` })}
+        >
           <span className="small-label">
             {p.abilityCost
               ? "YOU ARE USING AN ABILITY"
@@ -7111,6 +7119,8 @@ function AttachedCards({
                 ENERGY_TRUNCHEON,
                 // Falcon's pack: Tech-Pac.
                 TECH_PAC,
+                // Winter Soldier's nemesis set: High-Tech Armament.
+                HIGH_TECH_ARMAMENT,
               ].includes(p.code)
                 ? abilityOptions(game, p)
                 : []),

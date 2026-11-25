@@ -271,7 +271,8 @@ export function novaIronheartPackEvent(
   p: Piece,
   _paid: Resource[] = [],
 ): Effect[] | null {
-  switch (p.code) {
+  // One by One's reprint (Winter Soldier's 54015) shares its rules.
+  switch (rulesCode(p)) {
     case "28012":
       return [P("attack", { id: p.id, amount: 4 })];
     case "28013":

@@ -114,6 +114,7 @@ import { BPS_ALL_SCRIPT_CODES } from "../src/game/black-panther-shuri";
 import { EXTREME_RISK_CODES } from "../src/game/extreme-risk";
 import { FALCON_ALL_SCRIPT_CODES } from "../src/game/falcon";
 import { TECHNO_CODES } from "../src/game/techno";
+import { WINTER_ALL_SCRIPT_CODES } from "../src/game/winter-soldier";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -230,6 +231,12 @@ const badoonCodes = new Set<string>([
   ...FALCON_ALL_SCRIPT_CODES,
   // Falcon's pack: the Techno modular set.
   ...TECHNO_CODES,
+  // Winter Soldier, his starter deck's aggression and basic cards, the pack's
+  // other cards and two reprints. Electrical Discharge, One by One and Hydra
+  // Mercenary were already executable.
+  ...WINTER_ALL_SCRIPT_CODES.filter(
+    (code) => !["54006", "54015", "54031"].includes(code),
+  ),
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -610,6 +617,7 @@ describe("complete expansion rules inventory", () => {
       ["silk", "silk"],
       ["bp", "black_panther_shuri"],
       ["falcon", "falcon"],
+      ["winter", "winter_soldier"],
     ])
       expect(
         inventory.heroes.find(
@@ -650,10 +658,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4126);
-    expect(coverage.unsupportedFaces).toBe(425);
-    expect(coverage.dedicatedFaces).toBe(3688);
-    expect(coverage.registeredHeroIds).toHaveLength(64);
+    expect(coverage.executableFaces).toBe(4154);
+    expect(coverage.unsupportedFaces).toBe(397);
+    expect(coverage.dedicatedFaces).toBe(3719);
+    expect(coverage.registeredHeroIds).toHaveLength(65);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -997,6 +1005,33 @@ describe("complete expansion rules inventory", () => {
       installedUnsupportedDependencies: [],
     });
     for (const code of [...FALCON_ALL_SCRIPT_CODES, ...TECHNO_CODES])
+      expect(hasExecutableScript(code), code).toBe(true);
+  });
+  it("covers Winter Soldier's hero pack but its Whiteout modular set: his nemesis set, starter deck and the pack's other cards", () => {
+    const winter = inventory.installedRegistryCoverage.products.find(
+      (pack: { code: string }) => pack.code === "winter",
+    );
+    expect(winter).toMatchObject({
+      faceCount: 38,
+      executableFaces: 34,
+      installedCardClosure: false,
+    });
+    expect(winter.unsupportedFaceCodes).toEqual([
+      "54034",
+      "54035",
+      "54036",
+      "54037",
+    ]);
+    expect(
+      inventory.heroes.find(
+        (hero: { id: string }) => hero.id === "winter:winter_soldier",
+      ),
+    ).toMatchObject({
+      registeredHeroIds: ["winter_soldier"],
+      installedCardClosure: true,
+      installedUnsupportedDependencies: [],
+    });
+    for (const code of WINTER_ALL_SCRIPT_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
   });
   it("closes the Age of Apocalypse hero slice, Standard III, Unus, Four Horsemen, Apocalypse, Dark Beast, En Sabah Nur and both complete retail Hero Packs", () => {
@@ -1528,6 +1563,9 @@ describe("complete expansion rules inventory", () => {
         34 -
         // Falcon's pack: the Techno modular set.
         5 -
+        // Winter Soldier, his nemesis set, his starter deck's aggression and
+        // basic cards and the pack's other cards, with two reprints.
+        28 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2131,7 +2169,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(188);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(189);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

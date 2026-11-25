@@ -186,6 +186,7 @@ export function deckErrors(
       "silk",
       "black_panther_shuri",
       "falcon",
+      "winter_soldier",
     ].includes(heroId)
   ) {
     const selected = chosenAspects || heroDeckAspects(heroId, codes, aspect);

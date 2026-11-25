@@ -1,6 +1,7 @@
 import { card } from "./card-definitions.js";
 import { isTextBlank } from "./card-text.js";
 import { consumeStatus } from "./keywords.js";
+import { rulesCode } from "./rules-code.js";
 import { deadpoolTriggeredBlocked } from "./deadpool.js";
 import { allInPlay, playerOrder, seatView } from "./team.js";
 import type { PaymentSource } from "./payment.js";
@@ -542,12 +543,20 @@ export function nickFuryAllyEntered(
   p: Piece,
   ports: NickFuryPorts,
 ): Effect[] | null {
-  if (p.code !== "50054") return null;
+  if (rulesCode(p) !== "50054") return null;
   if (deadpoolTriggeredBlocked(s)) return [];
   return [N("senior", { id: p.id })];
 }
 export function nickFuryRoundEnded(s: GameState): Effect[] {
-  return live(s, "50054").map((p) => E("discardPiece", { id: p.id }));
+  // Nick Fury, Sr. and his reprints.
+  return s.player.inPlay
+    .filter(
+      (p) =>
+        rulesCode(p) === "50054" &&
+        !isTextBlank(s, p) &&
+        !deadpoolTriggeredBlocked(s),
+    )
+    .map((p) => E("discardPiece", { id: p.id }));
 }
 export function nickFuryDamaged(
   s: GameState,

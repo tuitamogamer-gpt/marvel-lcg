@@ -95,6 +95,7 @@ import { BPS_ALL_SCRIPT_CODES } from "./black-panther-shuri.js";
 import { EXTREME_RISK_CODES } from "./extreme-risk.js";
 import { FALCON_ALL_SCRIPT_CODES } from "./falcon.js";
 import { TECHNO_CODES } from "./techno.js";
+import { WINTER_ALL_SCRIPT_CODES } from "./winter-soldier.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -262,6 +263,7 @@ export const SCRIPTED_HERO_IDS = new Set([
   "silk",
   "black_panther_shuri",
   "falcon",
+  "winter_soldier",
 ]);
 export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...NIGHTCRAWLER_SCRIPT_CODES,
@@ -452,6 +454,10 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...FALCON_ALL_SCRIPT_CODES,
   // Falcon's pack: the Techno modular set.
   ...TECHNO_CODES,
+  // Winter Soldier, his starter deck's aggression and basic cards and the
+  // pack's other cards; One by One and Nick Fury, Sr. reprint 28014 and
+  // 50054.
+  ...WINTER_ALL_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",
