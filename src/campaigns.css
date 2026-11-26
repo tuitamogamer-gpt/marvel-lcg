@@ -288,3 +288,22 @@
 .campaign-market-row select {
   max-width: 100%;
 }
+/* Mutant Genesis: each player's role, upgrade and role-building cards. */
+.mgc-setup {
+  display: grid;
+  gap: 12px;
+}
+.mgc-seat {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  border-left: 3px solid #2f6d3a;
+  padding-left: 12px;
+}
+.mgc-seat .campaign-field {
+  margin: 6px 0;
+}
+.mgc-seat small,
+.mgc-setup > small {
+  color: #48566b;
+}

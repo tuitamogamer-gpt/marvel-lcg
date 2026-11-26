@@ -115,6 +115,8 @@ export interface Piece {
   stormControlled?: boolean;
   /** Malice (NeXt Evolution campaign): the controlled minion is Possessed. */
   necPossessed?: boolean;
+  /** Nimrod: the damage taken this phase (at most 3). */
+  mgcTaken?: { key: string; n: number };
   /** Monotonic entry order of a physical control-changing attachment. */
   controlOrder?: number;
   /** Karma is a continuing control source, not an attached upgrade. */
@@ -218,6 +220,12 @@ export interface Prompt {
   selectAction?: Effect;
 }
 export interface Attack {
+  /** Determined Defense: this attack removes threat from the main scheme
+   * instead of dealing damage. */
+  mgcDetermined?: boolean;
+  mgcDeterminedHandled?: boolean;
+  /** Brazen Defense was used against this attack. */
+  mgcBrazen?: boolean;
   /** Civil War: boost icons that boost cards gained by their abilities. */
   cwExtraIcons?: Record<string, number>;
   /** Civil War: Finesse's skill counters this attack removed. */
@@ -340,6 +348,8 @@ export interface GameState {
   smCampaign?: import("./sm-campaign.js").SmCampaignState;
   /** The NeXt Evolution campaign's state for this game. */
   necCampaign?: import("./next-evol-campaign.js").NecCampaignState;
+  /** The Mutant Genesis campaign's state for this game. */
+  mutgenCampaign?: import("./mutgen-campaign.js").MgcCampaignState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */

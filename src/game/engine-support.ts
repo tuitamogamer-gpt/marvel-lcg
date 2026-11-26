@@ -107,6 +107,7 @@ import { GMW_CAMPAIGN_SCRIPT_CODES } from "./gmw-campaign.js";
 import { MTS_CAMPAIGN_SCRIPT_CODES } from "./mts-campaign.js";
 import { SM_CAMPAIGN_SCRIPT_CODES } from "./sm-campaign.js";
 import { NEC_CAMPAIGN_SCRIPT_CODES } from "./next-evol-campaign.js";
+import { MGC_SCRIPT_CODES } from "./mutgen-campaign.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -494,6 +495,7 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...MTS_CAMPAIGN_SCRIPT_CODES,
   ...SM_CAMPAIGN_SCRIPT_CODES,
   ...NEC_CAMPAIGN_SCRIPT_CODES,
+  ...MGC_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",

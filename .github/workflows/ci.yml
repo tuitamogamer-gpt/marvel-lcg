@@ -156,6 +156,8 @@ jobs:
             scripts: test:sm-campaign
           - group: next-evol-campaign
             scripts: test:next-evol-campaign
+          - group: mutgen-campaign
+            scripts: test:mutgen-campaign
           - group: zola
             scripts: test:zola
           - group: red-skull

@@ -56,6 +56,7 @@ import { isTextBlank } from "./card-text.js";
 import { MILANO, badoonMilanoSource } from "./badoon.js";
 import { godOfLiesResourceSources } from "./god-of-lies.js";
 import { echoReservedReflexes, echoSignLanguageSources } from "./echo.js";
+import { mgcResourceSources } from "./mutgen-campaign.js";
 import { hawkeyeResourceSources } from "./hawkeye.js";
 import { spiderWomanResourceSources } from "./spider-woman.js";
 import { blackWidowResourceSources } from "./black-widow.js";
@@ -474,6 +475,11 @@ export function paymentSources(
               }
             : source,
         );
+    // War Cry, Improvisation, Bodyguard and Fortitude (Hero Resource): 2
+    // wild resources for an event with one of their traits.
+    for (const source of mgcResourceSources(s, targetCode))
+      if (!sources.some((existing) => existing.id === source.id))
+        sources.push(source);
   }
   return sources.filter(
     (source) =>

@@ -12,14 +12,14 @@ Before each scenario the group chooses a **campaign player side scheme** on the 
 
 ## The campaign player side schemes
 
-| Scheme             | Encounter card  | Environment                                                                                                    |
-| ------------------ | --------------- | -------------------------------------------------------------------------------------------------------------- |
-| Assemble the Team  | Malice          | Team Assembled: each player may put an ally with a printed cost of 3 or less into play from deck or discard.   |
-| Establish Safehouse | Vanisher        | Safehouse Established: the first player puts the Safehouse support into play.                                  |
-| Gear Up            | Overburdened    | Geared Up: each player shuffles a Pouches into their deck.                                                     |
-| Mission Prep       | Scrambler       | Mission Prepped: each player puts an upgrade with a printed cost of 2 or less into play from deck or discard.  |
-| Practice Maneuvers | Lady Mastermind | Practiced Maneuvers: each event with a printed cost of 3 or more costs 1 less.                                 |
-| Prepare Defenses   | Under Pressure  | Prepared Defenses: each hero gets +1 DEF and retaliate 1.                                                      |
+| Scheme              | Encounter card  | Environment                                                                                                   |
+| ------------------- | --------------- | ------------------------------------------------------------------------------------------------------------- |
+| Assemble the Team   | Malice          | Team Assembled: each player may put an ally with a printed cost of 3 or less into play from deck or discard.  |
+| Establish Safehouse | Vanisher        | Safehouse Established: the first player puts the Safehouse support into play.                                 |
+| Gear Up             | Overburdened    | Geared Up: each player shuffles a Pouches into their deck.                                                    |
+| Mission Prep        | Scrambler       | Mission Prepped: each player puts an upgrade with a printed cost of 2 or less into play from deck or discard. |
+| Practice Maneuvers  | Lady Mastermind | Practiced Maneuvers: each event with a printed cost of 3 or more costs 1 less.                                |
+| Prepare Defenses    | Under Pressure  | Prepared Defenses: each hero gets +1 DEF and retaliate 1.                                                     |
 
 The chosen scheme enters play with 4 threat per player and does not count against the player side scheme limit. When it is defeated it flips: its environment enters play (the first four with 1 counter, spent by their Action, which any player may trigger). Every scheme marked as chosen adds its encounter card to the encounter deck, this scenario's included. If the players win with a campaign environment in play, it is marked _Earned_ and enters play at the start of every later scenario; a scheme left undefeated at the win is removed from the campaign.
 
@@ -63,7 +63,7 @@ Lady Mastermind, Malice, Scrambler, Vanisher, Under Pressure and Overburdened ar
 - Team Assembled and Mission Prepped offer one card per title; an upgrade that attaches asks for its target.
 - Safehouse's Alter-Ego Action is printed for any player; the board offers it to its controller, since other players' cards are shown for inspection only.
 - Hope Summers's gained traits answer trait checks made through the engine's trait rules; cards that read printed traits alone do not see them.
-- The other official campaigns, Future Past and the versus mode remain unsupported; The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow and Sinister Motives have their own ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md)).
+- The other official campaigns and the versus mode remain unsupported; The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives and Mutant Genesis have their own ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [mutgen-campaign.md](mutgen-campaign.md)).
 
 ## Verification
 

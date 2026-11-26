@@ -42,6 +42,7 @@ import {
   isPermanent,
   validateHeroDeck,
 } from "../src/game/hero-runtime.js";
+import { MGC_SCRIPT_CODES } from "../src/game/mutgen-campaign.js";
 import { hasCoreScript, rulesCode } from "../src/game/rules-code.js";
 import { hasExecutableScript } from "../src/game/script-registry.js";
 import { identityMatch, uniqueMatches } from "../src/game/unique.js";
@@ -352,7 +353,7 @@ for (const spec of specs)
   });
 
 describe("Mutant Genesis printed scope and physical forms", () => {
-  it("retains the sixty-two original hero-scope faces and unsupported later box content", () => {
+  it("retains the sixty-two original hero-scope faces and scripts the campaign's later box content", () => {
     const scoped = catalog.filter(
       (c) => c.pack_code === "mut_gen" && c.position <= 59,
     );
@@ -375,16 +376,21 @@ describe("Mutant Genesis printed scope and physical forms", () => {
         !Object.hasOwn(coreAliases, c.code),
       );
     }
-    for (const c of catalog.filter(
+    const later = catalog.filter(
       (c) =>
         c.pack_code === "mut_gen" &&
         c.position > 137 &&
         c.set_code !== "acolytes" &&
-        c.set_code !== "magneto_villain" &&
-        c.code !== "32172b",
-    )) {
-      expect(hasExecutableScript(c.code), c.code).toBe(false);
-      expect(EXPLICIT_CARD_SCRIPTS.has(c.code), c.code).toBe(false);
+        c.set_code !== "magneto_villain",
+    );
+    const campaign = new Set<string>(MGC_SCRIPT_CODES);
+    expect(later).toHaveLength(35);
+    expect(campaign.size).toBe(34);
+    for (const c of later) {
+      // Magneto (32172b) is Master Mold's ally; the campaign reuses him.
+      expect(campaign.has(c.code), c.code).toBe(c.code !== "32172b");
+      expect(hasExecutableScript(c.code), c.code).toBe(true);
+      expect(EXPLICIT_CARD_SCRIPTS.has(c.code), c.code).toBe(true);
     }
   });
 

@@ -7,6 +7,7 @@ import { countsFor } from "../src/game/decks.js";
 import { dispatch, newGame, schemeLimit } from "../src/game/engine.js";
 import { EXPLICIT_CARD_SCRIPTS } from "../src/game/engine-support.js";
 import { hasExecutableScript } from "../src/game/script-registry.js";
+import { MGC_SCRIPT_CODES } from "../src/game/mutgen-campaign.js";
 import { BROTHERHOOD_SCRIPT_CODES } from "../src/game/brotherhood.js";
 import { MYSTIQUE_SCRIPT_CODES } from "../src/game/mystique.js";
 import { SABRETOOTH_SCRIPT_CODES } from "../src/game/sabretooth.js";
@@ -130,6 +131,8 @@ describe("Sabretooth original retail source contract", () => {
       expect(hasExecutableScript(code), code).toBe(true);
       expect(EXPLICIT_CARD_SCRIPTS.has(code), code).toBe(true);
     }
+    // The later faces are the campaign's cards and the Future Past set, with
+    // the Mutant Genesis campaign's rules (src/game/mutgen-campaign.ts).
     for (const c of catalog.filter(
       (c) =>
         c.pack_code === "mut_gen" &&
@@ -138,7 +141,11 @@ describe("Sabretooth original retail source contract", () => {
         c.set_code !== "magneto_villain" &&
         c.code !== "32172b",
     ))
-      expect(hasExecutableScript(c.code), c.code).toBe(false);
+      expect(
+        (MGC_SCRIPT_CODES as readonly string[]).includes(c.code) &&
+          hasExecutableScript(c.code),
+        c.code,
+      ).toBe(true);
     expect(MODULES.filter((m) => m.id === "future_past")).toEqual([]);
   });
 

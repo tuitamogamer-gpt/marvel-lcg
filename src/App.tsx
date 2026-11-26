@@ -17,6 +17,7 @@ import {
   type Campaign,
   type CampaignStage,
   type CampaignLibrary,
+  type MgcLaunchChoices,
 } from "./campaigns";
 import {
   magikRevealedTop,
@@ -1835,7 +1836,7 @@ export default function App() {
     name: string,
     stages: CampaignStage[],
     official?: {
-      id: "rors" | "gmw" | "mts" | "sm" | "next_evol";
+      id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen";
       expert: boolean;
     },
   ) {
@@ -1892,6 +1893,7 @@ export default function App() {
     heal: boolean[] = [],
     kreeSupremacy = false,
     scheme?: string,
+    mgc?: MgcLaunchChoices,
   ) {
     const c = campaignsRef.current.find((c) => c.id === id);
     if (!c || campaignLibrary.warning) return;
@@ -1939,7 +1941,12 @@ export default function App() {
       const next =
         latest.game && !["won", "lost"].includes(latest.game.phase)
           ? latest
-          : launchCampaign(latest, pacing, { heal, kreeSupremacy, scheme });
+          : launchCampaign(latest, pacing, {
+              heal,
+              kreeSupremacy,
+              scheme,
+              mgc,
+            });
       saveCampaignLibrary(
         campaignsRef.current.map((entry) => (entry.id === id ? next : entry)),
       );

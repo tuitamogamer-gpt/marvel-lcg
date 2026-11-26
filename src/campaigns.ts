@@ -49,6 +49,16 @@ import {
   necCampaignOutcome,
   type NecCampaignSetup,
 } from "./game/next-evol-campaign";
+import {
+  CAPTIVE_ALLIES,
+  FUTURE_PAST,
+  MGC_ROLES,
+  MGC_ROLE_ASPECTS,
+  MGC_ROLE_UPGRADES,
+  mgcOutcome,
+  type MgcCampaignSetup,
+  type MgcRole,
+} from "./game/mutgen-campaign";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -305,12 +315,69 @@ export interface NecOfficialCampaign {
   /** Every scenario won, or the expert campaign lost to Stryfe. */
   status?: "won" | "lost";
 }
+/** Mutant Genesis's campaign: its five scenarios, in order. */
+export const MUT_GEN_CAMPAIGN_VILLAINS = [
+  "sabretooth",
+  "project_wideawake",
+  "master_mold",
+  "mansion_attack",
+  "magneto",
+] as const;
+export interface MgcCampaignPlayer {
+  /** The campaign role chosen when setting up Sabretooth. */
+  role?: MgcRole;
+  /** Expert campaign: the remaining hit points recorded after the last win. */
+  hp?: number;
+  /** Expert campaign: defeated in the last win; this player rejoins the next
+   * scenario by placing an acceleration token on the main scheme. */
+  defeated?: boolean;
+  /** The role upgrades removed from the campaign (each began a won game in
+   * play). */
+  usedUpgrades: string[];
+  /** Master Mold: the allies that ended the game under Find the Prisoners
+   * or Rescue Captives; they cannot be used for the rest of the campaign. */
+  lostAllies: string[];
+}
+/** The campaign log of the Mutant Genesis rulebook. */
+export interface MgcCampaignLog {
+  players: MgcCampaignPlayer[];
+  /** Scenarios 1–4: whether the campaign side scheme was defeated. */
+  defeated: boolean[];
+  /** The Future Past cards recorded in the log. */
+  futurePast: string[];
+  /** The Future Past cards removed from the campaign. */
+  removedFuturePast: string[];
+  /** Jubilee (88B) is recorded in the log. */
+  jubilee?: boolean;
+  /** Project Wideawake: the Captive allies that entered play. */
+  captives: string[];
+}
+export interface MgcOfficialCampaign {
+  id: "mut_gen";
+  /** The expert campaign's persistent damage. */
+  expert: boolean;
+  log: MgcCampaignLog;
+  /** Magneto defeated, or the campaign lost to him. */
+  status?: "won" | "lost";
+}
+/** The players' choices when setting up a Mutant Genesis scenario. */
+export interface MgcLaunchChoices {
+  /** Sabretooth: each player's campaign role (all different). */
+  roles?: MgcRole[];
+  /** Role-building: up to 1 event and 1 upgrade from the role's aspects,
+   * per player. */
+  roleCards?: { event?: string; upgrade?: string }[];
+  /** Scenarios 3–5: the seat each recorded Captive ally is shuffled into
+   * (left out: not used). */
+  captives?: Record<string, number>;
+}
 export type OfficialCampaign =
   | RorsOfficialCampaign
   | GmwOfficialCampaign
   | MtsOfficialCampaign
   | SmOfficialCampaign
-  | NecOfficialCampaign;
+  | NecOfficialCampaign
+  | MgcOfficialCampaign;
 export interface RorsOfficialCampaign {
   id: "rors";
   /** The expert campaign's persistent damage and obligations. */
@@ -534,7 +601,7 @@ export function createCampaign(input: {
   /** Play The Rise of Red Skull's, The Galaxy's Most Wanted's or The Mad
    * Titan's Shadow's official campaign rules. */
   official?: {
-    id: "rors" | "gmw" | "mts" | "sm" | "next_evol";
+    id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen";
     expert: boolean;
   };
 }): Campaign {
@@ -558,70 +625,90 @@ export function createCampaign(input: {
     attempts: [],
     notes: "",
     game: null,
-    ...(input.official?.id === "next_evol"
+    ...(input.official?.id === "mut_gen"
       ? {
           official: {
-            id: "next_evol" as const,
+            id: "mut_gen" as const,
             expert: !!input.official.expert,
             log: {
-              players: input.heroes.map(() => ({})),
-              marauders: [],
-              schemes: {},
+              players: input.heroes.map(() => ({
+                usedUpgrades: [],
+                lostAllies: [],
+              })),
+              defeated: [],
+              futurePast: [],
+              removedFuturePast: [],
+              captives: [],
             },
           },
         }
-      : input.official?.id === "sm"
+      : input.official?.id === "next_evol"
         ? {
             official: {
-              id: "sm" as const,
+              id: "next_evol" as const,
               expert: !!input.official.expert,
               log: {
                 players: input.heroes.map(() => ({})),
-                reputation: 0,
-                communityService: [],
-                osbornTech: [],
+                marauders: [],
+                schemes: {},
               },
             },
           }
-        : input.official?.id === "mts"
+        : input.official?.id === "sm"
           ? {
               official: {
-                id: "mts" as const,
+                id: "sm" as const,
                 expert: !!input.official.expert,
-                log: { players: input.heroes.map(() => ({})), records: [] },
+                log: {
+                  players: input.heroes.map(() => ({})),
+                  reputation: 0,
+                  communityService: [],
+                  osbornTech: [],
+                },
               },
             }
-          : input.official?.id === "gmw"
+          : input.official?.id === "mts"
             ? {
                 official: {
-                  id: "gmw" as const,
+                  id: "mts" as const,
                   expert: !!input.official.expert,
-                  log: {
-                    players: input.heroes.map(() => ({ units: 0, market: [] })),
-                    collection: [],
-                    artifacts: [],
-                    headhunter: [],
-                  },
+                  log: { players: input.heroes.map(() => ({})), records: [] },
                 },
               }
-            : input.official
+            : input.official?.id === "gmw"
               ? {
                   official: {
-                    id: "rors" as const,
+                    id: "gmw" as const,
                     expert: !!input.official.expert,
                     log: {
                       players: input.heroes.map(() => ({
-                        obligations: [],
-                        rescued: [],
+                        units: 0,
+                        market: [],
                       })),
-                      experimental: [],
-                      engaged: [],
-                      removedAllies: [],
-                      removed: [],
+                      collection: [],
+                      artifacts: [],
+                      headhunter: [],
                     },
                   },
                 }
-              : {}),
+              : input.official
+                ? {
+                    official: {
+                      id: "rors" as const,
+                      expert: !!input.official.expert,
+                      log: {
+                        players: input.heroes.map(() => ({
+                          obligations: [],
+                          rescued: [],
+                        })),
+                        experimental: [],
+                        engaged: [],
+                        removedAllies: [],
+                        removed: [],
+                      },
+                    },
+                  }
+                : {}),
   };
   validateCampaign(result);
   return result;
@@ -805,6 +892,8 @@ export function launchCampaign(
     /** NeXt Evolution: the campaign player side scheme the group chooses
      * for this scenario. */
     scheme?: string;
+    /** Mutant Genesis: roles, role-building cards and Captive allies. */
+    mgc?: MgcLaunchChoices;
     random?: () => number;
   } = {},
 ): Campaign {
@@ -854,33 +943,64 @@ export function launchCampaign(
       },
     };
   }
+  // Mutant Genesis: the roles chosen for Sabretooth are recorded.
+  if (c.official?.id === "mut_gen" && stage === 0 && options.mgc?.roles) {
+    const roles = options.mgc.roles;
+    requireValue(
+      roles.length === c.heroes.length &&
+        roles.every((role) => MGC_ROLES.includes(role)) &&
+        new Set(roles).size === roles.length,
+      "Choose a different campaign role for each player.",
+    );
+    c = {
+      ...c,
+      official: {
+        ...c.official,
+        log: {
+          ...c.official.log,
+          players: c.official.log.players.map((p, i) => ({
+            ...p,
+            role: roles[i],
+          })),
+        },
+      },
+    };
+  }
   const campaign =
-    c.official?.id === "next_evol"
-      ? necCampaignSetup(c, stage, options.heal || [])
-      : c.official?.id === "sm"
-        ? smCampaignSetup(
-            c,
-            stage,
-            options.heal || [],
-            options.random || Math.random,
-          )
-        : c.official?.id === "mts"
-          ? mtsCampaignSetup(c, stage, options.heal || [])
-          : c.official?.id === "gmw"
-            ? gmwCampaignSetup(
-                c,
-                stage,
-                options.heal || [],
-                !!options.kreeSupremacy,
-              )
-            : c.official
-              ? rorsCampaignSetup(
+    c.official?.id === "mut_gen"
+      ? mgcCampaignSetup(
+          c,
+          stage,
+          options.heal || [],
+          options.mgc || {},
+          options.random || Math.random,
+        )
+      : c.official?.id === "next_evol"
+        ? necCampaignSetup(c, stage, options.heal || [])
+        : c.official?.id === "sm"
+          ? smCampaignSetup(
+              c,
+              stage,
+              options.heal || [],
+              options.random || Math.random,
+            )
+          : c.official?.id === "mts"
+            ? mtsCampaignSetup(c, stage, options.heal || [])
+            : c.official?.id === "gmw"
+              ? gmwCampaignSetup(
                   c,
                   stage,
                   options.heal || [],
-                  options.random || Math.random,
+                  !!options.kreeSupremacy,
                 )
-              : undefined;
+              : c.official
+                ? rorsCampaignSetup(
+                    c,
+                    stage,
+                    options.heal || [],
+                    options.random || Math.random,
+                  )
+                : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -931,15 +1051,17 @@ export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
   };
   const result =
     finished && next.official
-      ? next.official.id === "next_evol"
-        ? applyNecResult(next, game)
-        : next.official.id === "sm"
-          ? applySmResult(next, game)
-          : next.official.id === "mts"
-            ? applyMtsResult(next, game)
-            : next.official.id === "gmw"
-              ? applyGmwResult(next, game)
-              : applyRorsResult(next, game)
+      ? next.official.id === "mut_gen"
+        ? applyMgcResult(next, game)
+        : next.official.id === "next_evol"
+          ? applyNecResult(next, game)
+          : next.official.id === "sm"
+            ? applySmResult(next, game)
+            : next.official.id === "mts"
+              ? applyMtsResult(next, game)
+              : next.official.id === "gmw"
+                ? applyGmwResult(next, game)
+                : applyRorsResult(next, game)
       : next;
   validateCampaign(result);
   return result;
@@ -1448,20 +1570,23 @@ function validateOfficialCampaign(c: Campaign) {
         o.id === "gmw" ||
         o.id === "mts" ||
         o.id === "sm" ||
-        o.id === "next_evol") &&
+        o.id === "next_evol" ||
+        o.id === "mut_gen") &&
       typeof o.expert === "boolean",
     "Unsupported official campaign.",
   );
   const villains =
-    o.id === "next_evol"
-      ? NEXT_EVOL_CAMPAIGN_VILLAINS
-      : o.id === "sm"
-        ? SM_CAMPAIGN_VILLAINS
-        : o.id === "mts"
-          ? MTS_CAMPAIGN_VILLAINS
-          : o.id === "gmw"
-            ? GMW_CAMPAIGN_VILLAINS
-            : RORS_CAMPAIGN_VILLAINS;
+    o.id === "mut_gen"
+      ? MUT_GEN_CAMPAIGN_VILLAINS
+      : o.id === "next_evol"
+        ? NEXT_EVOL_CAMPAIGN_VILLAINS
+        : o.id === "sm"
+          ? SM_CAMPAIGN_VILLAINS
+          : o.id === "mts"
+            ? MTS_CAMPAIGN_VILLAINS
+            : o.id === "gmw"
+              ? GMW_CAMPAIGN_VILLAINS
+              : RORS_CAMPAIGN_VILLAINS;
   requireValue(
     c.stages.length === villains.length &&
       c.stages.every((s, i) => s.villainId === villains[i]),
@@ -1493,6 +1618,10 @@ function validateOfficialCampaign(c: Campaign) {
   }
   if (o.id === "next_evol") {
     validateNecLog(c, o, codes);
+    return;
+  }
+  if (o.id === "mut_gen") {
+    validateMgcLog(c, o, codes);
     return;
   }
   const log = o.log;
@@ -2217,6 +2346,252 @@ function validateNecLog(
         (row.earned === undefined ||
           (typeof row.earned === "boolean" && row.stage < stage)),
     ) && new Set(rows.map(([, row]) => row.stage)).size === rows.length,
+    "Invalid campaign log.",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Mutant Genesis's official campaign
+// ---------------------------------------------------------------------------
+
+/** Expert campaign, before scenarios 2–5: a wounded player may place an
+ * acceleration token on the main scheme to heal to full ("optional"); a
+ * player defeated in the last win rejoins that way ("required"). */
+export function mgcHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "required" {
+  const o = c.official;
+  if (o?.id !== "mut_gen" || !o.expert || campaignStage(c) === 0) return "none";
+  const p = o.log.players[seat];
+  if (p.defeated || p.hp === undefined) return "required";
+  return p.hp < baseHP(c.heroes[seat].heroId) ? "optional" : "none";
+}
+/** The players choose their campaign roles when setting up Sabretooth. */
+export function mgcNeedsRoles(c: Campaign): boolean {
+  const o = c.official;
+  return o?.id === "mut_gen" && campaignStage(c) === 0;
+}
+/** The players earned their role upgrades for the current scenario: always
+ * in Sabretooth, then by defeating the previous campaign side scheme. */
+export function mgcUpgradesEarned(c: Campaign): boolean {
+  const o = c.official;
+  if (o?.id !== "mut_gen") return false;
+  const stage = campaignStage(c);
+  return stage === 0 || !!o.log.defeated[stage - 1];
+}
+/** The role upgrades still in this player's campaign pool. */
+export function mgcRemainingUpgrades(
+  c: Campaign,
+  seat: number,
+  role = c.official?.id === "mut_gen"
+    ? c.official.log.players[seat]?.role
+    : undefined,
+): string[] {
+  const o = c.official;
+  if (o?.id !== "mut_gen" || !role) return [];
+  const used = o.log.players[seat]?.usedUpgrades || [];
+  return MGC_ROLE_UPGRADES[role].filter((code) => !used.includes(code));
+}
+/** Role-building: the events or upgrades this player may add from their
+ * role's aspects (one copy each, outside deck size). */
+export function mgcRoleCardOptions(
+  c: Campaign,
+  seat: number,
+  type: "event" | "upgrade",
+  role = c.official?.id === "mut_gen"
+    ? c.official.log.players[seat]?.role
+    : undefined,
+): { code: string; name: string; aspect: string }[] {
+  if (!role) return [];
+  const heroId = c.heroes[seat].heroId;
+  const seen = new Set<string>();
+  return MGC_ROLE_ASPECTS[role]
+    .flatMap((aspect) =>
+      deckOptions(heroId, aspect as Aspect, [aspect as Aspect])
+        .filter((x) => x.faction_code === aspect && x.type_code === type)
+        .map((x) => ({ code: x.code, name: x.name, aspect })),
+    )
+    .filter((x) => !seen.has(x.code) && (seen.add(x.code), true))
+    .sort(
+      (a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code),
+    );
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * choices. */
+export function mgcCampaignSetup(
+  c: Campaign,
+  stage: number,
+  heal: boolean[],
+  choices: MgcLaunchChoices,
+  random: () => number,
+): MgcCampaignSetup {
+  const o = c.official as MgcOfficialCampaign;
+  const log = o.log;
+  requireValue(
+    log.players.every((p) => p.role) &&
+      new Set(log.players.map((p) => p.role)).size === log.players.length,
+    "Choose a different campaign role for each player.",
+  );
+  const earned = stage === 0 || !!log.defeated[stage - 1];
+  const captives = Object.entries(choices.captives || {});
+  requireValue(
+    captives.every(
+      ([code, seat]) =>
+        stage >= 2 &&
+        log.captives.includes(code) &&
+        Number.isInteger(seat) &&
+        seat >= 0 &&
+        seat < c.heroes.length,
+    ),
+    "Each recorded Captive ally may be shuffled into one player's deck.",
+  );
+  return {
+    campaign: "mut_gen",
+    expert: o.expert,
+    stage,
+    seats: c.heroes.map((_, i) => {
+      const p = log.players[i];
+      const healing = mgcHealing(c, i);
+      const healed =
+        healing === "required" || (healing === "optional" && !!heal[i]);
+      const hp = o.expert && stage > 0 && !healed ? p.hp : undefined;
+      const pool = mgcRemainingUpgrades(c, i);
+      const upgrade =
+        earned && pool.length
+          ? pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))]
+          : undefined;
+      const cards = choices.roleCards?.[i] || {};
+      requireValue(
+        (!cards.event ||
+          mgcRoleCardOptions(c, i, "event").some(
+            (x) => x.code === cards.event,
+          )) &&
+          (!cards.upgrade ||
+            mgcRoleCardOptions(c, i, "upgrade").some(
+              (x) => x.code === cards.upgrade,
+            )),
+        "Role-building adds an event and an upgrade from the role's aspects.",
+      );
+      const mine = captives
+        .filter(([, seat]) => seat === i)
+        .map(([code]) => code);
+      return {
+        role: p.role,
+        ...(hp !== undefined ? { hp } : {}),
+        ...(healed ? { heal: true } : {}),
+        ...(upgrade ? { upgrade } : {}),
+        ...(cards.event ? { roleEvent: cards.event } : {}),
+        ...(cards.upgrade ? { roleUpgrade: cards.upgrade } : {}),
+        ...(p.lostAllies.length ? { lostAllies: [...p.lostAllies] } : {}),
+        ...(mine.length ? { captives: mine } : {}),
+      };
+    }),
+    futurePast: [...log.futurePast],
+    removedFuturePast: [...log.removedFuturePast],
+    ...(log.jubilee ? { jubilee: true } : {}),
+  };
+}
+/** A finished game of the campaign: a win follows the scenario's victory
+ * instructions; a loss can be retried, except Magneto's. */
+function applyMgcResult(c: Campaign, game: GameState): Campaign {
+  const o = c.official as MgcOfficialCampaign;
+  const stage = game.campaign!.stage;
+  if (game.phase === "lost")
+    return stage === 4 ? { ...c, official: { ...o, status: "lost" } } : c;
+  const outcome = mgcOutcome(game);
+  const log = structuredClone(o.log);
+  if (stage < 4) log.defeated[stage] = outcome.defeated;
+  // The Future Past cards in the victory display leave the campaign; those
+  // in the encounter deck, discard pile and in play are recorded.
+  log.removedFuturePast = FUTURE_PAST.filter(
+    (code) =>
+      log.removedFuturePast.includes(code) ||
+      outcome.futurePastVictory.includes(code),
+  );
+  log.futurePast = FUTURE_PAST.filter(
+    (code) =>
+      outcome.futurePastInGame.includes(code) &&
+      !log.removedFuturePast.includes(code),
+  );
+  // Each role upgrade that began the game in play leaves the campaign.
+  game.mutgenCampaign?.setup?.seats.forEach((seat, i) => {
+    const p = log.players[i];
+    if (seat.upgrade && p && !p.usedUpgrades.includes(seat.upgrade))
+      p.usedUpgrades.push(seat.upgrade);
+  });
+  if (stage >= 1 && stage <= 3) {
+    if (outcome.jubilee) log.jubilee = true;
+    else delete log.jubilee;
+  }
+  if (stage === 1)
+    log.captives = CAPTIVE_ALLIES.filter((code) =>
+      outcome.captives.includes(code),
+    );
+  if (stage === 2)
+    for (const { seat, code } of outcome.prisoners) {
+      const p = log.players[seat];
+      if (p && !p.lostAllies.includes(code)) p.lostAllies.push(code);
+    }
+  if (o.expert)
+    log.players.forEach((p, i) => {
+      // A defeated player skips the victory instructions.
+      if (outcome.defeatedPlayers[i]) {
+        delete p.hp;
+        p.defeated = true;
+        return;
+      }
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    });
+  return {
+    ...c,
+    official: {
+      id: "mut_gen",
+      expert: o.expert,
+      log,
+      ...(stage === 4 ? { status: "won" as const } : {}),
+    },
+  };
+}
+function validateMgcLog(
+  c: Campaign,
+  o: MgcOfficialCampaign,
+  codes: (list: unknown, allowed: readonly string[]) => boolean,
+) {
+  const log = o.log;
+  const stage = campaignStage(c);
+  requireValue(
+    log &&
+      Array.isArray(log.players) &&
+      log.players.length === c.heroes.length &&
+      log.players.every(
+        (p) =>
+          p &&
+          (p.role === undefined || MGC_ROLES.includes(p.role)) &&
+          (p.role !== undefined || stage === 0) &&
+          (p.hp === undefined ||
+            (Number.isInteger(p.hp) && p.hp >= 1 && p.hp <= 99)) &&
+          (p.defeated === undefined || typeof p.defeated === "boolean") &&
+          codes(p.usedUpgrades, p.role ? MGC_ROLE_UPGRADES[p.role] : []) &&
+          Array.isArray(p.lostAllies) &&
+          p.lostAllies.every(
+            (code) => typeof code === "string" && !!card(code),
+          ),
+      ) &&
+      new Set(log.players.filter((p) => p.role).map((p) => p.role)).size ===
+        log.players.filter((p) => p.role).length &&
+      Array.isArray(log.defeated) &&
+      log.defeated.length <= Math.min(stage, 4) &&
+      log.defeated.every((d) => typeof d === "boolean") &&
+      codes(log.futurePast, FUTURE_PAST) &&
+      codes(log.removedFuturePast, FUTURE_PAST) &&
+      log.futurePast.every((code) => !log.removedFuturePast.includes(code)) &&
+      (log.jubilee === undefined || typeof log.jubilee === "boolean") &&
+      codes(log.captives, CAPTIVE_ALLIES),
     "Invalid campaign log.",
   );
 }

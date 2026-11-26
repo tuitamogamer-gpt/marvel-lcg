@@ -6,6 +6,7 @@ import {
   CAMPAIGN_BACKUP_BYTES,
   GMW_CAMPAIGN_VILLAINS,
   MTS_CAMPAIGN_VILLAINS,
+  MUT_GEN_CAMPAIGN_VILLAINS,
   NEXT_EVOL_CAMPAIGN_VILLAINS,
   RORS_CAMPAIGN_VILLAINS,
   SM_CAMPAIGN_VILLAINS,
@@ -14,6 +15,11 @@ import {
   defaultCampaignStage,
   gmwHealing,
   gmwMarketOptions,
+  mgcHealing,
+  mgcNeedsRoles,
+  mgcRemainingUpgrades,
+  mgcRoleCardOptions,
+  mgcUpgradesEarned,
   mtsHealing,
   necForcedScheme,
   necHealing,
@@ -34,10 +40,20 @@ import {
   NEC_ENVIRONMENT,
   NEC_SCHEMES,
 } from "./game/next-evol-campaign";
+import {
+  MGC_ROLES,
+  MGC_ROLE_ASPECTS,
+  MGC_ROLE_NAMES,
+  MGC_SCHEMES,
+  MGC_SCHEME_BACK,
+  type MgcRole,
+} from "./game/mutgen-campaign";
 import type {
   Campaign,
   CampaignStage,
   GmwOfficialCampaign,
+  MgcLaunchChoices,
+  MgcOfficialCampaign,
   MtsOfficialCampaign,
   NecOfficialCampaign,
   RorsOfficialCampaign,
@@ -67,14 +83,20 @@ const CONDITION_HINTS: Record<string, string> = {
   "04162a": "+4 hit points, +1 REC",
 };
 type RewardChoices = Record<number, string | boolean | null>;
-type CampaignRules = "custom" | "rors" | "gmw" | "mts" | "sm" | "next_evol";
+type CampaignRules =
+  "custom" | "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen";
 const OFFICIAL_NAMES = {
   rors: "The Rise of Red Skull",
   gmw: "The Galaxy's Most Wanted",
   mts: "The Mad Titan's Shadow",
   sm: "Sinister Motives",
   next_evol: "NeXt Evolution",
+  mut_gen: "Mutant Genesis",
 } as const;
+const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+/** A Mutant Genesis campaign role and its aspects. */
+const roleLabel = (role: MgcRole) =>
+  `${MGC_ROLE_NAMES[role]} (${MGC_ROLE_ASPECTS[role].map(capital).join(" + ")})`;
 /** The Mad Titan's Shadow campaign log's checkboxes, by scenario. */
 const MTS_LOG: { scenario: string; boxes: [MtsCampaignRecord, string][] }[] = [
   {
@@ -523,6 +545,193 @@ function NecCampaignLog({ c }: { c: Campaign }) {
   );
 }
 
+/** Mutant Genesis's campaign log. */
+function MgcCampaignLog({ c }: { c: Campaign }) {
+  const o = c.official as MgcOfficialCampaign;
+  const log = o.log;
+  return (
+    <details className="campaign-log" open>
+      <summary>Campaign log</summary>
+      <ul className="campaign-log-players">
+        {c.heroes.map((seat, i) => {
+          const p = log.players[i];
+          return (
+            <li key={i}>
+              <strong>{heroName(seat.heroId)}</strong>
+              <span className="campaign-log-hp">
+                {p.role
+                  ? roleLabel(p.role)
+                  : "Role chosen when setting up Sabretooth"}
+              </span>
+              {o.expert && (
+                <span className="campaign-log-hp">
+                  {p.defeated
+                    ? "Defeated · rejoins by healing to full"
+                    : p.hp !== undefined
+                      ? `${p.hp} hit points`
+                      : "Full hit points"}
+                </span>
+              )}
+              <span className="campaign-log-hp">
+                Role upgrades used: {list(p.usedUpgrades)}
+              </span>
+              {!!p.lostAllies.length && (
+                <span className="campaign-log-hp">
+                  Allies lost: {list(p.lostAllies)}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="campaign-log-facts campaign-log-boxes">
+        <dt>Campaign side schemes</dt>
+        {MGC_SCHEMES.slice(0, 4).map((code, i) => (
+          <dd key={code}>
+            {log.defeated[i] ? "☑" : "☐"} {cardName(code)} defeated (
+            {cardName(MGC_SCHEME_BACK[code])})
+          </dd>
+        ))}
+      </dl>
+      <dl className="campaign-log-facts">
+        <dt>Future Past</dt>
+        <dd>{list(log.futurePast)}</dd>
+        <dt>Removed</dt>
+        <dd>{list(log.removedFuturePast)}</dd>
+        <dt>Jubilee</dt>
+        <dd>{log.jubilee ? "Recorded: she enters play" : "—"}</dd>
+        <dt>Captive allies</dt>
+        <dd>{list(log.captives)}</dd>
+      </dl>
+    </details>
+  );
+}
+/** Mutant Genesis: roles, role-building and the Captive allies. */
+function MgcSetup({
+  c,
+  choices,
+  onChange,
+}: {
+  c: Campaign;
+  choices: MgcLaunchChoices;
+  onChange: (next: MgcLaunchChoices) => void;
+}) {
+  const o = c.official as MgcOfficialCampaign;
+  const stage = campaignStage(c);
+  const needsRoles = mgcNeedsRoles(c);
+  const roles = c.heroes.map(
+    (_, i) =>
+      (needsRoles ? choices.roles?.[i] : undefined) || o.log.players[i].role,
+  );
+  const earned = mgcUpgradesEarned(c);
+  const setCard = (i: number, kind: "event" | "upgrade", code: string) => {
+    const roleCards = c.heroes.map((_, j) => ({ ...choices.roleCards?.[j] }));
+    if (code) roleCards[i][kind] = code;
+    else delete roleCards[i][kind];
+    onChange({ ...choices, roleCards });
+  };
+  return (
+    <fieldset className="campaign-heal mgc-setup">
+      <legend>Campaign setup</legend>
+      {c.heroes.map((seat, i) => {
+        const role = roles[i];
+        const cards = choices.roleCards?.[i] || {};
+        const pool = role ? mgcRemainingUpgrades(c, i, role) : [];
+        return (
+          <div key={i} className="mgc-seat">
+            <strong>{heroName(seat.heroId)}</strong>
+            {needsRoles ? (
+              <label className="campaign-field">
+                Campaign role
+                <select
+                  aria-label={`${heroName(seat.heroId)}: campaign role`}
+                  value={role || ""}
+                  onChange={(e) => {
+                    const next = c.heroes.map(
+                      (_, j) =>
+                        (choices.roles?.[j] ||
+                          o.log.players[j].role) as MgcRole,
+                    );
+                    next[i] = e.target.value as MgcRole;
+                    onChange({ ...choices, roles: next, roleCards: [] });
+                  }}
+                >
+                  <option value="">Choose a role</option>
+                  {MGC_ROLES.map((r) => (
+                    <option
+                      key={r}
+                      value={r}
+                      disabled={roles.some((x, j) => j !== i && x === r)}
+                    >
+                      {roleLabel(r)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              role && <span className="campaign-log-hp">{roleLabel(role)}</span>
+            )}
+            {role && (
+              <small>
+                {!earned
+                  ? "No role upgrade this scenario: the last campaign side scheme was not defeated."
+                  : pool.length
+                    ? `A random ${MGC_ROLE_NAMES[role]} upgrade (${pool.length} left) begins the game in play.`
+                    : "Every role upgrade has been used."}
+              </small>
+            )}
+            {role &&
+              (["event", "upgrade"] as const).map((kind) => (
+                <label key={kind} className="campaign-field">
+                  Role-building {kind}
+                  <select
+                    aria-label={`${heroName(seat.heroId)}: role-building ${kind}`}
+                    value={cards[kind] || ""}
+                    onChange={(e) => setCard(i, kind, e.target.value)}
+                  >
+                    <option value="">None</option>
+                    {mgcRoleCardOptions(c, i, kind, role).map((x) => (
+                      <option key={x.code} value={x.code}>
+                        {x.name} · {capital(x.aspect)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+          </div>
+        );
+      })}
+      {stage >= 2 &&
+        o.log.captives.map((code) => (
+          <label key={code} className="campaign-field">
+            {cardName(code)} (Captive ally)
+            <select
+              aria-label={`${cardName(code)}: shuffle into a deck`}
+              value={choices.captives?.[code] ?? ""}
+              onChange={(e) => {
+                const captives = { ...choices.captives };
+                if (e.target.value === "") delete captives[code];
+                else captives[code] = Number(e.target.value);
+                onChange({ ...choices, captives });
+              }}
+            >
+              <option value="">Not used</option>
+              {c.heroes.map((seat, i) => (
+                <option key={i} value={i}>
+                  Shuffle into {heroName(seat.heroId)}'s deck
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      <small>
+        Role-building cards join the deck for this scenario only, outside the
+        deck size.
+      </small>
+    </fieldset>
+  );
+}
+
 /** The first reputation reward waiting for a player's choice. */
 function SmRewards({
   c,
@@ -798,7 +1007,7 @@ export function Campaigns({
     name: string,
     stages: CampaignStage[],
     official?: {
-      id: "rors" | "gmw" | "mts" | "sm" | "next_evol";
+      id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen";
       expert: boolean;
     },
   ) => boolean;
@@ -807,6 +1016,7 @@ export function Campaigns({
     heal?: boolean[],
     kreeSupremacy?: boolean,
     scheme?: string,
+    mgc?: MgcLaunchChoices,
   ) => Promise<void>;
   onBuyMarket: (id: string, seat: number, code: string) => void;
   onSmReward: (id: string, choice: string | null) => void;
@@ -831,6 +1041,9 @@ export function Campaigns({
   const [heal, setHeal] = useState<Record<string, boolean[]>>({});
   const [kree, setKree] = useState<Record<string, boolean>>({});
   const [schemes, setSchemes] = useState<Record<string, string>>({});
+  const [mgcChoices, setMgcChoices] = useState<
+    Record<string, MgcLaunchChoices>
+  >({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [backup, setBackup] = useState<Campaign[] | null>(null);
@@ -932,6 +1145,10 @@ export function Campaigns({
                     setStages(
                       NEXT_EVOL_CAMPAIGN_VILLAINS.map(defaultCampaignStage),
                     );
+                  if (value === "mut_gen")
+                    setStages(
+                      MUT_GEN_CAMPAIGN_VILLAINS.map(defaultCampaignStage),
+                    );
                 }}
               >
                 <option value="custom">Standalone mission sequence</option>
@@ -947,6 +1164,9 @@ export function Campaigns({
                 <option value="sm">Sinister Motives · official campaign</option>
                 <option value="next_evol">
                   NeXt Evolution · official campaign
+                </option>
+                <option value="mut_gen">
+                  Mutant Genesis · official campaign
                 </option>
               </select>
             </label>
@@ -1003,6 +1223,17 @@ export function Campaigns({
                 />
                 Expert campaign: hit points carry over, and healing places an
                 acceleration token or deals you a facedown encounter card
+              </label>
+            )}
+            {rules === "mut_gen" && (
+              <label className="campaign-import-choice">
+                <input
+                  type="checkbox"
+                  checked={expertCampaign}
+                  onChange={(e) => setExpertCampaign(e.target.checked)}
+                />
+                Expert campaign: hit points carry over, and healing places an
+                acceleration token on the main scheme
               </label>
             )}
             <label className="campaign-field" hidden={rules !== "custom"}>
@@ -1313,6 +1544,19 @@ export function Campaigns({
             const mts = official?.id === "mts";
             const sm = official?.id === "sm";
             const nec = official?.id === "next_evol";
+            const mgcc = official?.id === "mut_gen";
+            const mgcHeal = c.heroes.map((_, i) => mgcHealing(c, i));
+            const mgcChoice = mgcChoices[c.id] || {};
+            const mgcRoles = c.heroes.map(
+              (_, i) =>
+                mgcChoice.roles?.[i] ||
+                (mgcc ? official.log.players[i].role : undefined),
+            );
+            const mgcRolesMissing =
+              mgcc &&
+              mgcNeedsRoles(c) &&
+              (mgcRoles.some((r) => !r) ||
+                new Set(mgcRoles).size !== mgcRoles.length);
             const necHeal = c.heroes.map((_, i) => necHealing(c, i));
             const necForced = necForcedScheme(c);
             const necOptions = necSchemeOptions(c);
@@ -1354,28 +1598,32 @@ export function Campaigns({
                 )}
                 {official?.status === "won" && (
                   <p role="status">
-                    {nec
-                      ? "Stryfe is defeated: the heroes win the campaign!"
-                      : sm
-                        ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
-                        : mts
-                          ? "Loki is defeated: the heroes win the campaign!"
-                          : gmw
-                            ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
-                            : "Hydra is defeated: the heroes win the campaign!"}
+                    {mgcc
+                      ? "Magneto is defeated: the heroes win the campaign!"
+                      : nec
+                        ? "Stryfe is defeated: the heroes win the campaign!"
+                        : sm
+                          ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
+                          : mts
+                            ? "Loki is defeated: the heroes win the campaign!"
+                            : gmw
+                              ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
+                              : "Hydra is defeated: the heroes win the campaign!"}
                   </p>
                 )}
                 {lost && (
                   <p role="status">
-                    {nec
-                      ? "Stryfe escapes into the past: the expert campaign is lost."
-                      : sm
-                        ? "Venom Goblin takes control of New York City: the expert campaign is lost."
-                        : mts
-                          ? "Loki exerts his rule over all the universe: the expert campaign is lost."
-                          : gmw
-                            ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
-                            : "Red Skull conquers the world: the expert campaign is lost."}
+                    {mgcc
+                      ? "Magneto rules the world with an iron fist: the campaign is lost."
+                      : nec
+                        ? "Stryfe escapes into the past: the expert campaign is lost."
+                        : sm
+                          ? "Venom Goblin takes control of New York City: the expert campaign is lost."
+                          : mts
+                            ? "Loki exerts his rule over all the universe: the expert campaign is lost."
+                            : gmw
+                              ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
+                              : "Red Skull conquers the world: the expert campaign is lost."}
                   </p>
                 )}
                 <p>
@@ -1431,6 +1679,7 @@ export function Campaigns({
                 {mts && <MtsCampaignLog c={c} />}
                 {sm && <SmCampaignLog c={c} />}
                 {nec && <NecCampaignLog c={c} />}
+                {mgcc && <MgcCampaignLog c={c} />}
                 {gmw && !active && !complete && (
                   <GmwMarket
                     key={`${c.id}:market:${c.attempts.length}`}
@@ -1627,6 +1876,47 @@ export function Campaigns({
                       )}
                     </fieldset>
                   )}
+                {!active &&
+                  !complete &&
+                  !waiting &&
+                  mgcHeal.some((h) => h !== "none") && (
+                    <fieldset className="campaign-heal">
+                      <legend>Before the next scenario</legend>
+                      {mgcHeal.map((h, i) =>
+                        h === "none" ? null : (
+                          <label key={i} className="campaign-import-choice">
+                            <input
+                              type="checkbox"
+                              checked={h === "required" || !!chosen[i]}
+                              disabled={h === "required"}
+                              onChange={(e) =>
+                                setHeal((all) => {
+                                  const next = [...(all[c.id] || [])];
+                                  next[i] = e.target.checked;
+                                  return { ...all, [c.id]: next };
+                                })
+                              }
+                            />
+                            {heroName(c.heroes[i].heroId)}: place an
+                            acceleration token on the main scheme to heal to
+                            full hit points
+                            {h === "required"
+                              ? " (defeated in the last scenario)"
+                              : ""}
+                          </label>
+                        ),
+                      )}
+                    </fieldset>
+                  )}
+                {mgcc && !active && !complete && (
+                  <MgcSetup
+                    c={c}
+                    choices={mgcChoice}
+                    onChange={(next) =>
+                      setMgcChoices((all) => ({ ...all, [c.id]: next }))
+                    }
+                  />
+                )}
                 {nec && !active && !complete && (
                   <label className="campaign-field">
                     Campaign player side scheme
@@ -1687,12 +1977,26 @@ export function Campaigns({
                         busy ||
                         !!warning ||
                         waiting ||
-                        (nec && !active && !necScheme)
+                        (nec && !active && !necScheme) ||
+                        (!active && mgcRolesMissing)
                       }
                       onClick={async () => {
                         setBusy(true);
                         try {
-                          await onOpen(c.id, chosen, !!kree[c.id], necScheme);
+                          await onOpen(
+                            c.id,
+                            chosen,
+                            !!kree[c.id],
+                            necScheme,
+                            mgcc
+                              ? {
+                                  ...mgcChoice,
+                                  ...(mgcNeedsRoles(c)
+                                    ? { roles: mgcRoles as MgcRole[] }
+                                    : {}),
+                                }
+                              : undefined,
+                          );
                         } finally {
                           setBusy(false);
                         }

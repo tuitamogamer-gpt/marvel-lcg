@@ -8,6 +8,7 @@ import { countsFor } from "../src/game/decks.js";
 import { dispatch, newGame, schemeLimit } from "../src/game/engine.js";
 import { EXPLICIT_CARD_SCRIPTS } from "../src/game/engine-support.js";
 import { hasExecutableScript } from "../src/game/script-registry.js";
+import { MGC_SCRIPT_CODES } from "../src/game/mutgen-campaign.js";
 import { PROJECT_WIDEAWAKE_SCRIPT_CODES } from "../src/game/project-wideawake.js";
 import {
   ZERO_TOLERANCE_SCRIPT_CODES,
@@ -398,7 +399,7 @@ describe("Project Wideawake original retail evidence", () => {
 });
 
 describe("Project Wideawake executable source acceptance", () => {
-  it("registers all twenty-seven exact faces without promising unsupported later box faces", () => {
+  it("registers all twenty-seven exact faces and leaves the later campaign faces to the campaign's rules", () => {
     expect(PROJECT_WIDEAWAKE_SCRIPT_CODES).toEqual(scenarioCodes);
     expect(ZERO_TOLERANCE_SCRIPT_CODES).toEqual(zeroCodes);
     expect(SENTINELS_SCRIPT_CODES).toEqual(sentinelCodes);
@@ -406,6 +407,8 @@ describe("Project Wideawake executable source acceptance", () => {
       expect(hasExecutableScript(code), code).toBe(true);
       expect(EXPLICIT_CARD_SCRIPTS.has(code), code).toBe(true);
     }
+    // The later faces are the campaign's cards and the Future Past set, with
+    // the Mutant Genesis campaign's rules (src/game/mutgen-campaign.ts).
     for (const c of catalog.filter(
       (c) =>
         c.pack_code === "mut_gen" &&
@@ -414,7 +417,11 @@ describe("Project Wideawake executable source acceptance", () => {
         c.set_code !== "magneto_villain" &&
         c.code !== "32172b",
     ))
-      expect(hasExecutableScript(c.code), c.code).toBe(false);
+      expect(
+        (MGC_SCRIPT_CODES as readonly string[]).includes(c.code) &&
+          hasExecutableScript(c.code),
+        c.code,
+      ).toBe(true);
     expect(MODULES.filter((m) => m.id === "future_past")).toEqual([]);
   });
 

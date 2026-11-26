@@ -126,6 +126,7 @@ import { GMW_CAMPAIGN_SCRIPT_CODES } from "../src/game/gmw-campaign";
 import { MTS_CAMPAIGN_SCRIPT_CODES } from "../src/game/mts-campaign";
 import { SM_CAMPAIGN_SCRIPT_CODES } from "../src/game/sm-campaign";
 import { NEC_CAMPAIGN_SCRIPT_CODES } from "../src/game/next-evol-campaign";
+import { MGC_SCRIPT_CODES } from "../src/game/mutgen-campaign";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -275,6 +276,8 @@ const badoonCodes = new Set<string>([
   ...SM_CAMPAIGN_SCRIPT_CODES,
   // The NeXt Evolution campaign's cards and Hope Summers.
   ...NEC_CAMPAIGN_SCRIPT_CODES,
+  // The Mutant Genesis campaign's cards and the Future Past set.
+  ...MGC_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -479,6 +482,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.campaignSupport).toEqual([
       "gmw",
       "mts",
+      "mut_gen",
       "next_evol",
       "sm",
       "trors",
@@ -691,30 +695,20 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4435);
-    expect(coverage.unsupportedFaces).toBe(116);
-    expect(coverage.dedicatedFaces).toBe(4000);
+    expect(coverage.executableFaces).toBe(4469);
+    expect(coverage.unsupportedFaces).toBe(82);
+    expect(coverage.dedicatedFaces).toBe(4034);
     expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
+    // The campaign's cards and the Future Past set complete the box.
     expect(mutant).toMatchObject({
       faceCount: 224,
-      executableFaces: 190,
-      installedCardClosure: false,
+      executableFaces: 224,
+      installedCardClosure: true,
     });
-    expect(mutant.unsupportedFaceCodes).toEqual(
-      cards
-        .filter(
-          (entry: { pack_code: string; position: number; code: string }) =>
-            entry.pack_code === "mut_gen" &&
-            entry.position > 158 &&
-            !(entry.position >= 159 && entry.position <= 165) &&
-            entry.code !== "32172b",
-        )
-        .map((entry: { code: string }) => entry.code)
-        .sort(),
-    );
+    expect(mutant.unsupportedFaceCodes).toEqual([]);
     for (const id of ["colossus", "shadowcat"])
       expect(
         inventory.heroes.find(
@@ -1727,6 +1721,8 @@ describe("complete expansion rules inventory", () => {
         25 -
         // The NeXt Evolution campaign's cards and Hope Summers.
         20 -
+        // The Mutant Genesis campaign's cards and the Future Past set.
+        34 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1748,6 +1744,7 @@ describe("complete expansion rules inventory", () => {
     expect(coverage.campaignSupport).toEqual([
       "gmw",
       "mts",
+      "mut_gen",
       "next_evol",
       "sm",
       "trors",
@@ -2053,6 +2050,7 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
       "mts",
+      "mut_gen",
       "next_evol",
       "sm",
       "trors",
@@ -2214,6 +2212,7 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
       "mts",
+      "mut_gen",
       "next_evol",
       "sm",
       "trors",
@@ -2298,6 +2297,7 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
       "mts",
+      "mut_gen",
       "next_evol",
       "sm",
       "trors",
@@ -2348,7 +2348,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(201);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(202);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))
@@ -2594,11 +2594,13 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.summary.types.leader).toBe(24);
     expect(inventory.campaignProducts).toHaveLength(9);
     // The Rise of Red Skull's, The Galaxy's Most Wanted's, The Mad Titan's
-    // Shadow's, Sinister Motives's and NeXt Evolution's official campaign
-    // rules are implemented.
+    // Shadow's, Sinister Motives's, NeXt Evolution's and Mutant Genesis's
+    // official campaign rules are implemented.
     for (const product of inventory.campaignProducts)
       expect(product.status, product.code).toBe(
-        ["trors", "gmw", "mts", "sm", "next_evol"].includes(product.code)
+        ["trors", "gmw", "mts", "sm", "next_evol", "mut_gen"].includes(
+          product.code,
+        )
           ? "official_campaign_rules"
           : "requires_campaign_rules_and_state",
       );

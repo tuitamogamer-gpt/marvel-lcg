@@ -126,6 +126,7 @@
     "test:mts-campaign": "node scripts/mts-campaign-check.mjs",
     "test:sm-campaign": "node scripts/sm-campaign-check.mjs",
     "test:next-evol-campaign": "node scripts/next-evol-campaign-check.mjs",
+    "test:mutgen-campaign": "node scripts/mutgen-campaign-check.mjs",
     "test:civil-war": "node scripts/civil-war-check.mjs"
   },
   "dependencies": {

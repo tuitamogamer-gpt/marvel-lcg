@@ -79,6 +79,7 @@ import {
 import { mtsCampaignHeroStats } from "./mts-campaign.js";
 import { smCampaignHeroStats, smCampaignMaxHP } from "./sm-campaign.js";
 import { necCampaignHeroStats } from "./next-evol-campaign.js";
+import { mgcHealth } from "./mutgen-campaign.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -3180,6 +3181,8 @@ export function pieceHP(s: GameState, p: Piece) {
     // Black Belt.
     lukeCageHealth(s, p) +
     // Innate Inspiration.
-    jessicaJonesHealth(s, p)
+    jessicaJonesHealth(s, p) +
+    // Nano-Sentinel Tech.
+    mgcHealth(s, p)
   );
 }

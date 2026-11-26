@@ -29,7 +29,10 @@ export function outcomeFixture(input, won) {
  if(won){
   s.player.hp=Math.max(1,s.player.hp-3);
   const piece=(code)=>({id:'c'+(s.nextId++),code,exhausted:false,damage:0,counters:0});
-  s.morlockSiege.routed=[piece('40070a'),piece('40071a')];
+  // Two Marauders other than the one in play (its defeat routes the third).
+  const current=s.villain.code.slice(0,5);
+  const others=['40070','40071','40072','40073'].filter((c)=>c!==current);
+  s.morlockSiege.routed=[piece(others[0]+'a'),piece(others[1]+'a')];
   s.sideSchemes=s.sideSchemes.filter((p)=>p.code!=='40190a');
   (s.environments||=[]).push(piece('40190b'));
   s.player.inPlay=s.player.inPlay.filter((p)=>p.code!=='40079');
@@ -220,8 +223,20 @@ try {
     .getByRole("button", { name: "Continue campaign", exact: true })
     .click();
   let log = (await library())[0].official.log;
+  const names = {
+    40070: "Arclight",
+    40071: "Blockbuster",
+    40072: "Chimera",
+    40073: "Greycrow",
+  };
+  const routed = (await saved()).morlockSiege.routed.map((p) =>
+    p.code.slice(0, 5),
+  );
   assert.equal(log.marauders.length, 3);
-  assert.deepEqual(log.marauders.slice(0, 2), ["Arclight", "Blockbuster"]);
+  assert.deepEqual(
+    log.marauders.slice(0, 2),
+    routed.slice(0, 2).map((code) => names[code]),
+  );
   assert.equal(log.morlocks, 1);
   assert.deepEqual(log.schemes["40190a"], { stage: 0, earned: true });
   assert.ok(Number.isInteger(log.players[0].hp));

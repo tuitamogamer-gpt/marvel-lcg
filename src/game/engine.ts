@@ -65,6 +65,7 @@ import * as gmwc from "./gmw-campaign.js";
 import * as mtsc from "./mts-campaign.js";
 import * as smc from "./sm-campaign.js";
 import * as necc from "./next-evol-campaign.js";
+import * as mgc from "./mutgen-campaign.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -589,7 +590,8 @@ function campaignEncounterFace(code: string): boolean {
   return (
     mtsc.mtsCampaignEncounterFace(code) ||
     smc.smCampaignEncounterFace(code) ||
-    necc.necCampaignEncounterFace(code)
+    necc.necCampaignEncounterFace(code) ||
+    mgc.mgcCampaignEncounterFace(code)
   );
 }
 export function makePiece(s: GameState, code: string): Piece {
@@ -2349,6 +2351,8 @@ function movePieceFromPlay(
   // NeXt Evolution: the campaign player side schemes and environments.
   else if (necc.necCampaignRemovedOnLeave(p.code))
     s.removed.push(resetPiece(p));
+  // Mutant Genesis: Reactive Defense and Rescue Captives.
+  else if (mgc.mgcRemovedOnLeave(p.code)) s.removed.push(resetPiece(p));
   else if (
     (card(p).faction_code === "encounter" || campaignEncounterFace(p.code)) &&
     !(
@@ -3031,6 +3035,7 @@ function check(s: GameState) {
     return;
   wideawake.projectWideawakeFirstPlayerChanged(s, wideawakePorts);
   masterMold.masterMoldFirstPlayerChanged(s, masterMoldPorts);
+  mgc.mgcFirstPlayerChanged(s, mgcCampaignPorts);
   badoonFirstPlayerChanged(s);
   hela.helaFirstPlayerChanged(s, helaPorts);
   hela.helaSyncEngagement(s);
@@ -3281,6 +3286,7 @@ function check(s: GameState) {
       sabretooth.sabretoothFirstPlayerChanged(s);
       wideawake.projectWideawakeFirstPlayerChanged(s, wideawakePorts);
       masterMold.masterMoldFirstPlayerChanged(s, masterMoldPorts);
+      mgc.mgcFirstPlayerChanged(s, mgcCampaignPorts);
       badoonFirstPlayerChanged(s);
       hela.helaFirstPlayerChanged(s, helaPorts);
     }
@@ -4847,6 +4853,9 @@ function applyDamage(
     n = fne.fneDamageTaken(s, target, n, fnePorts);
     if (!n) return none;
   }
+  // Nimrod cannot take more than 3 damage each phase.
+  n = mgc.mgcDamageTaken(s, m, n);
+  if (!n) return none;
   const remain = pieceHP(s, m) - m.damage;
   const excess = Math.max(0, n - remain);
   const result = {
@@ -5337,6 +5346,8 @@ function defeatCharacter(
   const name = card(m).name;
   const textWasBlank = isTextBlank(s, m);
   const defeatedSentinel = minion && captainPackHasTrait(s, m.id, "Sentinel");
+  // Nano-Sentinel Tech (Victory 1) leaves with its minion: read it first.
+  const mgcNano = minion ? mgc.mgcNanoOn(s, m.id) : [];
   const allyController = controller(s, m.id)?.id;
   const sabretoothDefeat = (m as SabretoothAttackDefeatPiece)
     .sabretoothAttackDefeatReceipt;
@@ -5405,6 +5416,9 @@ function defeatCharacter(
   // The Mangog: Victory 1.
   else if (minion && gol.godOfLiesVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
+  // Nimrod and Bastion: Victory 1.
+  else if (minion && mgc.mgcVictoryMinion(m) && !textWasBlank)
+    movePieceFromPlay(s, m.id, false, undefined, true);
   // Badoon Headhunter: Victory 2.
   else if (minion && gmwc.gmwCampaignVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
@@ -5447,6 +5461,18 @@ function defeatCharacter(
   if (minion) add(s, ...smc.smCampaignMinionDefeated(s, m));
   // Malice (When Defeated): it possesses an ally.
   if (minion) add(s, ...necc.necCampaignMinionDefeated(s, m));
+  // Nano-Sentinel Tech's victory and Rescue Captives (Response).
+  if (minion)
+    add(
+      s,
+      ...mgc.mgcMinionDefeated(
+        s,
+        mgcNano,
+        defeatedSentinel,
+        source ? silkDefeater(s, source) : undefined,
+        mgcCampaignPorts,
+      ),
+    );
   // Improved Attack Upgrade (Hero Response): after you defeat a minion.
   if (minion && source)
     add(s, ...rors.rorsCampaignMinionDefeated(s, silkDefeater(s, source)));
@@ -7185,6 +7211,8 @@ function defeatScheme(
   // The Mad Titan's Shadow campaign's side schemes: flips and Security
   // Breach's facedown cards.
   const mtsDefeat = mtsc.mtsCampaignSideSchemeDefeated(s, p, mtsCampaignPorts);
+  // Nimrod's Portal (When Defeated).
+  const mgcDefeat = mgc.mgcSideSchemeDefeated(s, p);
   const ebonyDefeat = !isTextBlank(s, p)
     ? ebonyMaw.ebonyMawSchemeDefeated(s, p, s.activePlayerId)
     : [];
@@ -7317,6 +7345,7 @@ function defeatScheme(
       ...gmwc.GMW_CHALLENGE_CODES,
       ...mtsc.MTS_CAMPAIGN_VICTORY_SCHEMES,
       ...smc.SM_CAMPAIGN_VICTORY_SCHEMES,
+      ...mgc.MGC_VICTORY_SCHEMES,
       ...thanos.THANOS_VICTORY_SCHEMES,
       ...hela.HELA_VICTORY_SCHEMES,
       ...gol.GOD_OF_LIES_VICTORY_SCHEMES,
@@ -7348,6 +7377,10 @@ function defeatScheme(
     // All Versus All (When Defeated): set aside.
   } else if (necc.necCampaignSchemeFlips(s, p, necCampaignPorts)) {
     // NeXt Evolution campaign (When Defeated): it flips to its environment.
+  } else if (
+    mgc.mgcSchemeFlips(s, p, silkDefeater(s, source), mgcCampaignPorts)
+  ) {
+    // Mutant Genesis campaign (When Defeated): it flips.
   } else if (
     !victory &&
     !retainFind &&
@@ -7415,6 +7448,15 @@ function defeatScheme(
             id: `${p.id}:mts-defeated`,
             title: card(p).name,
             effects: mtsDefeat,
+          },
+        ]
+      : []),
+    ...(mgcDefeat.length
+      ? [
+          {
+            id: `${p.id}:mgc-defeated`,
+            title: card(p).name,
+            effects: mgcDefeat,
           },
         ]
       : []),
@@ -7987,6 +8029,8 @@ function captainPackHasTrait(
     )
   )
     return true;
+  // Nano-Sentinel Tech: the attached minion gains the Sentinel trait.
+  if (mgc.mgcHasTrait(s, target, trait)) return true;
   // Organic Webbing: Silk gains the Aerial trait until the end of the round.
   if (silk.silkHasTrait(s, target, trait)) return true;
   // Jet Pack: the attached enemy gains the Aerial trait.
@@ -9893,6 +9937,9 @@ function pay(
         // The physical Solid mass-form upgrade pays its own exhaust cost.
       } else if (spiderHam.spiderHamResourceSpent(s, id, spiderHamPorts)) {
         // Counter resources are validated together and spent individually.
+      } else if (mgc.mgcIsResource(s, id)) {
+        // A Hero Resource role upgrade: its bonus, then it leaves the game.
+        spentResponses.push(...mgc.mgcResourceSpent(s, id));
       } else if (s.player.hand.some((x) => x.id === id)) {
         const toSpend = s.player.hand.find((q) => q.id === id)!;
         mariaHill.mariaHillOrgSpend(s, toSpend, mariaHillPorts);
@@ -10144,7 +10191,8 @@ export function newGame(config: {
     | gmwc.GmwCampaignSetup
     | mtsc.MtsCampaignSetup
     | smc.SmCampaignSetup
-    | necc.NecCampaignSetup;
+    | necc.NecCampaignSetup
+    | mgc.MgcCampaignSetup;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -10375,6 +10423,14 @@ export function newGame(config: {
       s,
       config.campaign?.campaign === "next_evol" ? config.campaign : undefined,
       players.indexOf(seat),
+    );
+    // Mutant Genesis campaign: lost allies, Captive allies, role-building
+    // cards, the role upgrade in play and expert hit points.
+    mgc.mgcSeatSetup(
+      s,
+      config.campaign?.campaign === "mut_gen" ? config.campaign : undefined,
+      players.indexOf(seat),
+      makePiece,
     );
     s.player.deck = shuffle(s, s.player.deck);
     doctorStrangeSetup(s, dsPorts);
@@ -11596,6 +11652,11 @@ export function newGame(config: {
     config.campaign?.campaign === "next_evol" ? config.campaign : undefined,
     necCampaignPorts,
   );
+  mgc.mgcEncounterSetup(
+    s,
+    config.campaign?.campaign === "mut_gen" ? config.campaign : undefined,
+    mgcCampaignPorts,
+  );
   log(
     s,
     `${team.length} hero${team.length > 1 ? "es" : ""} vs. ${v.name} · ${difficulty}. Confirm each opening hand.`,
@@ -11737,6 +11798,8 @@ function initialSetup(s: GameState) {
   // The NeXt Evolution campaign's setup steps and chosen player side
   // scheme.
   setup.push(...necc.necCampaignSetupEffects(s));
+  // The Mutant Genesis campaign: Jubilee and the campaign side scheme.
+  setup.push(...mgc.mgcSetupEffects(s));
   // Cameo's Setup ability.
   setup.push(...wm.wonderSetupEffects(s));
   // Queue stage setup after scenario setup and before the first turn.
@@ -13103,6 +13166,8 @@ function allyEnter(
     add(s, ...ench.enchantressAllyEntered(s, p));
     return;
   }
+  // Mutant Genesis campaign: the Captive allies that entered play.
+  mgc.mgcAllyEntered(s, p);
   // Hope Summers (NeXt Evolution's basic ally).
   const necAlly = necc.necCampaignAllyEntered(s, p, fromHand);
   if (necAlly !== null) {
@@ -14441,6 +14506,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...mtsc.mtsCampaignAbilityOptions(s, id, mtsCampaignPorts),
     ...smc.smCampaignAbilityOptions(s, id, smCampaignPorts),
     ...necc.necCampaignAbilityOptions(s, id, necCampaignPorts),
+    ...mgc.mgcAbilityOptions(s, id, mgcCampaignPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -17976,6 +18042,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...mtsc.mtsCampaignAbilityOptions(s, id, mtsCampaignPorts),
     ...smc.smCampaignAbilityOptions(s, id, smCampaignPorts),
     ...necc.necCampaignAbilityOptions(s, id, necCampaignPorts),
+    ...mgc.mgcAbilityOptions(s, id, mgcCampaignPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -26904,6 +26971,51 @@ const necCampaignPorts: necc.NecCampaignPorts = {
   },
   returnToHand: (s, id) => msPorts.returnAlly(s, id),
 };
+const mgcCampaignPorts: mgc.MgcCampaignPorts = {
+  ...necCampaignPorts,
+  schemeTargets: (s, thwart) => targets(s, "scheme", false, thwart),
+  threatDistribution: (s, packets, after) =>
+    stormPorts.thwartDistribution(s, packets, after),
+  attackProgram: niAttackProgram,
+  thwartProgram: (s, effects, after) => {
+    if (s.player.confused) {
+      consumeStatus(s.player, "confused");
+      log(s, "Confused is removed instead of thwarting.");
+      add(s, ...after);
+    } else add(s, ...effects, ...after);
+  },
+  putMagneto: (s, p, playerId) => {
+    masterMoldPorts.putMagneto(s, p, playerId);
+    // The first player controls Magneto (Master Mold's native rule).
+    if (seatView(s, playerId).player.inPlay.some((q) => q.id === p.id))
+      masterMold.masterMoldInitialize(s).magnetoId = p.id;
+  },
+  putJubilee: (s, p, playerId) => {
+    Object.assign(p, resetPiece(p, true));
+    delete p.ownerId;
+    if (uniqueConflict(s, card(p))) {
+      s.removed.push(p);
+      return;
+    }
+    seatView(s, playerId).player.inPlay.push(p);
+    // The first player controls Jubilee (Project Wideawake's native rule).
+    wideawake.projectWideawakeInitialize(s).jubileeId = p.id;
+    add(
+      s,
+      E("allyLimit", { actorId: playerId }),
+      E("allyEnter", { id: p.id, actorId: playerId, fromHand: false }),
+    );
+  },
+  putOwnedAlly: (s, p, playerId) => {
+    const previous = s.activePlayerId;
+    activateSeat(s, playerId);
+    try {
+      nativePutIntoPlay(s, p);
+    } finally {
+      activateSeat(s, previous);
+    }
+  },
+};
 /** Ending a turn after a module's Forced Actions: Jessica Jones's nemesis
  * set's Suggestions resolve first. */
 function endTurnAfterForcedActions(s: GameState, discard?: string[]) {
@@ -29554,6 +29666,7 @@ function boostEffects(s: GameState, p: Piece) {
     ronan.ronanBoost(s, p) ??
     gmwc.gmwCampaignBoost(s, p) ??
     necc.necCampaignBoost(s, p) ??
+    mgc.mgcBoost(s, p) ??
     ebonyMaw.ebonyMawBoost(s, p) ??
     towerDefense.towerDefenseBoost(s, p) ??
     wreckingCrew.wreckingCrewBoost(s, p) ??
@@ -32218,6 +32331,7 @@ function reveal(
         ...mtsc.MTS_CAMPAIGN_ENCOUNTER_CODES,
         ...smc.SM_CAMPAIGN_ENCOUNTER_CODES,
         ...necc.NEC_CAMPAIGN_ENCOUNTER_CODES,
+        ...mgc.MGC_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -32530,6 +32644,7 @@ function reveal(
       ...mtsc.MTS_CAMPAIGN_ENCOUNTER_CODES,
       ...smc.SM_CAMPAIGN_ENCOUNTER_CODES,
       ...necc.NEC_CAMPAIGN_ENCOUNTER_CODES,
+      ...mgc.MGC_ENCOUNTER_CODES,
       ...daredevil.DAREDEVIL_ENCOUNTER_CODES,
       ...zzzax.ZZZAX_SCRIPT_CODES,
       ...inheritors.INHERITORS_SCRIPT_CODES,
@@ -32588,6 +32703,7 @@ function reveal(
       mtsc.mtsCampaignReveal(s, p) ??
       smc.smCampaignReveal(s, p) ??
       necc.necCampaignReveal(s, p) ??
+      mgc.mgcReveal(s, p) ??
       escape.escapeReveal(s, p) ??
       nebulaVillain.nebulaReveal(s, p) ??
       ronan.ronanReveal(s, p) ??
@@ -33452,6 +33568,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     mtsc.mtsCampaignReveal(state, piece) ??
     smc.smCampaignReveal(state, piece) ??
     necc.necCampaignReveal(state, piece) ??
+    mgc.mgcReveal(state, piece) ??
     escape.escapeReveal(state, piece) ??
     nebulaVillain.nebulaReveal(state, piece) ??
     ronan.ronanReveal(state, piece) ??
@@ -34537,6 +34654,7 @@ function resolve(s: GameState, e: Effect) {
   if (mtsc.resolveMtsCampaignEffect(s, e, mtsCampaignPorts)) return;
   if (smc.resolveSmCampaignEffect(s, e, smCampaignPorts)) return;
   if (necc.resolveNecCampaignEffect(s, e, necCampaignPorts)) return;
+  if (mgc.resolveMgcEffect(s, e, mgcCampaignPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -34793,6 +34911,8 @@ function resolve(s: GameState, e: Effect) {
         after,
         jubileePorts,
       );
+      // Surprise! (Hero Response): after you thwart.
+      const mgcOptions = mgc.mgcAfterThwartOptions(s, e.snapshot, after);
       const nickOptions = nickFury
         .nickFuryGatherOptions(s, {
           ...e.snapshot,
@@ -34805,6 +34925,7 @@ function resolve(s: GameState, e: Effect) {
       const generalWindow =
         poolOptions.length > 0 ||
         jubileeOptions.length > 0 ||
+        mgcOptions.length > 0 ||
         nickOptions.length > 0;
       const options = [
         ...ghostNativeEventOptions(s, e.eventId, after, true),
@@ -34816,6 +34937,7 @@ function resolve(s: GameState, e: Effect) {
         ),
         ...poolOptions,
         ...jubileeOptions,
+        ...mgcOptions,
         ...nickOptions,
       ];
       if (options.length)
@@ -35629,6 +35751,8 @@ function resolve(s: GameState, e: Effect) {
         ...x23.x23Recovered(s),
         ...tb.thunderboltsRecovered(s),
         ...daredevil.daredevilRecovered(s),
+        // Compassion (Alter-Ego Response).
+        ...mgc.mgcRecovered(s),
         // Toughen Up and Internal Injury.
         ...lc.lukeCageRecovered(s, lukeCagePorts.baseHP),
       );
@@ -37665,6 +37789,14 @@ function resolve(s: GameState, e: Effect) {
       if (e.silkClaws && !e.silkBonusApplied && e.target) {
         e.amount += silk.silkBasicBonus(s, e).amount;
         e.silkBonusApplied = true;
+      }
+      // Coup de Grâce (Hero Interrupt): when you attack.
+      if (e.attack) {
+        const coup = mgc.mgcAttackWindow(s, e);
+        if (coup) {
+          add(s, ...coup);
+          break;
+        }
       }
       if (e.attack) {
         const nickAttack = nickFury.nickFuryAttackWindow(s, e, nickFuryPorts);
@@ -40687,15 +40819,18 @@ function resolve(s: GameState, e: Effect) {
             )
           : 0;
       if (p?.code === "32091") delete s.flags[`wideawakeMinionDefeat:${p.id}`];
-      const amount = p
-        ? cable.cableConsequential(
-            s,
-            p,
-            e,
-            Math.max(0, baseAmount - reduction),
-            cablePorts,
-          )
-        : 0;
+      const amount =
+        p &&
+        // Group Assault and Rescue Operation prevent it this phase.
+        !mgc.mgcConsequentialPrevented(s, e.attack ? "attack" : "thwart")
+          ? cable.cableConsequential(
+              s,
+              p,
+              e,
+              Math.max(0, baseAmount - reduction),
+              cablePorts,
+            )
+          : 0;
       if (p && amount) {
         const token = `consequence:${s.nextId++}`;
         s.flags[`sinisterConsequential:${token}`] = amount;
@@ -42024,6 +42159,8 @@ function resolve(s: GameState, e: Effect) {
           ...silk.silkDefenseOptions(s, [E("boostAttack")]),
           ...doctorStrangeDefenseOptions(s, [E("boostAttack")], dsPorts),
           ...captainPackExpertDefenseOptions(s, [E("boostAttack")]),
+          // Swagger, Determined Defense and Brazen Defense.
+          ...mgc.mgcDefenseOptions(s, [E("boostAttack")], mgcCampaignPorts),
         ];
         if (options.length) {
           choose(
@@ -42305,6 +42442,17 @@ function resolve(s: GameState, e: Effect) {
           { ...e },
         );
         break;
+      }
+      // Determined Defense: the attack removes threat from the main scheme
+      // instead of dealing damage.
+      if (a.mgcDetermined && !a.mgcDeterminedHandled) {
+        const amount = nativeIncomingAttackDamage(s, a);
+        const threat = mgc.mgcDeterminedThreat(s, amount);
+        if (threat) {
+          a.prevented += amount;
+          add(s, ...threat, { ...e });
+          break;
+        }
       }
       const damageTarget = enemyAttackDamageTarget(s, a);
       if (
@@ -44907,6 +45055,7 @@ function resolve(s: GameState, e: Effect) {
       s.firstPlayerId = (order[1] || order[0]).id;
       sabretooth.sabretoothFirstPlayerChanged(s);
       wideawake.projectWideawakeFirstPlayerChanged(s, wideawakePorts);
+      mgc.mgcFirstPlayerChanged(s, mgcCampaignPorts);
       badoonFirstPlayerChanged(s);
       hela.helaFirstPlayerChanged(s, helaPorts);
       s.round++;
@@ -45623,6 +45772,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...mtsc.mtsCampaignAbilityOptions(s, p.id, mtsCampaignPorts),
               ...smc.smCampaignAbilityOptions(s, p.id, smCampaignPorts),
               ...necc.necCampaignAbilityOptions(s, p.id, necCampaignPorts),
+              ...mgc.mgcAbilityOptions(s, p.id, mgcCampaignPorts),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),
