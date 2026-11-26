@@ -98,15 +98,8 @@ import { FEAR_NO_EVIL_CODES } from "../src/game/fear-no-evil";
 import { DAREDEVIL_SCRIPT_CODES } from "../src/game/daredevil";
 import { ECHO_SCRIPT_CODES } from "../src/game/echo";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "../src/game/fne-player-pack";
-import {
-  CAPTAIN_AMERICA_COMPETITIVE_CODES,
-  CAPTAIN_MARVEL_COMPETITIVE_CODES,
-  CIVIL_WAR_CODES,
-  IRON_MAN_COMPETITIVE_CODES,
-  SPIDER_WOMAN_COMPETITIVE_CODES,
-  SHE_HULK_COMPETITIVE_CODES,
-  VISION_COMPETITIVE_CODES,
-} from "../src/game/civil-war";
+import { CIVIL_WAR_CODES } from "../src/game/civil-war";
+import { COMPETITIVE_SCRIPT_CODES } from "../src/game/competitive";
 import { CW_HEROES_SCRIPT_CODES } from "../src/game/cw-heroes";
 import { SILK_ALL_SCRIPT_CODES } from "../src/game/silk";
 import { GROWING_STRONG_CODES } from "../src/game/growing-strong";
@@ -284,6 +277,9 @@ const badoonCodes = new Set<string>([
   ...AOA_SCRIPT_CODES,
   // The Fear No Evil campaign's cards.
   ...FNE_CAMPAIGN_SCRIPT_CODES,
+  // Civil War's competitive mode: the Standard PvP set and the leaders'
+  // competitive cards.
+  ...COMPETITIVE_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -704,9 +700,10 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4507);
-    expect(coverage.unsupportedFaces).toBe(44);
-    expect(coverage.dedicatedFaces).toBe(4072);
+    // Civil War's competitive mode closes the last 44 faces.
+    expect(coverage.executableFaces).toBe(4551);
+    expect(coverage.unsupportedFaces).toBe(0);
+    expect(coverage.dedicatedFaces).toBe(4116);
     expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -771,9 +768,9 @@ describe("complete expansion rules inventory", () => {
       faceCount: 234,
       // Part one's 51 faces, part two's 27, part three's 45, part four's
       // 29, Tigra's 26 and Hulkling's 30, each with their starter deck's
-      // aspect and basic cards.
-      executableFaces: 208,
-      installedCardClosure: false,
+      // aspect and basic cards; competitive mode's 26.
+      executableFaces: 234,
+      installedCardClosure: true,
     });
     const sets = [
       "iron_man_leader",
@@ -788,9 +785,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(faces).toHaveLength(51);
     for (const entry of faces as { code: string }[])
-      expect(hasExecutableScript(entry.code), entry.code).toBe(
-        !IRON_MAN_COMPETITIVE_CODES.includes(entry.code),
-      );
+      expect(hasExecutableScript(entry.code), entry.code).toBe(true);
     expect(
       inventory.scenarioSets.find(
         (scenario: { id: string }) => scenario.id === "cw_iron_man",
@@ -810,9 +805,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(faces).toHaveLength(31);
     for (const entry of faces as { code: string }[])
-      expect(hasExecutableScript(entry.code), entry.code).toBe(
-        !CAPTAIN_MARVEL_COMPETITIVE_CODES.includes(entry.code),
-      );
+      expect(hasExecutableScript(entry.code), entry.code).toBe(true);
     expect(
       inventory.scenarioSets.find(
         (scenario: { id: string }) => scenario.id === "cw_captain_marvel",
@@ -840,9 +833,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(faces).toHaveLength(49);
     for (const entry of faces as { code: string }[])
-      expect(hasExecutableScript(entry.code), entry.code).toBe(
-        !CAPTAIN_AMERICA_COMPETITIVE_CODES.includes(entry.code),
-      );
+      expect(hasExecutableScript(entry.code), entry.code).toBe(true);
     expect(
       inventory.scenarioSets.find(
         (scenario: { id: string }) => scenario.id === "cw_captain_america",
@@ -869,9 +860,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(faces).toHaveLength(33);
     for (const entry of faces as { code: string }[])
-      expect(hasExecutableScript(entry.code), entry.code).toBe(
-        !SPIDER_WOMAN_COMPETITIVE_CODES.includes(entry.code),
-      );
+      expect(hasExecutableScript(entry.code), entry.code).toBe(true);
     expect(
       inventory.scenarioSets.find(
         (scenario: { id: string }) => scenario.id === "cw_spider_woman",
@@ -891,10 +880,9 @@ describe("complete expansion rules inventory", () => {
     );
     expect(synthezoid).toMatchObject({
       faceCount: 88,
-      // Part one's 33 faces and part two's 37; the leaders' competitive
-      // player cards and the competitive Choosing Sides cards remain.
-      executableFaces: 70,
-      installedCardClosure: false,
+      // Part one's 33 faces and part two's 37; competitive mode's 18.
+      executableFaces: 88,
+      installedCardClosure: true,
     });
     const sets = [
       "she_hulk_leader",
@@ -909,9 +897,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(faces).toHaveLength(37);
     for (const entry of faces as { code: string }[])
-      expect(hasExecutableScript(entry.code), entry.code).toBe(
-        !SHE_HULK_COMPETITIVE_CODES.includes(entry.code),
-      );
+      expect(hasExecutableScript(entry.code), entry.code).toBe(true);
     expect(
       inventory.scenarioSets.find(
         (scenario: { id: string }) => scenario.id === "cw_she_hulk",
@@ -939,9 +925,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(faces).toHaveLength(41);
     for (const entry of faces as { code: string }[])
-      expect(hasExecutableScript(entry.code), entry.code).toBe(
-        !VISION_COMPETITIVE_CODES.includes(entry.code),
-      );
+      expect(hasExecutableScript(entry.code), entry.code).toBe(true);
     expect(
       inventory.scenarioSets.find(
         (scenario: { id: string }) => scenario.id === "cw_vision",
@@ -1735,6 +1719,8 @@ describe("complete expansion rules inventory", () => {
         26 -
         // The Fear No Evil campaign's cards.
         12 -
+        // Civil War's competitive mode.
+        44 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2372,7 +2358,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(205);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(207);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))

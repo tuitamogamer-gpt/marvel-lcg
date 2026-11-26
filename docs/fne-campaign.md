@@ -64,7 +64,7 @@ Typhoid Mary (THW 2, ATK 1, 3 hit points) flips to Bloody Mary (THW 1, ATK 2) af
 - "Find" searches the encounter deck and its discard pile.
 - The unique allies and supports removed from the game include the Daily Bugle supports Stop the Presses! removes at setup; an eliminated player's cards are not recorded.
 - Typhoid Mary leaving play other than by being defeated goes to her controller's discard pile, like a card they own.
-- The versus mode remains unsupported; The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse and Agents of S.H.I.E.L.D. have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [aos-campaign.md](aos-campaign.md)).
+- Civil War's competitive mode has its own page ([civil-war-competitive.md](civil-war-competitive.md)); The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse and Agents of S.H.I.E.L.D. have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [aos-campaign.md](aos-campaign.md)).
 
 ## Verification
 

@@ -12,8 +12,8 @@ Part one:
   Mark V Helmet, Arc Reactor, Mark V Armor, Repulsor Blast (×2), Supersonic
   Punch (×2) and Stark Tower. Iron Man's four player cards (The Futurist,
   Target Lock, High-Tech Suit and Suit Up) need "your Iron Man leader" and
-  belong to competitive mode only; they stay unsupported, so deck building
-  never offers them.
+  belong to competitive mode ([civil-war-competitive.md](civil-war-competitive.md)),
+  so deck building never offers them.
 - **The Registration main schemes:** the four Superhero Registration Act (1A)
   faces with Cut Off Support, S.H.I.E.L.D. Recruits, Homeland Security and
   Public Outrage (1B), and the four Pro-Registration Tactics (2A) faces with
@@ -33,7 +33,7 @@ Part two:
   Captain Marvel's Helmet, Cosmic Flight (×2), Photonic Blast (×2), Crisis
   Interdiction (×2), Energy Absorption and Alpha Flight Station. Her four
   player cards (Provoked Response, You Started This, Alpha Flight Recruit and
-  Raw Power) belong to competitive mode and stay unsupported.
+  Raw Power) belong to competitive mode.
 - **Four more modular sets**, selectable in every scenario with modular sets:
   Cape-Killer (Cape-Killer ×2, Unregistered Super, Bring Them In, Arrest
   Order), Martial Law (S.H.I.E.L.D. Soldier ×3, Rapid Response, S.H.I.E.L.D.
@@ -47,7 +47,7 @@ Part three:
   Helmet, Super-Soldier Serum (×2), Shield Block, Shield Toss (×2), Heroic
   Strike (×2) and Fearless Determination. His four player cards (No, You
   Move!, Fighting Dirty, Recruited by Cap and The People's Hero) belong to
-  competitive mode and stay unsupported.
+  competitive mode.
 - **The Resistance main schemes:** the four Superhero Resistance (1A) faces
   with Gathering Support, Open Rebellion, Rallying Call and Going Underground
   (1B), and the four Resistance Tactics (2A) faces with Secret Avengers,
@@ -64,8 +64,7 @@ Part four:
 - **Spider-Woman's leader set:** Spider-Woman I–IV, Finesse, Contaminant
   Immunity (×2), Pheromones (×2), Venom Blast (×2), Inconspicuous (×2) and
   Self-propelled Glide. Her four player cards (Double Agent, Spider-Blast,
-  Hard to Hit and Secret Contact) belong to competitive mode and stay
-  unsupported. Her preconstructed main schemes, Open Rebellion and
+  Hard to Hit and Secret Contact) belong to competitive mode. Her preconstructed main schemes, Open Rebellion and
   Neighborhood Protectors, are part three's Resistance schemes.
 - **Four more modular sets**, selectable in every scenario with modular sets:
   Spider-Man (Spider-Man, Tangled Up ×2, Spectacular!, Neighborhood Hero),
@@ -79,8 +78,7 @@ Synthezoid Smackdown, part one:
 - **She-Hulk's leader set:** She-Hulk I–IV, Superhuman Strength (×2), Focused
   Rage (×2), One-Two Punch (×2), Ground Stomp (×2), Gamma Slam and Legal
   Practice. Her four player cards (You're Out of Order!, She-Hulk Smash, Make
-  Me Angry and Legal Counsel) belong to competitive mode and stay
-  unsupported.
+  Me Angry and Legal Counsel) belong to competitive mode.
 - **Two more Registration main schemes:** the pack's own Superhero
   Registration Act (1A) with Enforce the Law (1B), and Pro-Registration
   Tactics (2A) with Mighty Avengers (2B).
@@ -101,7 +99,7 @@ Synthezoid Smackdown, part two:
   Mass Increase, Density Control, Solar Beam (×2), Superdense Strike, Phase
   Disruption and Just Passing Through. His four player cards (Calculated
   Risk, Synthezoid Strike, Phased Out and Android Assistance) and the
-  competitive Choosing Sides set stay unsupported.
+  Standard PvP set belong to competitive mode.
 - **Two more Resistance main schemes:** the pack's own Superhero Resistance
   (1A) with Protect Secret Identities (1B), and Resistance Tactics (2A) with
   Expose Overreach (2B).
@@ -179,7 +177,8 @@ each player.
   no Otherwise part, do nothing, and so does Darkforce's Forced Response, so
   Darkforce stays attached.
 - **"In competitive mode"** clauses (Spectacular!, Neighborhood Hero, Cloak)
-  are skipped.
+  are skipped; competitive mode resolves them
+  ([civil-war-competitive.md](civil-war-competitive.md)).
 - **"Otherwise"** resolves when the first part could not: Justice Like
   Lightning has the villain activate against you, without a boost card, when
   no minion is in play, Excessive Force gains surge when no minion is in play,

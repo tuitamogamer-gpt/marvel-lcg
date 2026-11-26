@@ -69,6 +69,7 @@ import * as mgc from "./mutgen-campaign.js";
 import * as aoa from "./aoa-campaign.js";
 import * as fnec from "./fne-campaign.js";
 import * as aosc from "./aos-campaign.js";
+import * as pvp from "./competitive.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -1476,6 +1477,8 @@ function choose(
     })),
     cancelable,
   };
+  // Competitive mode: the enemy team answers the grim rule's choices.
+  pvp.competitivePrompt(s);
 }
 function select(
   s: GameState,
@@ -2340,7 +2343,9 @@ function movePieceFromPlay(
   } finally {
     rulesDiscarding--;
   }
-  if (p.code === "drone") {
+  if (pvp.competitiveLeavesArea(s, p)) {
+    // A card from the other game area goes back to its owner there.
+  } else if (p.code === "drone") {
     if (p.droneCard) {
       const owner = s.players.find((x) => x.id === p!.droneCard!.ownerId);
       if (owner && !owner.eliminated)
@@ -4051,6 +4056,10 @@ function dealDamage(
   // Cosmic Flight: Captain Marvel takes no more than 3 damage from an attack.
   if (attack && !traits.noDamageInstance)
     n = cw.cwAttackCap(s, target, n, cwPorts);
+  // Choosing Sides: the enemy leader takes no more than 2 damage from each
+  // attack.
+  if (attack && !traits.noDamageInstance)
+    n = pvp.competitiveAttackCap(s, target, n);
   // Taskmaster's Shield: the attached character takes 1 less damage.
   if (!traits.noDamageInstance)
     n = Math.max(0, n - cw.cwDamageReduction(s, target));
@@ -7120,6 +7129,17 @@ function thwart(
     // flips to Mary Walker.
     if (removed > 0 && !p.counters && fne.fneTrustCleared(s, p, fnePorts))
       return removed;
+    // Choosing Sides (Permanent): its last threat deals encounter cards and
+    // flips it to Now It's Personal.
+    if (
+      removed > 0 &&
+      !p.counters &&
+      pvp.competitiveChoosingSidesCleared(s, p, {
+        queue: (s, ...effects) => add(s, ...effects),
+        log: (s, text, kind) => log(s, text, kind),
+      })
+    )
+      return removed;
     if (
       !p.counters &&
       !isPermanent(card(p)) &&
@@ -10043,6 +10063,7 @@ function pay(
           ...warmPack.warMachinePackResourcesSpent(s, [spent]),
           ...valkPack.valkyriePackResourcesSpent(s, [spent]),
           ...visionPack.visionPackResourcesSpent(s, [spent], visionPackPorts),
+          ...pvp.competitiveResourcesSpent(s, [spent]),
         );
         spentResponses.push(
           ...mtsPlayerPack.mtsPlayerPackResourcesSpent(
@@ -10235,6 +10256,8 @@ export function newGame(config: {
   /** Civil War: the stage 1B and 2B main schemes; otherwise random. */
   cwStageOne?: string;
   cwStageTwo?: string;
+  /** Civil War's competitive mode: this team's game area. */
+  competitive?: pvp.CompetitiveAreaConfig;
   /** An official campaign's setup for this scenario, built from its log. */
   campaign?:
     | rors.RorsCampaignSetup
@@ -10806,6 +10829,9 @@ export function newGame(config: {
       Array.from({ length: c.quantity }, () => makePiece(s, c.code)),
     ),
   );
+  // Civil War's competitive mode: the Standard PvP set replaces the
+  // Standard set, and the team's leader's cards are set aside.
+  pvp.competitiveSetup(s, config.competitive, makePiece, shuffle);
   if (
     config.standardII &&
     v.id !== "the_wrecking_crew" &&
@@ -11922,8 +11948,12 @@ function initialSetup(s: GameState) {
     E("stageSetup"),
     // The Fear No Evil campaign: the chosen scenario's campaign setup.
     ...fnec.fneCampaignScenarioEffects(s),
-    E("wolverinePlayerPhase"),
-    E("beginTurn", { actorId: cyclops.cyclopsFirstTurn(s) }),
+    // Competitive mode: the resistance team's first hero phase follows the
+    // registration team's.
+    ...pvp.competitiveWait(s, "hero", [
+      E("wolverinePlayerPhase"),
+      E("beginTurn", { actorId: cyclops.cyclopsFirstTurn(s) }),
+    ]),
   );
 }
 const reactionCards = [
@@ -11966,6 +11996,8 @@ export function playable(s: GameState, p: Piece): string | null {
   if (deadpoolRestriction) return deadpoolRestriction;
   const kangRestriction = kang.kangPlayRestriction(s, p);
   if (kangRestriction) return kangRestriction;
+  const pvpRestriction = pvp.competitivePlayRestriction(s, p);
+  if (pvpRestriction) return pvpRestriction;
   const c = card(p);
   if (
     c.type_code === "event" &&
@@ -13113,6 +13145,7 @@ function play(
       ...doctorStrangeCardEntered(s, p),
       ...blackWidowCardPlayed(s, p),
       ...hawkeyeCardEntered(s, p),
+      ...pvp.competitiveCardEntered(s, p),
       ...nebula.nebulaCardPlayed(s, p, nebulaPorts),
       ...(c.type_code === "upgrade"
         ? [
@@ -13588,6 +13621,7 @@ function event(
     domino.dominoEvent(s, p) ??
     daredevil.daredevilEvent(s, p) ??
     echo.echoEvent(s, p) ??
+    pvp.competitiveEvent(s, p, paid) ??
     cwh.cwhEvent(s, p) ??
     silk.silkEvent(s, p) ??
     bps.bpsEvent(s, p) ??
@@ -14295,6 +14329,7 @@ export function abilityOptions(
     ...gol.godOfLiesActions(s, p, golPorts),
     ...fne.fneActions(s, p, fnePorts),
     ...cw.cwActions(s, p),
+    ...pvp.competitiveActions(s, p),
     ...taskmaster.taskmasterActions(s, p),
     ...redSkull.redSkullActions(s, p),
     ...goblinModuleAttachmentActions(s, p),
@@ -15997,7 +16032,8 @@ function countActivationBoost(s: GameState, id: string, after: Effect[]): void {
             btc.batrocBoostIcons(s, p) +
             mdk.modokBoostIcons(s, p) +
             fne.fneBoostIcons(s, p) +
-            cw.cwBoostIcons(s, p),
+            cw.cwBoostIcons(s, p) +
+            pvp.competitiveBoostIcons(s, p),
         ],
       },
     ),
@@ -16069,6 +16105,7 @@ const bwPorts: BlackWidowPorts = {
             mdk.modokBoostIcons(s, p) +
             fne.fneBoostIcons(s, p) +
             cw.cwBoostIcons(s, p) +
+            pvp.competitiveBoostIcons(s, p) +
             scarletWitch.scarletWitchBoostIconBonus(textActiveState(s)) +
             activationAmplify(s));
   },
@@ -25143,6 +25180,7 @@ export function nativeCanPutIntoPlay(s: GameState, p: Piece) {
 }
 function nativePutAttachmentTargets(s: GameState, p: Piece) {
   const native =
+    pvp.competitiveAttachmentTargets(s, p) ??
     nightcrawler.nightcrawlerAttachmentTargets(s, p, nightcrawlerPorts) ??
     bishop.bishopAttachmentTargets(s, p, bishopPorts) ??
     (p.code === "49007"
@@ -25319,6 +25357,7 @@ export function nativePutIntoPlay(
     ...thorCardEntered(s, p),
     ...doctorStrangeCardEntered(s, p),
     ...hawkeyeCardEntered(s, p),
+    ...pvp.competitiveCardEntered(s, p),
   ];
   s.player.hp += maxHP(s) - healthBefore;
   if (attachedTarget) {
@@ -27244,6 +27283,38 @@ const cwPorts: cw.CivilWarPorts = {
     boostEffects(s, p);
   },
 };
+/** Civil War's competitive mode, in one team's game area. */
+const competitivePorts: pvp.CompetitivePorts = {
+  ...cwPorts,
+  makePiece: (s, code) => makePiece(s, code),
+  drawEncounter: (s) => drawEncounter(s),
+  damageLeader: (s, amount, piercing, attack) => {
+    dealDamage(s, s.villain.id, amount, "pvp-leader", attack, false, false, {
+      piercing,
+    });
+  },
+  removeThreat: (s, target, amount) => thwart(s, target, amount, false, "pvp"),
+  canPayCard: (s, p) => canPay(s, cardCost(s, card(p), p), [], p.id, p.code),
+  playReaction: (s, p, effects, cancel) =>
+    add(
+      s,
+      E("payRequest", {
+        title: card(p).name,
+        cost: cardCost(s, card(p), p),
+        piece: p,
+        requirements: [],
+        cancelable: true,
+        after: [
+          E("resolveHandEvent", { id: p.id, after: effects, continuation: [] }),
+        ],
+        cancellationQueue: cancel,
+      }),
+    ),
+  putCard: (s, p) => nativePutIntoPlay(s, p),
+  heal: (s, target, amount) => {
+    heal(s, target, amount);
+  },
+};
 const echoPorts: echo.EchoPorts = {
   queue: add,
   choose,
@@ -28851,6 +28922,27 @@ function enemyAttack(
     canceled();
     return;
   }
+  // Competitive mode: Tangled Up on the enemy leader cancels its attack;
+  // Provoked Response and No, You Move! redirect it to your leader.
+  if (!friendlySource && pvp.competitiveTangled(s, id, competitivePorts)) {
+    canceled();
+    return;
+  }
+  if (!friendlySource && !originalTarget) {
+    const redirect = pvp.competitiveAttackRedirect(s, id, competitivePorts);
+    if (redirect) {
+      originalTarget = pvp.PVP_LEADER;
+      activation = {
+        ...(activation || {
+          enemyId: id,
+          playerId: s.activePlayerId,
+          kind: "attack",
+          modifier: 0,
+        }),
+        ...(redirect.cap !== undefined ? { pvpCap: redirect.cap } : {}),
+      };
+    }
+  }
   // Invisibility Gear: when an enemy would attack you, it schemes instead.
   if (!friendlySource && !originalTarget && !s.flags.bpsAttackResuming) {
     const request: bps.BpsAttackRequest = {
@@ -29168,7 +29260,7 @@ function enemyAttack(
     novaModifiers.attack;
   log(
     s,
-    `${card(p).name} attacks ${originalTarget && find(s, originalTarget) ? card(find(s, originalTarget)!).name : heroCard(s).name}: ${base} base ATK${isVillain ? " before boost cards" : ""}.`,
+    `${card(p).name} attacks ${originalTarget === pvp.PVP_LEADER ? pvp.competitiveLeaderName(s.competitive?.leader || "") : originalTarget && find(s, originalTarget) ? card(find(s, originalTarget)!).name : heroCard(s).name}: ${base} base ATK${isVillain ? " before boost cards" : ""}.`,
     "bad",
   );
   s.flags.attacksPerformed = Number(s.flags.attacksPerformed || 0) + 1;
@@ -29199,6 +29291,8 @@ function enemyAttack(
     omitNormalBoost: activation?.omitNormalBoost,
     noNewBoostCards: activation?.noNewBoostCards,
     activationAfter: activation?.after,
+    ...(activation?.pvpCap !== undefined ? { pvpCap: activation.pvpCap } : {}),
+    ...(activation?.piercing ? { piercing: true } : {}),
     attackerSnapshot: structuredClone(p),
     redSkullModulesRanged: redSkullModules.redSkullRanged(s, id),
     experimentalWeaponsRanged: experimentalWeapons.experimentalWeaponsRanged(
@@ -29559,6 +29653,8 @@ function attackTargetsEnemy(
   const id = a.originalTarget;
   if (!id || id === "hero" || id.startsWith("hero:")) return false;
   if (id === s.villain.id) return true;
+  // Competitive mode: a leader attacking the other leader.
+  if (id === pvp.PVP_LEADER) return true;
   const p =
     find(s, id) ||
     [...s.encounter.discard, ...s.resolving, ...s.removed].find(
@@ -29863,6 +29959,7 @@ function boostEffects(s: GameState, p: Piece) {
     ench.enchantressBoost(s, p) ??
     gol.godOfLiesBoost(s, p) ??
     fne.fneBoost(s, p) ??
+    pvp.competitiveBoost(s, p) ??
     cw.cwBoost(s, p) ??
     daredevil.daredevilBoost(s, p) ??
     echo.echoBoost(s, p) ??
@@ -30086,6 +30183,17 @@ function enemyScheme(
   if (p.confused) {
     consumeStatus(p, "confused");
     log(s, `${card(p).name} loses confused instead of scheming.`);
+    if (request?.after)
+      add(s, {
+        ...request.after,
+        performed: false,
+        damagePlaced: 0,
+        threatPlaced: 0,
+      });
+    return;
+  }
+  // Competitive mode: Tangled Up on the enemy leader cancels its scheme.
+  if (pvp.competitiveTangled(s, id, competitivePorts)) {
     if (request?.after)
       add(s, {
         ...request.after,
@@ -30522,6 +30630,8 @@ function finishScheme(s: GameState) {
     E("bwMinionSchemeResponses", { id }),
     // Focused Rage: discarded after She-Hulk schemes.
     ...cw.cwAfterScheme(s, id),
+    // Darkforce: as much threat comes off your leader's main scheme.
+    ...pvp.competitiveAfterScheme(s, id, activation.threatBefore || 0),
     // Ares: deal yourself a facedown encounter card.
     ...herc.herculesAfterScheme(s, id),
     // Hecate and Kyknos: after they activate.
@@ -30680,6 +30790,44 @@ function finishAttack(s: GameState, effect: Effect = E("finishAttack")) {
   if (!a) return;
   const p = nebulaNativeAttacker(s, a.attacker);
   if (attackTargetsEnemy(s, a)) {
+    // Competitive mode: the attack's damage is dealt to the other leader, in
+    // the other game area.
+    if (a.originalTarget === pvp.PVP_LEADER) {
+      if (!p) {
+        abortAttack(s);
+        return;
+      }
+      add(s, E("enemyTargetAttackComplete", { snapshot: a }));
+      if (!a.completionRecorded) {
+        s.enemyAttackCounts ||= {};
+        s.enemyAttackCounts[a.attacker] =
+          Number(s.enemyAttackCounts[a.attacker] || 0) + 1;
+        a.completionRecorded = true;
+      }
+      const amount = Math.min(
+        nativeIncomingAttackDamage(s, a),
+        a.pvpCap ?? Infinity,
+      );
+      s.competitive?.outbox.push(
+        E("pvp:in-damage", {
+          amount,
+          piercing: !!a.piercing || !!sourceKeyword(s, a.attacker, "Piercing"),
+          attacker: card(p).name,
+          leader: !!a.isVillain,
+        }),
+      );
+      log(
+        s,
+        `${card(p).name} deals ${amount} damage to ${pvp.competitiveLeaderName(s.competitive?.leader || "")} in the other game area.`,
+        "bad",
+      );
+      a.damage = amount;
+      a.damagePlaced = 0;
+      a.identityDamage = 0;
+      // Hard to Hit: after attached Spider-Woman resolves an attack.
+      add(s, ...pvp.competitiveAfterVillainAttack(s, a.attacker));
+      return;
+    }
     // A redirected enemy attack uses native outgoing attack damage. This keeps
     // Tough, Vibration Resistance, Piercing, Overkill and one Retaliate window,
     // while no player is attacked or given a hero defense response.
@@ -31570,6 +31718,15 @@ function finishAttackAfterDamage(
                   : undefined,
             toughAfter: a.cwhToughAfter,
           }),
+          // Hard to Hit: after attached Spider-Woman resolves an attack.
+          ...pvp
+            .competitiveAfterVillainAttack(s, a.attacker)
+            .map((effect, index) => ({
+              id: `${a.id}:pvp-hard-to-hit:${index}`,
+              sourceId: a.attacker,
+              title: "Hard to Hit",
+              effects: [effect],
+            })),
           ...cw.cwAfterAttack(s, {
             token: a.id!,
             attackerId: a.attacker,
@@ -32911,6 +33068,7 @@ function reveal(
       ench.enchantressReveal(s, p) ??
       gol.godOfLiesReveal(s, p) ??
       fne.fneReveal(s, p) ??
+      pvp.competitiveReveal(s, p) ??
       cw.cwReveal(s, p) ??
       collector.collectorReveal(s, p) ??
       badoon.badoonReveal(s, p) ??
@@ -33043,6 +33201,7 @@ function reveal(
     ench.enchantressReveal(s, p) ??
     gol.godOfLiesReveal(s, p) ??
     fne.fneReveal(s, p) ??
+    pvp.competitiveReveal(s, p) ??
     cw.cwReveal(s, p) ??
     collector.collectorReveal(s, p) ??
     badoon.badoonReveal(s, p) ??
@@ -33777,6 +33936,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     ench.enchantressReveal(state, piece) ??
     gol.godOfLiesReveal(state, piece) ??
     fne.fneReveal(state, piece) ??
+    pvp.competitiveReveal(state, piece) ??
     cw.cwReveal(state, piece) ??
     silk.silkEncounter(state, piece) ??
     gs.growingStrongReveal(state, piece) ??
@@ -34824,6 +34984,7 @@ function resolve(s: GameState, e: Effect) {
   if (aoa.resolveAoaEffect(s, e, aoaCampaignPorts)) return;
   if (fnec.resolveFneCampaignEffect(s, e, fnePorts)) return;
   if (aosc.resolveAosCampaignEffect(s, e, zemoPorts)) return;
+  if (pvp.resolveCompetitiveEffect(s, e, competitivePorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -36963,6 +37124,8 @@ function resolve(s: GameState, e: Effect) {
         ...(e.draxBasicAttack
           ? thanos.thanosAfterBasicAttack(s, e.target, thanosPorts)
           : []),
+        // Make Me Angry: She-Hulk attacks back.
+        ...pvp.competitiveAfterHeroAttack(s, e.target),
         ...cw.cwAfterHeroAttack(s, e.target, {
           basic: !!e.draxBasicAttack,
           damage: Number(e.actualDamage || 0),
@@ -38896,6 +39059,30 @@ function resolve(s: GameState, e: Effect) {
             choose(s, "Threat would be placed", "Use Eyepatch Camera?", [
               ...options,
               option("continue", "Place threat", [next]),
+            ]);
+            break;
+          }
+        }
+        // You're Out of Order! (Interrupt): prevent 3 of this threat.
+        if (!e.pvpObjectionHandled && e.amount > 0 && s.competitive) {
+          const next = { ...e, pvpObjectionHandled: true };
+          const options = playerOrder(s).flatMap((seat) =>
+            pvp
+              .competitiveThreatOptions(
+                seatView(s, seat),
+                next,
+                competitivePorts,
+              )
+              .map((o) => ({
+                ...o,
+                id: `${seat.id}:${o.id}`,
+                effects: o.effects.map((q) => ({ ...q, actorId: seat.id })),
+              })),
+          );
+          if (options.length) {
+            choose(s, "Threat would be placed", "Say “I object!”?", [
+              ...options,
+              option("continue", "Place the threat", [next]),
             ]);
             break;
           }
@@ -44689,69 +44876,16 @@ function resolve(s: GameState, e: Effect) {
       antMan.antManPhaseEnded(s);
       // God of Lies: Worlds Collide completed during the player phase.
       if (gol.godOfLiesPlayerPhaseEnded(s, golPorts)) break;
-      // Run Them to Ground: the next villain phase is skipped; an unskipped
-      // villain phase ends the villain's immunity to damage.
-      if (jj.jessicaJonesSkipVillainPhase(s)) {
-        s.phase = "villain";
-        log(s, "Run Them to Ground: the villain phase is skipped.", "phase");
-        add(
-          s,
-          ...towerDefense.towerDefensePlayerPhaseEnded(s),
-          ...zemo.zemoPlayerPhaseEnded(s),
-          ...lc.lukeCagePlayerPhaseEnded(s),
-          ...jj.jessicaJonesPlayerPhaseEnded(s),
-          E("newRound", {
-            badoonEnded: true,
-            growingStrongEnded: true,
-            ironheartEnded: true,
-          }),
-        );
+      // Competitive mode: the other team's hero phase comes before this
+      // team's villain phase.
+      if (s.competitive) {
+        add(s, ...pvp.competitiveWait(s, "villain", [E("pvpVillainPhase")]));
         break;
       }
-      s.phase = "villain";
-      s.villainStep = "threat";
-      // Pestilence's blank text boxes end as the villain phase begins.
-      horsemen.horsemenVillainPhaseBegins(s);
-      log(s, "Villain phase · threat, activations, then encounters.", "phase");
-      add(
-        s,
-        ...towerDefense.towerDefensePlayerPhaseEnded(s),
-        ...zemo.zemoPlayerPhaseEnded(s),
-        // Internal Injury: 3 unpreventable damage.
-        ...lc.lukeCagePlayerPhaseEnded(s),
-        // Hellcat is discarded at the end of the phase.
-        ...jj.jessicaJonesPlayerPhaseEnded(s),
-        E("villainPhaseForcedInterrupts", {
-          remaining: [
-            ...inheritors.inheritorsVillainPhaseInterrupts(s),
-            ...escape.escapeVillainPhaseInterrupts(s),
-            ...nebulaVillain.nebulaVillainPhaseInterrupts(s),
-            ...hood.hoodVillainPhaseInterrupts(s),
-            ...kreeFanatic.kreeFanaticVillainPhaseInterrupts(s),
-            ...fne.fneVillainPhaseBegins(s),
-            ...smc.smCampaignVillainPhaseInterrupts(s),
-            ...(s.environments || [])
-              .filter((p) => p.code === "29039" && !isTextBlank(s, p))
-              .map((p) =>
-                E("zzzax:static-source", {
-                  id: p.id,
-                  actorId: s.firstPlayerId,
-                }),
-              ),
-          ],
-          actorId: s.firstPlayerId,
-        }),
-        ...magik.magikVillainPhase(s),
-        ...groot.grootVillainPhaseBegin(s, grootPorts),
-        ...ghostSpider.ghostSpiderVillainPhaseBegins(s, ghostSpiderPorts),
-        ...gamora.gamoraVillainPhaseBegin(s, gamoraPorts),
-        ...falcon.falconVillainPhaseBegins(s),
-        ...smc.smCampaignVillainPhaseBegins(s, smCampaignPorts),
-        E("villainStepOne"),
-        ...eachPlayer(s, E("villainActivate")),
-        E("dealEncounters"),
-        E("newRound"),
-      );
+      villainPhaseStart(s);
+      break;
+    case "pvpVillainPhase":
+      villainPhaseStart(s);
       break;
     case "villainPhaseForcedInterrupts": {
       const remaining = (e.remaining as Effect[])
@@ -45248,15 +45382,19 @@ function resolve(s: GameState, e: Effect) {
       );
       add(
         s,
-        // ICE-Teroid M: after the first player token is passed.
-        ...mojoGenres
-          .mojoGenreRoundEnded(s)
-          .map((effect) => ({ ...effect, actorId: s.firstPlayerId })),
-        ...x23.x23PhaseStart(s),
-        E("wolverinePlayerPhase"),
-        ...nebula.nebulaTurnBegan(s, s.turnPlayerId, nebulaPorts),
-        ...niPack.novaIronheartPackTurnBegan(s, s.turnPlayerId),
-        ...collector.collectorTurnBegan(s, s.turnPlayerId),
+        // Competitive mode: this team's hero phase waits for the other
+        // team's villain phase.
+        ...pvp.competitiveWait(s, "hero", [
+          // ICE-Teroid M: after the first player token is passed.
+          ...mojoGenres
+            .mojoGenreRoundEnded(s)
+            .map((effect) => ({ ...effect, actorId: s.firstPlayerId })),
+          ...x23.x23PhaseStart(s),
+          E("wolverinePlayerPhase"),
+          ...nebula.nebulaTurnBegan(s, s.turnPlayerId, nebulaPorts),
+          ...niPack.novaIronheartPackTurnBegan(s, s.turnPlayerId),
+          ...collector.collectorTurnBegan(s, s.turnPlayerId),
+        ]),
       );
       break;
     }
@@ -45575,6 +45713,72 @@ function run(s: GameState) {
     }
   }
 }
+/** The villain phase begins: Run Them to Ground may skip it. */
+function villainPhaseStart(s: GameState) {
+  // Run Them to Ground: the next villain phase is skipped; an unskipped
+  // villain phase ends the villain's immunity to damage.
+  if (jj.jessicaJonesSkipVillainPhase(s)) {
+    s.phase = "villain";
+    log(s, "Run Them to Ground: the villain phase is skipped.", "phase");
+    add(
+      s,
+      ...towerDefense.towerDefensePlayerPhaseEnded(s),
+      ...zemo.zemoPlayerPhaseEnded(s),
+      ...lc.lukeCagePlayerPhaseEnded(s),
+      ...jj.jessicaJonesPlayerPhaseEnded(s),
+      E("newRound", {
+        badoonEnded: true,
+        growingStrongEnded: true,
+        ironheartEnded: true,
+      }),
+    );
+    return;
+  }
+  s.phase = "villain";
+  s.villainStep = "threat";
+  // Pestilence's blank text boxes end as the villain phase begins.
+  horsemen.horsemenVillainPhaseBegins(s);
+  log(s, "Villain phase · threat, activations, then encounters.", "phase");
+  add(
+    s,
+    ...towerDefense.towerDefensePlayerPhaseEnded(s),
+    ...zemo.zemoPlayerPhaseEnded(s),
+    // Internal Injury: 3 unpreventable damage.
+    ...lc.lukeCagePlayerPhaseEnded(s),
+    // Hellcat is discarded at the end of the phase.
+    ...jj.jessicaJonesPlayerPhaseEnded(s),
+    E("villainPhaseForcedInterrupts", {
+      remaining: [
+        ...inheritors.inheritorsVillainPhaseInterrupts(s),
+        ...escape.escapeVillainPhaseInterrupts(s),
+        ...nebulaVillain.nebulaVillainPhaseInterrupts(s),
+        ...hood.hoodVillainPhaseInterrupts(s),
+        ...kreeFanatic.kreeFanaticVillainPhaseInterrupts(s),
+        ...fne.fneVillainPhaseBegins(s),
+        ...smc.smCampaignVillainPhaseInterrupts(s),
+        ...(s.environments || [])
+          .filter((p) => p.code === "29039" && !isTextBlank(s, p))
+          .map((p) =>
+            E("zzzax:static-source", {
+              id: p.id,
+              actorId: s.firstPlayerId,
+            }),
+          ),
+      ],
+      actorId: s.firstPlayerId,
+    }),
+    ...magik.magikVillainPhase(s),
+    ...groot.grootVillainPhaseBegin(s, grootPorts),
+    ...ghostSpider.ghostSpiderVillainPhaseBegins(s, ghostSpiderPorts),
+    ...gamora.gamoraVillainPhaseBegin(s, gamoraPorts),
+    ...falcon.falconVillainPhaseBegins(s),
+    ...smc.smCampaignVillainPhaseBegins(s, smCampaignPorts),
+    E("villainStepOne"),
+    ...eachPlayer(s, E("villainActivate")),
+    E("dealEncounters"),
+    E("newRound"),
+  );
+}
 export function dispatch(state: GameState, command: Command): GameState {
   const s = upgradeSave(structuredClone(state));
   const mystiqueCommandMovement = mystiqueNativeBeginMovement(s);
@@ -45653,6 +45857,36 @@ export function dispatch(state: GameState, command: Command): GameState {
       need(s.review, "There is no action to acknowledge.");
       s.review = null;
       run(s);
+      mystiqueNativeFinishMovement(s, mystiqueCommandMovement);
+      syncSeat(s);
+      return s;
+    }
+    // Competitive mode: effects from the other game area, or the release of
+    // a pause.
+    if (command.type === "PVP_INJECT") {
+      need(
+        !!s.competitive,
+        "Only a competitive game area takes these effects.",
+      );
+      if (s.phase === "won" || s.phase === "lost") {
+        // An ended game area resolves only its leader's attack: the leader
+        // stays in play until the other team's matching phase.
+        if (!command.revive || !s.competitive) return s;
+        s.competitive.revived = { phase: s.phase, result: s.result };
+        s.phase = "villain";
+        add(s, ...(command.effects || []), E("pvp:revive-end"));
+        if (!s.review && !s.prompt) run(s);
+        syncSeat(s);
+        return s;
+      }
+      if (command.release && s.competitive) {
+        const resume = s.competitive.resume || [];
+        delete s.competitive.waiting;
+        delete s.competitive.resume;
+        add(s, ...resume);
+      }
+      add(s, ...(command.effects || []));
+      if (!s.review && !s.prompt) run(s);
       mystiqueNativeFinishMovement(s, mystiqueCommandMovement);
       syncSeat(s);
       return s;
@@ -45934,6 +46168,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...gol.godOfLiesActions(s, p, golPorts),
               ...fne.fneActions(s, p, fnePorts),
               ...cw.cwActions(s, p),
+              ...pvp.competitiveActions(s, p),
               // Energy Truncheon: the attached enemy attacks you.
               ...er.extremeRiskAbilityOptions(s, p.id),
               // Tech-Pac: exhaust characters to discard it.
@@ -46107,6 +46342,26 @@ export function dispatch(state: GameState, command: Command): GameState {
           ) {
             const selected = fne
               .fneActions(s, fne.fneActionSource(s, command.id)!, fnePorts)
+              .find((o) => !command.action || o.id === command.action);
+            need(selected, "This action needs its printed cost.");
+            add(s, ...selected!.effects);
+          } else if (
+            // Now It's Personal (competitive mode).
+            s.player.inPlay.some(
+              (p) => p.id === command.id && pvp.competitiveInPlayCard(p.code),
+            ) &&
+            pvp
+              .competitiveActions(
+                s,
+                s.player.inPlay.find((p) => p.id === command.id)!,
+              )
+              .some((o) => !command.action || o.id === command.action)
+          ) {
+            const selected = pvp
+              .competitiveActions(
+                s,
+                s.player.inPlay.find((p) => p.id === command.id)!,
+              )
               .find((o) => !command.action || o.id === command.action);
             need(selected, "This action needs its printed cost.");
             add(s, ...selected!.effects);

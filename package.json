@@ -130,6 +130,7 @@
     "test:aoa-campaign": "node scripts/aoa-campaign-check.mjs",
     "test:fne-campaign": "node scripts/fne-campaign-check.mjs",
     "test:aos-campaign": "node scripts/aos-campaign-check.mjs",
+    "test:competitive": "node scripts/competitive-check.mjs",
     "test:civil-war": "node scripts/civil-war-check.mjs"
   },
   "dependencies": {

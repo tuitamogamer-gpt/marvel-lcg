@@ -188,13 +188,16 @@ describe("imported data never silently gains automated rules support", () => {
   });
 
   it("rejects an imported card from an otherwise valid core deck", () => {
-    const imported = CATALOG_CARDS.find(
-      (c) =>
-        c.pack_code !== "core" &&
-        !hasExecutableScript(c) &&
-        c.faction_code === "basic" &&
-        c.type_code === "event",
-    )!;
+    // Every imported face is executable now; the leaders' competitive events
+    // are set aside for Now It's Personal and never join a deck.
+    const imported =
+      CATALOG_CARDS.find(
+        (c) =>
+          c.pack_code !== "core" &&
+          !hasExecutableScript(c) &&
+          c.faction_code === "basic" &&
+          c.type_code === "event",
+      ) || card("56129");
     const deck = deckCodes("spider_man", "justice");
     const index = deck.findIndex((code) => card(code).faction_code === "basic");
     deck[index] = imported.code;

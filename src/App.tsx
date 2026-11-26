@@ -1,5 +1,20 @@
 import { Campaigns } from "./Campaigns";
 import {
+  AreaSummary,
+  CompetitiveSetup,
+  MatchBanner,
+  MatchHandoff,
+  matchTitle,
+} from "./Competitive";
+import {
+  competitiveActiveTeam,
+  competitiveAnsweringTeam,
+  competitiveDispatch,
+  competitiveTeamName,
+  newCompetitiveMatch,
+  type CompetitiveMatch,
+} from "./game/competitive-match";
+import {
   CAMPAIGN_LIMIT,
   addCampaignDeckCard,
   campaignStage,
@@ -585,7 +600,21 @@ import type {
   Resource,
 } from "./game/types";
 
-type Screen = "lobby" | "game" | "collection" | "account" | "campaigns";
+type Screen =
+  "lobby" | "game" | "collection" | "account" | "campaigns" | "match";
+/** The device's competitive match (Civil War), saved apart from the
+ * cooperative mission. */
+const MATCH_KEY = "champions.competitive.v1";
+function readMatch(): CompetitiveMatch | null {
+  try {
+    const m = JSON.parse(localStorage.getItem(MATCH_KEY) || "null");
+    return m?.version === 1 && Array.isArray(m.areas) && m.areas.length === 2
+      ? m
+      : null;
+  } catch {
+    return null;
+  }
+}
 type Inspect = {
   code: string;
   piece?: Piece;
@@ -1194,6 +1223,34 @@ export default function App() {
   const finishCombat = useCallback(() => setCombat(null), []);
   const [screen, setScreen] = useState<Screen>("lobby");
   const [game, setGame] = useState<GameState | null>(readSave);
+  // Civil War's competitive mode: two game areas on one device.
+  const [match, setMatch] = useState<CompetitiveMatch | null>(readMatch);
+  const [matchSetup, setMatchSetup] = useState(false);
+  const [matchHandoff, setMatchHandoff] = useState<0 | 1 | null>(null);
+  const [matchViewOther, setMatchViewOther] = useState(false);
+  const [matchEndTurn, setMatchEndTurn] = useState(false);
+  useEffect(() => {
+    try {
+      if (match) localStorage.setItem(MATCH_KEY, JSON.stringify(match));
+      else localStorage.removeItem(MATCH_KEY);
+    } catch {
+      // A full device storage keeps the match in memory only.
+    }
+  }, [match]);
+  function sendMatch(command: Command) {
+    if (!match) return;
+    const next = competitiveDispatch(match, command);
+    if (next.error) {
+      setToast(next.error);
+      return;
+    }
+    const before = competitiveAnsweringTeam(match);
+    const after = competitiveAnsweringTeam(next);
+    setMatch(next);
+    setMatchViewOther(false);
+    // Hotseat: the board stays hidden until the other team takes the device.
+    if (after !== before && !next.result) setMatchHandoff(after);
+  }
   const [gameOwner, setGameOwner] = useState<string | null>(null);
   const missionSync = useMissionSync(account, game, gameOwner);
   const [campaignLibrary, setCampaignLibrary] = useState(readCampaigns);
@@ -2081,7 +2138,7 @@ export default function App() {
   const accountsAvailable = account.session?.storage !== "unavailable";
   return (
     <div
-      className={`app ${screen === "game" ? "playing" : ""}`}
+      className={`app ${screen === "game" || screen === "match" ? "playing" : ""}`}
       style={
         {
           "--hero-color": (screen === "game" && game
@@ -2205,7 +2262,7 @@ export default function App() {
               </p>
             </div>
           </details>
-          {screen === "game" && (
+          {(screen === "game" || screen === "match") && (
             <button
               className="icon-button"
               aria-label="Toggle battle log"
@@ -2451,6 +2508,28 @@ export default function App() {
               </span>
             </button>
           )}
+          {match && !match.result && (
+            <button
+              className="resume-banner"
+              onClick={() => {
+                setMatchHandoff(competitiveAnsweringTeam(match));
+                setScreen("match");
+              }}
+            >
+              <div>
+                <Clock size={18} />
+                <span>
+                  Competitive match{" "}
+                  <strong>
+                    {matchTitle(match)} · Round {match.round}
+                  </strong>
+                </span>
+              </div>
+              <span>
+                Resume match <ArrowRight size={18} />
+              </span>
+            </button>
+          )}
           <section className="hero-banner" style={aspectStyle(hero.color)}>
             <div
               className="hero-illustration"
@@ -2487,6 +2566,12 @@ export default function App() {
                   }
                 >
                   Choose your hero <ArrowRight size={21} />
+                </button>
+                <button
+                  className="secondary-button"
+                  onClick={() => setMatchSetup(true)}
+                >
+                  Competitive match (Civil War)
                 </button>
                 <button
                   className="text-button"
@@ -4155,6 +4240,172 @@ export default function App() {
           }
         />
       )}
+      {screen === "match" &&
+        match &&
+        (() => {
+          const team = competitiveActiveTeam(match);
+          const answering = competitiveAnsweringTeam(match);
+          const area = match.areas[team];
+          const other = (1 - team) as 0 | 1;
+          if (matchHandoff !== null && !match.result)
+            return (
+              <MatchHandoff
+                team={matchHandoff}
+                onReady={() => setMatchHandoff(null)}
+              />
+            );
+          return (
+            <div className="match-screen">
+              <MatchBanner
+                match={match}
+                viewingOther={matchViewOther}
+                onToggleView={() => setMatchViewOther((v) => !v)}
+              />
+              {matchViewOther ? (
+                <AreaSummary
+                  area={match.areas[other]}
+                  title={`${competitiveTeamName(other)} game area`}
+                />
+              ) : answering !== team ? (
+                <>
+                  <AreaSummary
+                    area={area}
+                    title={`${competitiveTeamName(team)} game area`}
+                  />
+                  {area.review && (
+                    <button
+                      className="primary-button"
+                      onClick={() => sendMatch({ type: "PROCEED" })}
+                    >
+                      Continue
+                    </button>
+                  )}
+                </>
+              ) : (
+                <Tabletop
+                  game={area}
+                  saveLabel="Match saved on this device"
+                  send={sendMatch}
+                  inspect={setInspect}
+                  logOpen={logOpen}
+                  onEnd={() =>
+                    area.playerCount > 1
+                      ? sendMatch({ type: "END_TURN" })
+                      : setMatchEndTurn(true)
+                  }
+                  onHome={() => setScreen("lobby")}
+                  onHelp={() => setHelp(true)}
+                  pacing={pacingOf(area)}
+                  onPacing={(pacing) =>
+                    sendMatch({ type: "SET_PACING", pacing })
+                  }
+                  canUndo={false}
+                  onUndo={() => undefined}
+                />
+              )}
+              {!matchViewOther &&
+                area.phase === "mulligan" &&
+                !area.review &&
+                !area.prompt && (
+                  <CardSelection
+                    key={`match-${team}-${area.activePlayerId}`}
+                    title={`${competitiveTeamName(team)} · ${HEROES.find((h) => h.id === area.heroId)!.name} · opening hand`}
+                    text="Keep the cards you want. Select any cards to replace once before your first turn."
+                    pieces={area.player.hand}
+                    min={0}
+                    max={area.player.hand.length}
+                    mode="mulligan"
+                    onConfirm={(ids) => sendMatch({ type: "MULLIGAN", ids })}
+                  />
+                )}
+              {!matchViewOther && area.prompt && !area.review && (
+                <Decision
+                  key={`match-${team}-${area.prompt.title}-${area.prompt.kind}-${area.nextId}`}
+                  game={area}
+                  send={sendMatch}
+                  inspect={setInspect}
+                  covered={!!inspect}
+                />
+              )}
+              {matchEndTurn && (
+                <CardSelection
+                  title="Ready for the other team?"
+                  text={`Choose any cards to discard, then draw up to your ${handSize(area)}-card hand size. The ${competitiveTeamName(other).toLowerCase()} team plays its phase next.`}
+                  pieces={area.player.hand.filter(mtsCampaignCanChooseDiscard)}
+                  min={Math.min(
+                    area.player.hand.filter(mtsCampaignCanChooseDiscard).length,
+                    Math.max(0, area.player.hand.length - handSize(area)),
+                  )}
+                  max={
+                    area.player.hand.filter(mtsCampaignCanChooseDiscard).length
+                  }
+                  onClose={() => setMatchEndTurn(false)}
+                  onConfirm={(ids) => {
+                    setMatchEndTurn(false);
+                    sendMatch({ type: "END_TURN", discard: ids });
+                  }}
+                  mode="end"
+                  handoff="End hero phase"
+                />
+              )}
+              {match.result && (
+                <Modal
+                  title={
+                    match.result.bothLost
+                      ? "BOTH TEAMS FALL."
+                      : match.result.winner !== undefined
+                        ? `${competitiveTeamName(match.result.winner).toUpperCase()} WINS.`
+                        : "A TIE."
+                  }
+                  eyebrow="CIVIL WAR · COMPETITIVE MODE"
+                >
+                  <p>{match.result.reason}</p>
+                  <div className="modal-actions">
+                    <button
+                      className="primary-button"
+                      onClick={() => {
+                        setMatch(null);
+                        setScreen("lobby");
+                      }}
+                    >
+                      Back to the lobby
+                    </button>
+                  </div>
+                </Modal>
+              )}
+            </div>
+          );
+        })()}
+      {matchSetup && (
+        <Modal
+          title="Competitive match"
+          eyebrow="CIVIL WAR · COMPETITIVE MODE"
+          wide
+          onClose={() => setMatchSetup(false)}
+        >
+          {match && !match.result && (
+            <p className="competitive-warning">
+              Starting a new match replaces the unfinished {matchTitle(match)}{" "}
+              match.
+            </p>
+          )}
+          <CompetitiveSetup
+            onStart={(teams) => {
+              try {
+                const next = newCompetitiveMatch({ teams });
+                setMatch(next);
+                setMatchSetup(false);
+                setMatchViewOther(false);
+                setMatchEndTurn(false);
+                setMatchHandoff(competitiveAnsweringTeam(next));
+                setScreen("match");
+              } catch (e) {
+                setToast(e instanceof Error ? e.message : String(e));
+              }
+            }}
+          />
+        </Modal>
+      )}
       {game?.error && <span className="sr-only">{game.error}</span>}
       {screen === "game" &&
         game?.phase === "mulligan" &&
@@ -4642,6 +4893,7 @@ function CardSelection({
   onConfirm,
   onClose,
   mode,
+  handoff,
 }: {
   title: string;
   text: string;
@@ -4651,6 +4903,8 @@ function CardSelection({
   onConfirm: (ids: string[]) => void;
   onClose?: () => void;
   mode: "mulligan" | "end";
+  /** Competitive mode: the hero phase ends and the other team plays next. */
+  handoff?: string;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   return (
@@ -4661,11 +4915,13 @@ function CardSelection({
       eyebrow={
         mode === "mulligan"
           ? "YOUR ORIGIN STORY STARTS HERE"
-          : "THE VILLAIN STRIKES NEXT"
+          : handoff
+            ? "THE OTHER TEAM PLAYS NEXT"
+            : "THE VILLAIN STRIKES NEXT"
       }
     >
       <p className="modal-intro">{text}</p>
-      {mode === "end" && <VillainSteps />}
+      {mode === "end" && !handoff && <VillainSteps />}
       <div className="selection-cards">
         {pieces.map((p) => (
           <button
@@ -4710,7 +4966,7 @@ function CardSelection({
             ? selected.length
               ? `Replace ${selected.length} & begin`
               : "Keep hand & begin"
-            : "Begin villain phase"}{" "}
+            : handoff || "Begin villain phase"}{" "}
           <ArrowRight size={18} />
         </button>
       </div>

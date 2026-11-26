@@ -129,6 +129,10 @@ export interface MutagenActivation {
   /** This activation cannot receive any newly dealt boost cards. Existing boosts remain. */
   noNewBoostCards?: boolean;
   after?: Effect;
+  /** Competitive mode: the most damage this leader attack deals. */
+  pvpCap?: number;
+  /** This attack gains piercing. */
+  piercing?: boolean;
 }
 
 /** Install at RRG setup step 12a, after building the full encounter deck and

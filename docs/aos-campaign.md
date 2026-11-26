@@ -58,7 +58,7 @@ After the players resolve their mulligans, each evidence card the players have e
 - Each Adaptoid's When Defeated lets the player choose which environment loses a counter when several have counters (the Board Members in Baron Zemo); a Holding Cell's lock counter still comes off through the Holding Cell's own rules.
 - A Thunderbolt whose set was also chosen as one of Baron Zemo's modular sets joins only once.
 - If all three board members have joined the villain, every scenario is lost at its first check, as the Board Member attachments say.
-- The versus mode remains unsupported; The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse and Fear No Evil have their own ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [fne-campaign.md](fne-campaign.md)).
+- Civil War's competitive mode has its own page ([civil-war-competitive.md](civil-war-competitive.md)); The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse and Fear No Evil have their own ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [fne-campaign.md](fne-campaign.md)).
 
 ## Verification
 

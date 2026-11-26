@@ -68,6 +68,10 @@ export interface MissionStats {
   enemiesDefeated: number;
 }
 export interface Piece {
+  /** Competitive mode: a card from the other game area, which goes back to
+   * its owner there (or to that encounter discard pile) when it leaves
+   * play here. */
+  pvpHome?: { ownerId?: string; encounter?: boolean };
   deadpoolSpaces?: number[];
   deadpoolMinion?: boolean;
   /** Fallen Warrior: this ally is an Undead minion. */
@@ -181,6 +185,8 @@ export interface Prompt {
   nickWatchSelections?: Record<string, number>;
   context?: ActionReview;
   kind: "choice" | "payment" | "select";
+  /** Competitive mode: the enemy team answers this prompt. */
+  enemyTeam?: boolean;
   title: string;
   text: string;
   /** Explicit per-icon E/M/P/W declarations, before any resource is spent. */
@@ -310,6 +316,8 @@ export interface Attack {
   attackDamageReceipts?: { target: string; actualDamage: number }[];
   defenseBonus?: number;
   originalTarget?: string;
+  /** Competitive mode: the most damage this leader attack deals. */
+  pvpCap?: number;
   targetPlayerId?: string;
   originalPlayerId?: string;
   basicDefense?: boolean;
@@ -357,6 +365,8 @@ export interface GameState {
   fneCampaign?: import("./fne-campaign.js").FneCampaignState;
   /** The Agents of S.H.I.E.L.D. campaign's setup for this game. */
   aosCampaign?: import("./aos-campaign.js").AosCampaignState;
+  /** Civil War's competitive mode: this team's game area. */
+  competitive?: import("./competitive.js").CompetitiveAreaState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */
@@ -718,4 +728,13 @@ export type Command =
   | { type: "CANCEL" }
   | { type: "SET_PACING"; pacing: Pacing }
   /** The player opens the app's rules help (Watch Me Play). */
-  | { type: "LOOK_UP_RULE" };
+  | { type: "LOOK_UP_RULE" }
+  /** Competitive mode: effects from the other game area, or the release of
+   * this game area's pause. */
+  | {
+      type: "PVP_INJECT";
+      effects?: Effect[];
+      release?: boolean;
+      /** An ended game area resolves its leader's attack. */
+      revive?: boolean;
+    };

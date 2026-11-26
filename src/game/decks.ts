@@ -3,6 +3,7 @@ import { identityMatch, uniqueMatches } from "./unique.js";
 import { hasExecutableScript } from "./script-registry.js";
 import { CAPTAIN_AMERICA_SCRIPT_CODES } from "./captain-america.js";
 import { LINKED_ALLIES } from "./enchantress-villain.js";
+import { COMPETITIVE_CARD_CODES } from "./competitive.js";
 import {
   heroDeckAspects,
   heroRequiredCards,
@@ -90,6 +91,8 @@ function computeDeckOptions(
       ].includes(c.code) &&
       // Linked cards are set aside, never included in a deck.
       !LINKED_ALLIES.includes(c.code) &&
+      // The leaders' competitive cards are set aside for Now It's Personal.
+      !COMPETITIVE_CARD_CODES.includes(c.code) &&
       !identityCodes.has(c.code) &&
       !identityMatch(heroId, c) &&
       (hasExecutableScript(c) ||

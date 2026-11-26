@@ -21,6 +21,13 @@
  * any, resolves instead. "The villain" and "the enemy leader" are the leader
  * in play, or the villain of any other scenario.
  */
+import {
+  competitiveChannelFed,
+  competitiveLeaderScheme,
+  competitiveSwitchingSides,
+  competitiveTraits,
+  HIGH_TECH_SUIT,
+} from "./competitive.js";
 import { card } from "./card-definitions.js";
 import { isTextBlank } from "./card-text.js";
 import {
@@ -908,11 +915,14 @@ const O = (
 const name = (p: Piece | string) => card(p).name;
 /** Printed traits, without their periods: "Elite. S.H.I.E.L.D." gives
  * Elite and S.H.I.E.L.D. */
-const traitsOf = (p: Piece | string) =>
-  (card(p).traits || "")
+const traitsOf = (p: Piece | string) => [
+  ...(card(p).traits || "")
     .split(/\.\s+/)
     .map((t) => t.replace(/\.$/, "").trim())
-    .filter(Boolean);
+    .filter(Boolean),
+  // High-Tech Suit counts as a Tech attachment.
+  ...(typeof p === "string" ? [] : competitiveTraits(p)),
+];
 const live = (s: GameState, p: Piece) => !isTextBlank(s, p);
 const alive = (s: GameState, playerId: string) =>
   s.players.some((seat) => seat.id === playerId && !seat.eliminated);
@@ -2425,6 +2435,8 @@ function huntingResponse(s: GameState, playerIds: string[]): Effect[] {
 }
 /** Unregistered Super's Alter-Ego Action, for its player. */
 const ATTACHMENT_ACTION_COSTS: Record<string, Resource[]> = {
+  // High-Tech Suit (competitive mode): any player may trigger it.
+  [HIGH_TECH_SUIT]: ["energy", "mental"],
   [NEPTUNES_TRIDENT]: ["energy", "physical"],
   [HORN_OF_PROTEUS]: ["mental", "physical"],
   [TASKMASTERS_SWORD]: ["mental", "physical"],
@@ -2920,8 +2932,11 @@ export function resolveCivilWarEffect(
       const leader = leaderOf(s);
       if (!leader) return true;
       ports.revealHidden(s);
+      // In competitive mode, the enemy team finds Choosing Sides and your
+      // team reveals it instead.
+      const sideScheme = competitiveLeaderScheme(s) || leader.sideScheme;
       const p = [...s.encounter.deck, ...s.encounter.discard].find(
-        (q) => q.code === leader.sideScheme,
+        (q) => q.code === sideScheme,
       );
       ports.shuffleEncounter(s);
       if (!p) return true;
@@ -3458,6 +3473,7 @@ export function resolveCivilWarEffect(
       const amount = Number(e.amount);
       if (!c || amount <= 0) return true;
       c.counters += amount;
+      competitiveChannelFed(s);
       ports.log(
         s,
         `${name(String(e.source))}: ${plural(amount, "energy counter")} on Energy Channel (${c.counters}).`,
@@ -3471,6 +3487,7 @@ export function resolveCivilWarEffect(
       const c = channel(s);
       if (!c) return true;
       c.counters += 1;
+      competitiveChannelFed(s);
       const playerId = String(e.playerId);
       const attacker = String(e.attacker);
       ports.log(s, `Energy Channel: 1 energy counter (${c.counters}).`, "bad");
@@ -3707,7 +3724,19 @@ export function resolveCivilWarEffect(
           ? `You are Unregistered: the enemy team chooses. Grim rule: discard the ${kind} an opponent would choose.`
           : `Choose an ${kind} you control to discard.`,
         cards.map((q) =>
-          O(q.id, name(q), [E("discardPiece", { id: q.id })], q.code),
+          O(
+            q.id,
+            name(q),
+            [
+              E("discardPiece", { id: q.id }),
+              // Switching Sides, in competitive mode: the enemy team may
+              // take the ally.
+              ...(e.source === SWITCHING_SIDES && card(q).type_code === "ally"
+                ? competitiveSwitchingSides(s, q, playerId)
+                : []),
+            ],
+            q.code,
+          ),
         ),
       );
       return true;

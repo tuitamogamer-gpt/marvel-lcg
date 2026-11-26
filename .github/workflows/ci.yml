@@ -164,6 +164,8 @@ jobs:
             scripts: test:fne-campaign
           - group: aos-campaign
             scripts: test:aos-campaign
+          - group: competitive
+            scripts: test:competitive
           - group: zola
             scripts: test:zola
           - group: red-skull

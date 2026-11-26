@@ -493,8 +493,9 @@ describe("Civil War: registration and setup", () => {
     expect(CIVIL_WAR_CODES).toHaveLength(218);
     for (const code of CIVIL_WAR_CODES)
       expect(hasExecutableScript(code), code).toBe(true);
+    // Competitive mode plays the leaders' competitive cards.
     for (const code of competitive)
-      expect(hasExecutableScript(code), code).toBe(false);
+      expect(hasExecutableScript(code), code).toBe(true);
     expect(VILLAINS.find((v) => v.id === CM)).toMatchObject({
       codes: CM_STAGES,
       schemes: [RECRUITS, HUNTING],

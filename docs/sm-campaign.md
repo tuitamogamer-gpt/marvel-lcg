@@ -70,7 +70,7 @@ Public Outcry, Smear Campaign, the Community Service side schemes and Snitches G
 - Back Alley Burglary answers the identity's thwarts; Cat in a Tree's cost applies to thwarts (basic thwarts, thwart events and allies' thwarts), not to effects that only remove threat.
 - Aspect Advantage offers the aspect cards the deck builder supports for that hero, one per title.
 - The optional expert deck restriction (keeping aspect and basic cards) is not enforced.
-- The versus mode remains unsupported; The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, NeXt Evolution, Mutant Genesis, Age of Apocalypse, Fear No Evil and Agents of S.H.I.E.L.D. have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [fne-campaign.md](fne-campaign.md), [aos-campaign.md](aos-campaign.md)).
+- Civil War's competitive mode has its own page ([civil-war-competitive.md](civil-war-competitive.md)); The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, NeXt Evolution, Mutant Genesis, Age of Apocalypse, Fear No Evil and Agents of S.H.I.E.L.D. have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [fne-campaign.md](fne-campaign.md), [aos-campaign.md](aos-campaign.md)).
 
 ## Verification
 
