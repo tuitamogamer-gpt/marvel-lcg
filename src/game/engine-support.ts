@@ -103,6 +103,7 @@ import { ALL_VERSUS_ALL_CODES } from "./all-versus-all.js";
 import { LUKE_CAGE_ALL_SCRIPT_CODES } from "./luke-cage.js";
 import { JESSICA_JONES_ALL_SCRIPT_CODES } from "./jessica-jones.js";
 import { RORS_CAMPAIGN_SCRIPT_CODES } from "./rors-campaign.js";
+import { GMW_CAMPAIGN_SCRIPT_CODES } from "./gmw-campaign.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -486,6 +487,7 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...JESSICA_JONES_ALL_SCRIPT_CODES,
   // The Rise of Red Skull campaign's cards.
   ...RORS_CAMPAIGN_SCRIPT_CODES,
+  ...GMW_CAMPAIGN_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",

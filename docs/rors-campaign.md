@@ -34,7 +34,7 @@ After each win, each player's remaining hit points are recorded, capped at their
 
 - The expert obligations are encounter cards with player backs: a discarded one goes to the encounter discard pile, and if it is later revealed from the encounter deck it stays in the revealing player's area, as when drawn (no published ruling covers these cases).
 - A Tech upgrade used during a lost attempt stays in the campaign log: the rulebook resets a lost scenario "with no penalty".
-- The other official campaigns, Future Past and the versus mode remain unsupported.
+- The Galaxy's Most Wanted has its own official campaign ([gmw-campaign.md](gmw-campaign.md)); the other official campaigns, Future Past and the versus mode remain unsupported.
 
 ## Verification
 

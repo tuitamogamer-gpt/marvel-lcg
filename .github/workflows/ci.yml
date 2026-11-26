@@ -148,6 +148,8 @@ jobs:
             scripts: test:campaigns
           - group: rors-campaign
             scripts: test:rors-campaign
+          - group: gmw-campaign
+            scripts: test:gmw-campaign
           - group: zola
             scripts: test:zola
           - group: red-skull

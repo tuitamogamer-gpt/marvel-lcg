@@ -18,6 +18,14 @@ import {
   rorsCampaignOutcome,
   type RorsCampaignSetup,
 } from "./game/rors-campaign";
+import {
+  GMW_GALACTIC_ARTIFACTS,
+  GMW_MARKET_CARDS,
+  gmwCampaignOutcome,
+  gmwUnitCost,
+  type GmwCampaignOutcome,
+  type GmwCampaignSetup,
+} from "./game/gmw-campaign";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -89,7 +97,51 @@ export interface RorsCampaignLog {
   removed: string[];
 }
 export type RorsCampaignReward = "tech" | "basic" | "improved";
-export interface OfficialCampaign {
+/** The Galaxy's Most Wanted campaign's five scenarios, in order. */
+export const GMW_CAMPAIGN_VILLAINS = [
+  "brotherhood_of_badoon",
+  "infiltrate_the_museum",
+  "escape_the_museum",
+  "nebula",
+  "ronan",
+] as const;
+export interface GmwCampaignPlayer {
+  /** Expert campaign: the remaining hit points recorded after the last win. */
+  hp?: number;
+  /** Expert campaign: defeated in the last win; this player rejoins the next
+   * scenario at full hit points. */
+  defeated?: boolean;
+  /** Unspent Units. */
+  units: number;
+  /** Market Cards in Player's Deck. */
+  market: string[];
+}
+/** The campaign log on the rulebook's pages 22 and 23. */
+export interface GmwCampaignLog {
+  players: GmwCampaignPlayer[];
+  /** Infiltrate the Museum: the player cards in The Collection. */
+  collection: { seat: number; code: string }[];
+  /** Escape the Museum: the Galactic Artifacts side schemes in the victory
+   * display. */
+  artifacts: string[];
+  /** Nebula: the seat whose identity controls the Power Stone. */
+  powerStone?: number;
+  /** "Headhunter Defeated?": the scenarios (0–3) won with Badoon Headhunter
+   * in the victory display. */
+  headhunter: number[];
+  /** Nebula: the evasion counters on Nebula's Ship. */
+  evasion?: number;
+}
+export interface GmwOfficialCampaign {
+  id: "gmw";
+  /** The expert campaign's persistent damage and deck restrictions. */
+  expert: boolean;
+  log: GmwCampaignLog;
+  /** Every scenario won, or the expert campaign lost to Ronan. */
+  status?: "won" | "lost";
+}
+export type OfficialCampaign = RorsOfficialCampaign | GmwOfficialCampaign;
+export interface RorsOfficialCampaign {
   id: "rors";
   /** The expert campaign's persistent damage and obligations. */
   expert: boolean;
@@ -305,8 +357,9 @@ export function createCampaign(input: {
   stages: CampaignStage[];
   difficulty: "standard" | "expert";
   heroic?: number;
-  /** Play The Rise of Red Skull's official campaign rules. */
-  official?: { id: "rors"; expert: boolean };
+  /** Play The Rise of Red Skull's or The Galaxy's Most Wanted's official
+   * campaign rules. */
+  official?: { id: "rors" | "gmw"; expert: boolean };
 }): Campaign {
   const result: Campaign = {
     version: 1,
@@ -328,24 +381,37 @@ export function createCampaign(input: {
     attempts: [],
     notes: "",
     game: null,
-    ...(input.official
+    ...(input.official?.id === "gmw"
       ? {
           official: {
-            id: "rors" as const,
+            id: "gmw" as const,
             expert: !!input.official.expert,
             log: {
-              players: input.heroes.map(() => ({
-                obligations: [],
-                rescued: [],
-              })),
-              experimental: [],
-              engaged: [],
-              removedAllies: [],
-              removed: [],
+              players: input.heroes.map(() => ({ units: 0, market: [] })),
+              collection: [],
+              artifacts: [],
+              headhunter: [],
             },
           },
         }
-      : {}),
+      : input.official
+        ? {
+            official: {
+              id: "rors" as const,
+              expert: !!input.official.expert,
+              log: {
+                players: input.heroes.map(() => ({
+                  obligations: [],
+                  rescued: [],
+                })),
+                experimental: [],
+                engaged: [],
+                removedAllies: [],
+                removed: [],
+              },
+            },
+          }
+        : {}),
   };
   validateCampaign(result);
   return result;
@@ -520,8 +586,11 @@ export function launchCampaign(
   c: Campaign,
   pacing: Pacing,
   options: {
-    /** Expert campaign: each player heals to full by adding an obligation. */
+    /** Expert campaign: each player heals to full (an obligation in The
+     * Rise of Red Skull, 1 unit in The Galaxy's Most Wanted). */
     heal?: boolean[];
+    /** The Galaxy's Most Wanted: reveal Kree Supremacy against Ronan. */
+    kreeSupremacy?: boolean;
     random?: () => number;
   } = {},
 ): Campaign {
@@ -530,11 +599,13 @@ export function launchCampaign(
   requireValue(stage < c.stages.length, "This campaign is complete.");
   if (c.official) {
     requireValue(!c.official.status, "This campaign is over.");
-    requireValue(!c.official.pending, "Choose the campaign rewards first.");
-    requireValue(
-      c.heroes.every((_, i) => !rorsDeckNeedsCard(c, i)),
-      "Add a card to each deck that lost an ally.",
-    );
+    if (c.official.id === "rors") {
+      requireValue(!c.official.pending, "Choose the campaign rewards first.");
+      requireValue(
+        c.heroes.every((_, i) => !rorsDeckNeedsCard(c, i)),
+        "Add a card to each deck that lost an ally.",
+      );
+    }
   }
   requireValue(
     !c.game || ["won", "lost"].includes(c.game.phase),
@@ -545,14 +616,17 @@ export function launchCampaign(
     "This campaign's attempt limit has been reached.",
   );
   const setup = c.stages[stage];
-  const campaign = c.official
-    ? rorsCampaignSetup(
-        c,
-        stage,
-        options.heal || [],
-        options.random || Math.random,
-      )
-    : undefined;
+  const campaign =
+    c.official?.id === "gmw"
+      ? gmwCampaignSetup(c, stage, options.heal || [], !!options.kreeSupremacy)
+      : c.official
+        ? rorsCampaignSetup(
+            c,
+            stage,
+            options.heal || [],
+            options.random || Math.random,
+          )
+        : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -601,7 +675,12 @@ export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
         ]
       : c.attempts,
   };
-  const result = finished && next.official ? applyRorsResult(next, game) : next;
+  const result =
+    finished && next.official
+      ? next.official.id === "gmw"
+        ? applyGmwResult(next, game)
+        : applyRorsResult(next, game)
+      : next;
   validateCampaign(result);
   return result;
 }
@@ -615,7 +694,7 @@ const includes = (list: readonly string[], code: unknown) =>
   typeof code === "string" && list.includes(code);
 /** The allies Hydra Prison removed from this seat's deck. */
 export function rorsRemovedAllies(c: Campaign, seat: number): string[] {
-  return (c.official?.log.removedAllies || [])
+  return (c.official?.id === "rors" ? c.official.log.removedAllies : [])
     .filter((a) => a.seat === seat)
     .map((a) => a.code);
 }
@@ -646,8 +725,9 @@ export function rorsDeckCardOptions(c: Campaign, seat: number): string[] {
 /** Between scenarios each player may change aspects and deck contents
  * (deck customization rules); their identity stays the same. Each seat whose
  * hero is in the given team takes that team's deck, without the allies
- * removed from the campaign. */
-export function updateRorsDecks(
+ * removed from the campaign. The Galaxy's Most Wanted's expert campaign
+ * keeps every deck's aspect and basic cards. */
+export function updateOfficialDecks(
   c: Campaign,
   team: {
     heroId: string;
@@ -658,6 +738,10 @@ export function updateRorsDecks(
 ): Campaign {
   requireValue(c.official, "Only an official campaign changes decks.");
   requireValue(!c.official.status, "This campaign is over.");
+  requireValue(
+    !(c.official.id === "gmw" && c.official.expert),
+    "An expert campaign keeps each deck's aspect and basic cards.",
+  );
   requireValue(
     !c.game || ["won", "lost"].includes(c.game.phase),
     "Finish the current mission first.",
@@ -714,7 +798,10 @@ const CONDITION_HP: Record<string, number> = {
 };
 /** An identity's full hit points, its Condition upgrade included. */
 export function rorsFullHP(c: Campaign, seat: number): number {
-  const condition = c.official?.log.players[seat]?.condition;
+  const condition =
+    c.official?.id === "rors"
+      ? c.official.log.players[seat]?.condition
+      : undefined;
   return (
     baseHP(c.heroes[seat].heroId) +
     (condition ? CONDITION_HP[condition.slice(0, 5)] || 0 : 0)
@@ -727,7 +814,7 @@ export function rorsHealing(
   seat: number,
 ): "none" | "optional" | "required" {
   const o = c.official;
-  if (!o?.expert || campaignStage(c) === 0) return "none";
+  if (o?.id !== "rors" || !o.expert || campaignStage(c) === 0) return "none";
   const p = o.log.players[seat];
   if (p.obligations.length >= RORS_EXPERT_OBLIGATIONS.length) return "none";
   if (p.defeated || p.hp === undefined) return "required";
@@ -741,7 +828,7 @@ export function rorsCampaignSetup(
   heal: boolean[],
   random: () => number,
 ): RorsCampaignSetup {
-  const o = c.official!;
+  const o = c.official as RorsOfficialCampaign;
   const log = o.log;
   return {
     campaign: "rors",
@@ -781,7 +868,7 @@ export function rorsCampaignSetup(
  * instructions; a loss can be retried, except Red Skull in an expert
  * campaign. */
 function applyRorsResult(c: Campaign, game: GameState): Campaign {
-  const o = c.official!;
+  const o = c.official as RorsOfficialCampaign;
   const stage = game.campaign!.stage;
   if (game.phase === "lost")
     return o.expert && stage === 4
@@ -814,8 +901,8 @@ function applyRorsResult(c: Campaign, game: GameState): Campaign {
   });
   // A player defeated in a win takes no part in its victory instructions.
   const seats = c.heroes.map((_, i) => i).filter(active);
-  let pending: OfficialCampaign["pending"];
-  let status: OfficialCampaign["status"];
+  let pending: RorsOfficialCampaign["pending"];
+  let status: RorsOfficialCampaign["status"];
   switch (stage) {
     case 0:
       log.experimental = [...outcome.experimental];
@@ -867,6 +954,173 @@ function applyRorsResult(c: Campaign, game: GameState): Campaign {
     },
   };
 }
+// ---------------------------------------------------------------------------
+// The Galaxy's Most Wanted's official campaign
+// ---------------------------------------------------------------------------
+
+/** Expert campaign, before scenarios 2–5: a wounded player may spend 1 unit
+ * to heal to full ("optional"); a player defeated in the last win rejoins
+ * at full hit points ("free"). */
+export function gmwHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "free" {
+  const o = c.official;
+  if (o?.id !== "gmw" || !o.expert || campaignStage(c) === 0) return "none";
+  const p = o.log.players[seat];
+  if (p.defeated || p.hp === undefined) return "free";
+  return p.hp < baseHP(c.heroes[seat].heroId) && p.units >= 1
+    ? "optional"
+    : "none";
+}
+/** The Market cards a player can buy: affordable with their unspent units
+ * and not yet bought by any player (one copy per campaign). */
+export function gmwMarketOptions(c: Campaign, seat: number): string[] {
+  const o = c.official;
+  if (o?.id !== "gmw" || o.status) return [];
+  const owned = o.log.players.flatMap((p) => p.market);
+  const units = o.log.players[seat]?.units || 0;
+  return GMW_MARKET_CARDS.filter(
+    (code) => !owned.includes(code) && gmwUnitCost(code) <= units,
+  );
+}
+/** Between scenarios: a player spends units on a Market card, which joins
+ * their deck for the rest of the campaign. */
+export function buyGmwMarketCard(
+  c: Campaign,
+  seat: number,
+  code: string,
+): Campaign {
+  const o = c.official;
+  requireValue(
+    o?.id === "gmw",
+    "Only The Galaxy's Most Wanted campaign has The Market.",
+  );
+  requireValue(!o.status, "This campaign is over.");
+  requireValue(
+    !c.game || ["won", "lost"].includes(c.game.phase),
+    "Finish the current mission first.",
+  );
+  requireValue(
+    gmwMarketOptions(c, seat).includes(code),
+    "This player cannot buy that Market card.",
+  );
+  const log = structuredClone(o.log);
+  log.players[seat].units -= gmwUnitCost(code);
+  log.players[seat].market.push(code);
+  const next: Campaign = { ...c, official: { ...o, log } };
+  validateCampaign(next);
+  return next;
+}
+/** The units each player records after winning scenario `stage`. */
+export function gmwUnitsFor(
+  stage: number,
+  outcome: GmwCampaignOutcome,
+): number {
+  let units = 1 + Math.min(3, outcome.victory);
+  if (stage === 0)
+    units += (outcome.minions ? 0 : 1) + (outcome.stage === "1B" ? 1 : 0);
+  else if (stage === 1)
+    units +=
+      (outcome.collectionSize <= 1 ? 1 : 0) +
+      (outcome.mainThreat === 0 ? 1 : 0);
+  else if (stage === 2) units += Math.floor(outcome.artifacts.length / 2);
+  else if (stage === 3)
+    units += (outcome.evasion <= 1 ? 1 : 0) + (outcome.stage === "1B" ? 1 : 0);
+  return units;
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * setup choices. */
+export function gmwCampaignSetup(
+  c: Campaign,
+  stage: number,
+  heal: boolean[],
+  kreeSupremacy: boolean,
+): GmwCampaignSetup {
+  const o = c.official as GmwOfficialCampaign;
+  const log = o.log;
+  return {
+    campaign: "gmw",
+    expert: o.expert,
+    stage,
+    seats: c.heroes.map((_, i) => {
+      const p = log.players[i];
+      const healing = gmwHealing(c, i);
+      const healed = healing === "optional" && !!heal[i];
+      const hp =
+        o.expert && stage > 0 && healing !== "free" && !healed
+          ? p.hp
+          : undefined;
+      const collection =
+        stage === 2
+          ? log.collection.filter((x) => x.seat === i).map((x) => x.code)
+          : [];
+      return {
+        cards: [...p.market],
+        ...(hp !== undefined ? { hp } : {}),
+        ...(collection.length ? { collection } : {}),
+        ...(healed ? { healed: true } : {}),
+      };
+    }),
+    marks: log.headhunter.length,
+    artifacts: stage === 3 ? [...log.artifacts] : [],
+    ...(stage === 4 && log.powerStone !== undefined
+      ? { powerStone: log.powerStone }
+      : {}),
+    ...(stage === 4 ? { evasion: log.evasion || 0 } : {}),
+    ...(stage === 4 && kreeSupremacy ? { kreeSupremacy: true } : {}),
+  };
+}
+/** A finished game of the campaign: a win follows the scenario's victory
+ * instructions; a loss can be retried, except Ronan in an expert campaign. */
+function applyGmwResult(c: Campaign, game: GameState): Campaign {
+  const o = c.official as GmwOfficialCampaign;
+  const stage = game.campaign!.stage;
+  if (game.phase === "lost")
+    return o.expert && stage === 4
+      ? { ...c, official: { ...o, status: "lost" } }
+      : c;
+  const outcome = gmwCampaignOutcome(game);
+  const setup = game.gmwCampaign?.setup;
+  const log = structuredClone(o.log);
+  // In an expert campaign a defeated player skips the victory instructions.
+  const active = (i: number) => !o.expert || !outcome.defeated[i];
+  const units = gmwUnitsFor(stage, outcome);
+  log.players.forEach((p, i) => {
+    // A unit spent to heal during setup leaves the log with the win.
+    if (setup?.seats[i]?.healed) p.units = Math.max(0, p.units - 1);
+    if (stage < 4 && active(i)) p.units += units;
+    if (!o.expert) return;
+    if (active(i)) {
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    } else {
+      delete p.hp;
+      p.defeated = true;
+    }
+  });
+  if (stage < 4 && outcome.headhunter && !log.headhunter.includes(stage))
+    log.headhunter.push(stage);
+  if (stage === 1) log.collection = outcome.collection.map((x) => ({ ...x }));
+  if (stage === 2) log.artifacts = [...outcome.artifacts];
+  if (stage === 3) {
+    if (outcome.powerStone !== undefined) log.powerStone = outcome.powerStone;
+    else delete log.powerStone;
+    log.evasion = outcome.evasion;
+  }
+  return {
+    ...c,
+    official: {
+      id: "gmw",
+      expert: o.expert,
+      log,
+      ...(stage === 4 ? { status: "won" as const } : {}),
+    },
+  };
+}
 /** The players' choices for the waiting victory instructions, by seat: a
  * Tech or Basic upgrade code, null to decline a Basic upgrade, or whether
  * to flip a Basic upgrade to its Improved side. */
@@ -875,7 +1129,10 @@ export function chooseRorsRewards(
   choices: Record<number, string | boolean | null | undefined>,
 ): Campaign {
   const o = c.official;
-  requireValue(o?.pending, "No campaign rewards are waiting.");
+  requireValue(
+    o?.id === "rors" && o.pending,
+    "No campaign rewards are waiting.",
+  );
   const log = structuredClone(o.log);
   const picked: string[] = [];
   for (const seat of o.pending.seats) {
@@ -926,15 +1183,16 @@ function validateOfficialCampaign(c: Campaign) {
   const o = c.official;
   if (o === undefined) return;
   requireValue(
-    o && o.id === "rors" && typeof o.expert === "boolean",
+    o && (o.id === "rors" || o.id === "gmw") && typeof o.expert === "boolean",
     "Unsupported official campaign.",
   );
+  const villains =
+    o.id === "gmw" ? GMW_CAMPAIGN_VILLAINS : RORS_CAMPAIGN_VILLAINS;
   requireValue(
-    c.stages.length === RORS_CAMPAIGN_VILLAINS.length &&
-      c.stages.every((s, i) => s.villainId === RORS_CAMPAIGN_VILLAINS[i]),
+    c.stages.length === villains.length &&
+      c.stages.every((s, i) => s.villainId === villains[i]),
     "The official campaign's scenarios cannot change.",
   );
-  const log = o.log;
   const seat = (i: unknown) =>
     Number.isInteger(i) &&
     (i as number) >= 0 &&
@@ -943,6 +1201,15 @@ function validateOfficialCampaign(c: Campaign) {
     Array.isArray(list) &&
     list.every((code) => includes(allowed, code)) &&
     new Set(list).size === list.length;
+  requireValue(
+    o.status === undefined || ["won", "lost"].includes(o.status),
+    "Invalid campaign status.",
+  );
+  if (o.id === "gmw") {
+    validateGmwLog(c, o, seat, codes);
+    return;
+  }
+  const log = o.log;
   requireValue(
     log && Array.isArray(log.players) && log.players.length === c.heroes.length,
     "Invalid campaign log.",
@@ -998,9 +1265,52 @@ function validateOfficialCampaign(c: Campaign) {
         o.pending.seats.every(seat)),
     "Invalid campaign rewards.",
   );
+}
+function validateGmwLog(
+  c: Campaign,
+  o: GmwOfficialCampaign,
+  seat: (i: unknown) => boolean,
+  codes: (list: unknown, allowed: readonly string[]) => boolean,
+) {
+  const log = o.log;
   requireValue(
-    o.status === undefined || ["won", "lost"].includes(o.status),
-    "Invalid campaign status.",
+    log && Array.isArray(log.players) && log.players.length === c.heroes.length,
+    "Invalid campaign log.",
+  );
+  for (const p of log.players)
+    requireValue(
+      p &&
+        Number.isInteger(p.units) &&
+        p.units >= 0 &&
+        p.units <= 999 &&
+        codes(p.market, GMW_MARKET_CARDS) &&
+        (p.hp === undefined ||
+          (Number.isInteger(p.hp) && p.hp >= 1 && p.hp <= 99)) &&
+        (p.defeated === undefined || typeof p.defeated === "boolean"),
+      "Invalid campaign log.",
+    );
+  const market = log.players.flatMap((p) => p.market);
+  requireValue(
+    new Set(market).size === market.length,
+    "Each Market card can be used once per campaign.",
+  );
+  requireValue(
+    Array.isArray(log.collection) &&
+      log.collection.length <= 60 &&
+      log.collection.every(
+        (x) =>
+          x && seat(x.seat) && typeof x.code === "string" && !!card(x.code),
+      ) &&
+      codes(log.artifacts, GMW_GALACTIC_ARTIFACTS) &&
+      (log.powerStone === undefined || seat(log.powerStone)) &&
+      Array.isArray(log.headhunter) &&
+      log.headhunter.every((i) => [0, 1, 2, 3].includes(i)) &&
+      new Set(log.headhunter).size === log.headhunter.length &&
+      (log.evasion === undefined ||
+        (Number.isInteger(log.evasion) &&
+          log.evasion >= 0 &&
+          log.evasion <= 99)),
+    "Invalid campaign log.",
   );
 }
 /** Validate the entire file before changing any local campaign. */

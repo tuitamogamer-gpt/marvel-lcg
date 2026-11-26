@@ -4,16 +4,25 @@ import {
   CAMPAIGNS_KEY,
   CAMPAIGN_LIMIT,
   CAMPAIGN_BACKUP_BYTES,
+  GMW_CAMPAIGN_VILLAINS,
   RORS_CAMPAIGN_VILLAINS,
   campaignStage,
   defaultCampaignStage,
+  gmwHealing,
+  gmwMarketOptions,
   parseCampaignBackup,
   rorsDeckCardOptions,
   rorsDeckNeedsCard,
   rorsHealing,
 } from "./campaigns";
 import { RORS_BASIC_UPGRADES, RORS_TECH_UPGRADES } from "./game/rors-campaign";
-import type { Campaign, CampaignStage } from "./campaigns";
+import { gmwUnitCost } from "./game/gmw-campaign";
+import type {
+  Campaign,
+  CampaignStage,
+  GmwOfficialCampaign,
+  RorsOfficialCampaign,
+} from "./campaigns";
 import { readStorage } from "./browser-storage";
 import "./campaigns.css";
 
@@ -37,10 +46,21 @@ const CONDITION_HINTS: Record<string, string> = {
   "04162a": "+4 hit points, +1 REC",
 };
 type RewardChoices = Record<number, string | boolean | null>;
+type CampaignRules = "custom" | "rors" | "gmw";
+const OFFICIAL_NAMES = {
+  rors: "The Rise of Red Skull",
+  gmw: "The Galaxy's Most Wanted",
+} as const;
+const SCENARIO_NAMES = [
+  "Brotherhood of Badoon",
+  "Infiltrate the Museum",
+  "Escape the Museum",
+  "Nebula",
+];
 
 /** The Rise of Red Skull's campaign log (the rulebook's back cover). */
 function RorsCampaignLog({ c }: { c: Campaign }) {
-  const o = c.official!;
+  const o = c.official as RorsOfficialCampaign;
   const log = o.log;
   return (
     <details className="campaign-log" open>
@@ -111,7 +131,7 @@ function RorsRewards({
   c: Campaign;
   onRewards: (id: string, choices: RewardChoices) => void;
 }) {
-  const o = c.official!;
+  const o = c.official as RorsOfficialCampaign;
   const pending = o.pending!;
   const [choices, setChoices] = useState<RewardChoices>({});
   const [error, setError] = useState("");
@@ -206,6 +226,144 @@ function RorsRewards({
         </p>
       )}
     </form>
+  );
+}
+
+/** The Galaxy's Most Wanted's campaign log (rulebook pp. 22–23). */
+function GmwCampaignLog({ c }: { c: Campaign }) {
+  const o = c.official as GmwOfficialCampaign;
+  const log = o.log;
+  return (
+    <details className="campaign-log" open>
+      <summary>Campaign log</summary>
+      <ul className="campaign-log-players">
+        {c.heroes.map((seat, i) => {
+          const p = log.players[i];
+          return (
+            <li key={i}>
+              <strong>{heroName(seat.heroId)}</strong>
+              {o.expert && (
+                <span className="campaign-log-hp">
+                  {p.defeated
+                    ? "Defeated · rejoins at full hit points"
+                    : p.hp !== undefined
+                      ? `${p.hp} hit points`
+                      : "Full hit points"}
+                </span>
+              )}
+              <dl>
+                <dt>Unspent units</dt>
+                <dd>{p.units}</dd>
+                <dt>Market cards in deck</dt>
+                <dd>{list(p.market)}</dd>
+              </dl>
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="campaign-log-facts">
+        <dt>Cards in The Collection</dt>
+        <dd>{list(log.collection.map((x) => x.code))}</dd>
+        <dt>Galactic Artifacts side schemes in the victory display</dt>
+        <dd>{list(log.artifacts)}</dd>
+        <dt>Power Stone control</dt>
+        <dd>
+          {log.powerStone !== undefined
+            ? heroName(c.heroes[log.powerStone].heroId)
+            : "—"}
+        </dd>
+        <dt>Headhunter defeated?</dt>
+        <dd>
+          {log.headhunter.length
+            ? [...log.headhunter]
+                .sort()
+                .map((i) => SCENARIO_NAMES[i])
+                .join(", ")
+            : "—"}
+        </dd>
+        <dt>Evasion counters</dt>
+        <dd>{log.evasion ?? "—"}</dd>
+      </dl>
+    </details>
+  );
+}
+
+/** Between scenarios, each player spends units on cards from The Market. */
+function GmwMarket({
+  c,
+  onBuy,
+}: {
+  c: Campaign;
+  onBuy: (id: string, seat: number, code: string) => void;
+}) {
+  const o = c.official as GmwOfficialCampaign;
+  const [choices, setChoices] = useState<Record<number, string>>({});
+  const [error, setError] = useState("");
+  return (
+    <div className="campaign-market">
+      <h4>The Market</h4>
+      <p>
+        Spend unspent units on Market cards. Each card joins that player's deck
+        for the rest of the campaign, outside its deck size; the group can buy
+        each card once.
+      </p>
+      {c.heroes.map((seat, i) => {
+        const hero = heroName(seat.heroId);
+        const options = gmwMarketOptions(c, i);
+        const code = choices[i] || "";
+        return (
+          <form
+            key={i}
+            className="campaign-market-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setError("");
+              if (!code) return;
+              try {
+                onBuy(c.id, i, code);
+                setChoices((all) => ({ ...all, [i]: "" }));
+              } catch (e) {
+                setError(
+                  e instanceof Error ? e.message : "Unable to buy this card.",
+                );
+              }
+            }}
+          >
+            <label className="campaign-field">
+              {hero} · {o.log.players[i].units} unit
+              {o.log.players[i].units === 1 ? "" : "s"}
+              <select
+                aria-label={`${hero} Market card`}
+                value={code}
+                disabled={!options.length}
+                onChange={(e) =>
+                  setChoices((all) => ({ ...all, [i]: e.target.value }))
+                }
+              >
+                <option value="">
+                  {options.length
+                    ? "Choose a Market card"
+                    : "Nothing affordable"}
+                </option>
+                {options.map((option) => (
+                  <option key={option} value={option}>
+                    {cardName(option)} · Unit Cost {gmwUnitCost(option)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="secondary-button" disabled={!code}>
+              Buy for {hero}
+            </button>
+          </form>
+        );
+      })}
+      {error && (
+        <p className="campaign-error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -315,6 +473,7 @@ export function Campaigns({
   onRewards,
   onDeckCard,
   onUpdateDecks,
+  onBuyMarket,
 }: {
   campaigns: Campaign[];
   teamLabel: string;
@@ -323,9 +482,14 @@ export function Campaigns({
   onCreate: (
     name: string,
     stages: CampaignStage[],
-    official?: { id: "rors"; expert: boolean },
+    official?: { id: "rors" | "gmw"; expert: boolean },
   ) => boolean;
-  onOpen: (id: string, heal?: boolean[]) => Promise<void>;
+  onOpen: (
+    id: string,
+    heal?: boolean[],
+    kreeSupremacy?: boolean,
+  ) => Promise<void>;
+  onBuyMarket: (id: string, seat: number, code: string) => void;
   onRewards: (id: string, choices: RewardChoices) => void;
   onDeckCard: (id: string, seat: number, code: string) => void;
   onUpdateDecks: (id: string) => void;
@@ -342,9 +506,10 @@ export function Campaigns({
   const [stages, setStages] = useState<CampaignStage[]>(
     ["rhino", "klaw", "ultron"].map(defaultCampaignStage),
   );
-  const [rules, setRules] = useState<"custom" | "rors">("custom");
+  const [rules, setRules] = useState<CampaignRules>("custom");
   const [expertCampaign, setExpertCampaign] = useState(false);
   const [heal, setHeal] = useState<Record<string, boolean[]>>({});
+  const [kree, setKree] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [backup, setBackup] = useState<Campaign[] | null>(null);
@@ -374,9 +539,9 @@ export function Campaigns({
       </p>
       <p className="campaign-help">
         Saved on this device, including when signed in. A standalone sequence
-        starts each mission fresh. The Rise of Red Skull can also be played with
-        its official campaign rules: the campaign log, its rewards and the
-        expert campaign's carry-over.
+        starts each mission fresh. The Rise of Red Skull and The Galaxy's Most
+        Wanted can also be played with their official campaign rules: the
+        campaign log, its rewards and the expert campaign's carry-over.
       </p>
       {warning && (
         <p role="alert" className="campaign-error">
@@ -403,8 +568,8 @@ export function Campaigns({
                   onCreate(
                     name,
                     stages,
-                    rules === "rors"
-                      ? { id: "rors", expert: expertCampaign }
+                    rules !== "custom"
+                      ? { id: rules, expert: expertCampaign }
                       : undefined,
                   )
                 )
@@ -432,15 +597,20 @@ export function Campaigns({
                 aria-label="Campaign rules"
                 value={rules}
                 onChange={(e) => {
-                  const value = e.target.value as "custom" | "rors";
+                  const value = e.target.value as CampaignRules;
                   setRules(value);
                   if (value === "rors")
                     setStages(RORS_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
+                  if (value === "gmw")
+                    setStages(GMW_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                 }}
               >
                 <option value="custom">Standalone mission sequence</option>
                 <option value="rors">
                   The Rise of Red Skull · official campaign
+                </option>
+                <option value="gmw">
+                  The Galaxy's Most Wanted · official campaign
                 </option>
               </select>
             </label>
@@ -455,7 +625,18 @@ export function Campaigns({
                 obligation to your deck
               </label>
             )}
-            <label className="campaign-field" hidden={rules === "rors"}>
+            {rules === "gmw" && (
+              <label className="campaign-import-choice">
+                <input
+                  type="checkbox"
+                  checked={expertCampaign}
+                  onChange={(e) => setExpertCampaign(e.target.checked)}
+                />
+                Expert campaign: hit points carry over, healing costs 1 unit,
+                and decks keep their aspect and basic cards
+              </label>
+            )}
+            <label className="campaign-field" hidden={rules !== "custom"}>
               Mission preset
               <select
                 aria-label="Mission preset"
@@ -500,7 +681,7 @@ export function Campaigns({
                     Mission {i + 1}
                     <select
                       aria-label={`Mission ${i + 1} scenario`}
-                      disabled={rules === "rors"}
+                      disabled={rules !== "custom"}
                       value={stage.villainId}
                       onChange={(e) =>
                         update(i, defaultCampaignStage(e.target.value))
@@ -537,7 +718,7 @@ export function Campaigns({
                   ))}
                   <div
                     className="campaign-row-actions"
-                    hidden={rules === "rors"}
+                    hidden={rules !== "custom"}
                   >
                     <button
                       type="button"
@@ -573,7 +754,7 @@ export function Campaigns({
               <button
                 type="button"
                 className="secondary-button"
-                hidden={rules === "rors"}
+                hidden={rules !== "custom"}
                 disabled={stages.length >= 12}
                 onClick={() =>
                   setStages((list) => [...list, defaultCampaignStage("rhino")])
@@ -750,13 +931,16 @@ export function Campaigns({
             const lost = c.official?.status === "lost";
             const complete = stage === c.stages.length || lost;
             const active = c.game && !["won", "lost"].includes(c.game.phase);
+            const official = c.official;
+            const gmw = official?.id === "gmw";
             const healing = c.heroes.map((_, i) => rorsHealing(c, i));
+            const gmwHeal = c.heroes.map((_, i) => gmwHealing(c, i));
             const chosen = heal[c.id] || [];
             const deckCards = c.heroes
               .map((_, i) => i)
               .filter((i) => rorsDeckNeedsCard(c, i));
-            const waiting =
-              !active && (!!c.official?.pending || deckCards.length > 0);
+            const pending = official?.id === "rors" && !!official.pending;
+            const waiting = !active && (pending || deckCards.length > 0);
             return (
               <article key={c.id} className="campaign-panel">
                 <span className="small-label">
@@ -771,20 +955,24 @@ export function Campaigns({
                           : "READY FOR A MISSION"}
                 </span>
                 <h3>{c.name}</h3>
-                {c.official && (
+                {official && (
                   <p className="campaign-official">
-                    The Rise of Red Skull · official campaign
-                    {c.official.expert ? " · expert campaign" : ""}
+                    {OFFICIAL_NAMES[official.id]} · official campaign
+                    {official.expert ? " · expert campaign" : ""}
                   </p>
                 )}
-                {c.official?.status === "won" && (
+                {official?.status === "won" && (
                   <p role="status">
-                    Hydra is defeated: the heroes win the campaign!
+                    {gmw
+                      ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
+                      : "Hydra is defeated: the heroes win the campaign!"}
                   </p>
                 )}
                 {lost && (
                   <p role="status">
-                    Red Skull conquers the world: the expert campaign is lost.
+                    {gmw
+                      ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
+                      : "Red Skull conquers the world: the expert campaign is lost."}
                   </p>
                 )}
                 <p>
@@ -835,15 +1023,26 @@ export function Campaigns({
                     </ul>
                   </details>
                 )}
-                {c.official && <RorsCampaignLog c={c} />}
-                {c.official && !active && !complete && (
-                  <DeckUpdate
+                {official?.id === "rors" && <RorsCampaignLog c={c} />}
+                {gmw && <GmwCampaignLog c={c} />}
+                {gmw && !active && !complete && (
+                  <GmwMarket
+                    key={`${c.id}:market:${c.attempts.length}`}
                     c={c}
-                    teamLabel={teamLabel}
-                    onUpdateDecks={onUpdateDecks}
+                    onBuy={onBuyMarket}
                   />
                 )}
-                {c.official?.pending && !active && (
+                {official &&
+                  !active &&
+                  !complete &&
+                  !(gmw && official.expert) && (
+                    <DeckUpdate
+                      c={c}
+                      teamLabel={teamLabel}
+                      onUpdateDecks={onUpdateDecks}
+                    />
+                  )}
+                {pending && !active && (
                   <RorsRewards
                     key={`${c.id}:${c.attempts.length}`}
                     c={c}
@@ -891,6 +1090,47 @@ export function Campaigns({
                       )}
                     </fieldset>
                   )}
+                {!active && !complete && gmwHeal.some((h) => h !== "none") && (
+                  <fieldset className="campaign-heal">
+                    <legend>Before the next scenario</legend>
+                    {gmwHeal.map((h, i) =>
+                      h === "none" ? null : h === "free" ? (
+                        <p key={i}>
+                          {heroName(c.heroes[i].heroId)} was defeated and
+                          rejoins at full hit points.
+                        </p>
+                      ) : (
+                        <label key={i} className="campaign-import-choice">
+                          <input
+                            type="checkbox"
+                            checked={!!chosen[i]}
+                            onChange={(e) =>
+                              setHeal((all) => {
+                                const next = [...(all[c.id] || [])];
+                                next[i] = e.target.checked;
+                                return { ...all, [c.id]: next };
+                              })
+                            }
+                          />
+                          {heroName(c.heroes[i].heroId)}: spend 1 unit to heal
+                          to full hit points
+                        </label>
+                      ),
+                    )}
+                  </fieldset>
+                )}
+                {gmw && !active && !complete && stage === 4 && (
+                  <label className="campaign-import-choice">
+                    <input
+                      type="checkbox"
+                      checked={!!kree[c.id]}
+                      onChange={(e) =>
+                        setKree((all) => ({ ...all, [c.id]: e.target.checked }))
+                      }
+                    />
+                    Reveal the optional Kree Supremacy challenge against Ronan
+                  </label>
+                )}
                 <label className="campaign-field">
                   Campaign notes
                   <textarea
@@ -909,7 +1149,7 @@ export function Campaigns({
                       onClick={async () => {
                         setBusy(true);
                         try {
-                          await onOpen(c.id, chosen);
+                          await onOpen(c.id, chosen, !!kree[c.id]);
                         } finally {
                           setBusy(false);
                         }

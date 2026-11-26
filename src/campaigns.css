@@ -250,3 +250,33 @@
 .campaign-deck-update p {
   margin: 0 0 8px;
 }
+.campaign-market {
+  border: 2px solid #8a5a00;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin: 16px 0;
+  background: #fbf5e6;
+  min-width: 0;
+}
+.campaign-market h4 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.campaign-market > p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.campaign-market-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+.campaign-market-row .campaign-field {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.campaign-market-row select {
+  max-width: 100%;
+}

@@ -331,6 +331,8 @@ export interface GameState {
   campaign?: { id: string; stage: number };
   /** The Rise of Red Skull campaign's state for this game. */
   rorsCampaign?: import("./rors-campaign.js").RorsCampaignState;
+  /** The Galaxy's Most Wanted campaign: this game's setup and reductions. */
+  gmwCampaign?: import("./gmw-campaign.js").GmwCampaignState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */

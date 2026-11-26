@@ -61,6 +61,7 @@ import * as ava from "./all-versus-all.js";
 import * as lc from "./luke-cage.js";
 import * as jj from "./jessica-jones.js";
 import * as rors from "./rors-campaign.js";
+import * as gmwc from "./gmw-campaign.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -2494,6 +2495,7 @@ function endPlayerTurn(s: GameState, discard?: string[]) {
   add(s, ...deadpool.deadpoolTurnEnded(s));
   // Medical Emergency (Forced Response): the end of your turn.
   add(s, ...rors.rorsCampaignTurnEnded(s, s.activePlayerId));
+  gmwc.gmwCampaignTurnEnded(s);
   add(s, ...hulkTurnEnds(s));
   add(s, ...mojoVillain.mojoTurnEnded(s, s.activePlayerId));
   if (s.player.inPlay.some((p) => p.code === "32099"))
@@ -5338,6 +5340,9 @@ function defeatCharacter(
   // The Mangog: Victory 1.
   else if (minion && gol.godOfLiesVictoryMinion(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
+  // Badoon Headhunter: Victory 2.
+  else if (minion && gmwc.gmwCampaignVictoryMinion(m) && !textWasBlank)
+    movePieceFromPlay(s, m.id, false, undefined, true);
   // Morlock: Victory -1.
   else if (!minion && morlock.morlockVictoryAlly(s, m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
@@ -7080,6 +7085,8 @@ function defeatScheme(
     s.activePlayerId,
   );
   const patrolDefeat = redSkullModules.redSkullSchemeDefeated(s, p);
+  // The Galaxy's Most Wanted campaign's challenge side schemes.
+  const gmwDefeat = gmwc.gmwCampaignSideSchemeDefeated(s, p);
   const ebonyDefeat = !isTextBlank(s, p)
     ? ebonyMaw.ebonyMawSchemeDefeated(s, p, s.activePlayerId)
     : [];
@@ -7209,6 +7216,7 @@ function defeatScheme(
       "32100",
       "32120",
       ...collector.COLLECTOR_VICTORY_SCHEMES,
+      ...gmwc.GMW_CHALLENGE_CODES,
       ...thanos.THANOS_VICTORY_SCHEMES,
       ...hela.HELA_VICTORY_SCHEMES,
       ...gol.GOD_OF_LIES_VICTORY_SCHEMES,
@@ -7287,6 +7295,15 @@ function defeatScheme(
             id: `${p.id}:patrol-defeated`,
             title: card(p).name,
             effects: patrolDefeat,
+          },
+        ]
+      : []),
+    ...(gmwDefeat.length
+      ? [
+          {
+            id: `${p.id}:gmw-defeated`,
+            title: card(p).name,
+            effects: gmwDefeat,
           },
         ]
       : []),
@@ -7755,6 +7772,8 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
         mutantGenesisPackPorts,
       ) -
       gmwPack.gmwPlayerPackCardCostReduction(s, c) -
+      // Sure Gamble and Reactor Core.
+      gmwc.gmwCampaignCostReduction(s, c) -
       thorAllyDiscount(s, c) -
       blackWidowAllyDiscount(s, c) +
       doctorStrangeCostModifier(s, c) +
@@ -9954,7 +9973,7 @@ export function newGame(config: {
   cwStageOne?: string;
   cwStageTwo?: string;
   /** An official campaign's setup for this scenario, built from its log. */
-  campaign?: rors.RorsCampaignSetup;
+  campaign?: rors.RorsCampaignSetup | gmwc.GmwCampaignSetup;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -9990,7 +10009,9 @@ export function newGame(config: {
         seat.aspect,
         [
           ...seat.deckCards,
-          ...(config.campaign?.seats[seatIndex]?.removedCards || []),
+          ...((config.campaign?.campaign === "rors" &&
+            config.campaign.seats[seatIndex]?.removedCards) ||
+            []),
         ],
         seat.deckAspects,
       );
@@ -10151,7 +10172,15 @@ export function newGame(config: {
     // play; expert hit points.
     rors.rorsCampaignSeatSetup(
       s,
-      config.campaign,
+      config.campaign?.campaign === "rors" ? config.campaign : undefined,
+      players.indexOf(seat),
+      makePiece,
+    );
+    // The Galaxy's Most Wanted campaign: Market cards, the cards recorded
+    // in The Collection and expert hit points.
+    gmwc.gmwCampaignSeatSetup(
+      s,
+      config.campaign?.campaign === "gmw" ? config.campaign : undefined,
       players.indexOf(seat),
       makePiece,
     );
@@ -11336,11 +11365,24 @@ export function newGame(config: {
   } else openingHandsNow(s);
   rors.rorsCampaignEncounterSetup(
     s,
-    config.campaign,
+    config.campaign?.campaign === "rors" ? config.campaign : undefined,
     makePiece,
     shuffle,
     (state, playerId) => mutagenPorts.dealEncounter(state, playerId),
     log,
+  );
+  gmwc.gmwCampaignEncounterSetup(
+    s,
+    config.campaign?.campaign === "gmw" ? config.campaign : undefined,
+    makePiece,
+    {
+      ...gmwCampaignPorts,
+      setupSideScheme: (state, p) => {
+        mutagenPorts.putSideScheme(state, p);
+        p.counters += scaledKeyword(card(p), "Hinder", state.playerCount);
+      },
+      giveTough: (state, p) => giveCharacterStatus(state, p, "tough"),
+    },
   );
   log(
     s,
@@ -11474,6 +11516,8 @@ function initialSetup(s: GameState) {
   setup.push(...mdk.modokSetupEffects(s));
   setup.push(...tb.thunderboltsSetupEffects(s));
   setup.push(...cw.cwSetupEffects(s));
+  // The Galaxy's Most Wanted expert campaign's setup steps.
+  setup.push(...gmwc.gmwCampaignSetupEffects(s));
   // Cameo's Setup ability.
   setup.push(...wm.wonderSetupEffects(s));
   // Queue stage setup after scenario setup and before the first turn.
@@ -11738,6 +11782,8 @@ export function playable(s: GameState, p: Piece): string | null {
     const reason = checkScriptLegality(script, scriptContext(s, p));
     if (reason) return reason;
   }
+  const gmwRestriction = gmwc.gmwCampaignPlayRestriction(p);
+  if (gmwRestriction) return gmwRestriction;
   if (reactionCards.includes(rulesCode(p)))
     return "Available automatically during its reaction window.";
   if (
@@ -12474,6 +12520,7 @@ function play(
   captainCardPlayed(s, c);
   captainPackCardPlayed(s, c);
   gmwPack.gmwPlayerPackCardPlayed(s, c);
+  gmwc.gmwCampaignCardPlayed(s, c);
   gamora.gamoraCardPlayed(s, c);
   gamoraPack.gamoraPackCardPlayed(s, p);
   venomPack.venomPackCardPlayed(s, c);
@@ -13123,6 +13170,7 @@ function event(
     herc.herculesEvent(s, p) ??
     lc.lukeCageEvent(s, p) ??
     jj.jessicaJonesEvent(s, p) ??
+    gmwc.gmwCampaignEvent(s, p) ??
     fnePack.fnePackEvent(s, p) ??
     x23.x23Event(s, p) ??
     mariaHill.mariaHillEvent(s, p) ??
@@ -14164,6 +14212,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...lc.lukeCageAbilityOptions(s, id, lukeCagePorts),
     ...jj.jessicaJonesAbilityOptions(s, id, jessicaJonesPorts),
     ...rors.rorsCampaignAbilityOptions(s, id, rorsCampaignPorts),
+    ...gmwc.gmwCampaignAbilityOptions(s, id),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -15404,6 +15453,15 @@ function openMsDamageWindow(s: GameState, packet: Effect): boolean {
       s,
       { target: "hero", playerId: s.activePlayerId, amount, packet },
       [packet],
+    ),
+    // In Defiance and Armor Plating.
+    ...gmwc.gmwCampaignDamageOptions(
+      s,
+      packet,
+      amount,
+      [packet],
+      !!(packet.attack || packet.damageFromAttack || packet.enemyAttack),
+      gmwCampaignPorts,
     ),
   ].filter((o) => !used.includes(o.id));
   if (!options.length) return false;
@@ -17678,6 +17736,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...lc.lukeCageAbilityOptions(s, id, lukeCagePorts),
     ...jj.jessicaJonesAbilityOptions(s, id, jessicaJonesPorts),
     ...rors.rorsCampaignAbilityOptions(s, id, rorsCampaignPorts),
+    ...gmwc.gmwCampaignAbilityOptions(s, id),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -26487,6 +26546,38 @@ const jessicaJonesPorts: jj.JessicaJonesPorts = {
   },
 };
 const rorsCampaignPorts: rors.RorsCampaignPorts = { ...jessicaJonesPorts };
+const gmwCampaignPorts: gmwc.GmwCampaignPorts = {
+  ...jessicaJonesPorts,
+  eventSources: (s, playerId) => eventPlaySources(seatView(s, playerId)),
+  affordable: (s, playerId, p) => {
+    const view = seatView(s, playerId);
+    return affordable(view, cardCost(view, card(p), p), [], p.id);
+  },
+  costFor: (s, playerId, p) => {
+    const view = seatView(s, playerId);
+    return cardCost(view, card(p), p);
+  },
+  removeResolving: (s, id) => {
+    const i = s.resolving.findIndex((p) => p.id === id);
+    if (i >= 0) s.removed.push(resetPiece(s.resolving.splice(i, 1)[0]));
+  },
+  numericBoostIcons: (s, id) => bwPorts.numericBoostIcons(s, id),
+  hasBoostAbility: (s, id) => bwPorts.hasBoostAbility(s, id),
+  cancelBoostIcons: (s, id) => bwPorts.cancelBoostIcons(s, id),
+  cancelBoostAbility: (s, id) => bwPorts.cancelBoostAbility(s, id),
+  discardHandCard: (s, id) => {
+    discardHand(s, id);
+  },
+  handSize: (s, playerId) => handSize(seatView(s, playerId)),
+  canReady: (s, target) => {
+    if (target === "hero") return canReadyIdentity(s);
+    if (target.startsWith("hero:"))
+      return canReadyIdentity(seatView(s, target.slice(5)));
+    const p = find(s, target);
+    return !!p && canReadyPiece(s, p);
+  },
+  random: (s) => random(s),
+};
 /** Ending a turn after a module's Forced Actions: Jessica Jones's nemesis
  * set's Suggestions resolve first. */
 function endTurnAfterForcedActions(s: GameState, discard?: string[]) {
@@ -29108,6 +29199,7 @@ function boostEffects(s: GameState, p: Piece) {
     escape.escapeBoost(s, p) ??
     nebulaVillain.nebulaBoost(s, p) ??
     ronan.ronanBoost(s, p) ??
+    gmwc.gmwCampaignBoost(s, p) ??
     ebonyMaw.ebonyMawBoost(s, p) ??
     towerDefense.towerDefenseBoost(s, p) ??
     wreckingCrew.wreckingCrewBoost(s, p) ??
@@ -31417,6 +31509,16 @@ function reveal(
           ),
         );
     }
+    // Onrush cancels a card revealed from the encounter deck.
+    opts.push(
+      ...gmwc.gmwCampaignRevealOptions(
+        s,
+        p,
+        revealing,
+        fromEncounterDeck,
+        gmwCampaignPorts,
+      ),
+    );
     opts.push(
       ...btc.batrocRevealInterrupts(s, p, s.activePlayerId, (s, playerId, n) =>
         affordable(seatView(s, playerId), n),
@@ -31754,6 +31856,7 @@ function reveal(
         ...lc.LUKE_CAGE_ENCOUNTER_CODES,
         ...jj.JESSICA_JONES_ENCOUNTER_CODES,
         ...rors.RORS_EXPERT_OBLIGATIONS,
+        ...gmwc.GMW_CAMPAIGN_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -32062,6 +32165,7 @@ function reveal(
       ...fne.FNE_SCRIPT_CODES,
       ...cw.CIVIL_WAR_SCRIPT_CODES,
       ...rors.RORS_EXPERT_OBLIGATIONS,
+      ...gmwc.GMW_CAMPAIGN_ENCOUNTER_CODES,
       ...daredevil.DAREDEVIL_ENCOUNTER_CODES,
       ...zzzax.ZZZAX_SCRIPT_CODES,
       ...inheritors.INHERITORS_SCRIPT_CODES,
@@ -32112,6 +32216,7 @@ function reveal(
       armadillo.armadilloReveal(s, p) ??
       experimentalWeapons.experimentalWeaponsReveal(s, p) ??
       rors.rorsCampaignReveal(s, p) ??
+      gmwc.gmwCampaignReveal(s, p) ??
       escape.escapeReveal(s, p) ??
       nebulaVillain.nebulaReveal(s, p) ??
       ronan.ronanReveal(s, p) ??
@@ -32972,6 +33077,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     armadillo.armadilloReveal(state, piece) ??
     experimentalWeapons.experimentalWeaponsReveal(state, piece) ??
     rors.rorsCampaignReveal(state, piece) ??
+    gmwc.gmwCampaignReveal(state, piece) ??
     escape.escapeReveal(state, piece) ??
     nebulaVillain.nebulaReveal(state, piece) ??
     ronan.ronanReveal(state, piece) ??
@@ -34053,6 +34159,7 @@ function resolve(s: GameState, e: Effect) {
   if (lc.resolveLukeCageEffect(s, e, lukeCagePorts)) return;
   if (jj.resolveJessicaJonesEffect(s, e, jessicaJonesPorts)) return;
   if (rors.resolveRorsCampaignEffect(s, e, rorsCampaignPorts)) return;
+  if (gmwc.resolveGmwCampaignEffect(s, e, gmwCampaignPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -34984,6 +35091,7 @@ function resolve(s: GameState, e: Effect) {
       captainCardPlayed(s, card(p));
       captainPackCardPlayed(s, card(p));
       gmwPack.gmwPlayerPackCardPlayed(s, card(p));
+      gmwc.gmwCampaignCardPlayed(s, card(p));
       gamora.gamoraCardPlayed(s, card(p));
       gamoraPack.gamoraPackCardPlayed(s, p);
       mtsPlayerPack.mtsPlayerPackCardPlayed(s, card(p));
@@ -41612,6 +41720,10 @@ function resolve(s: GameState, e: Effect) {
           after.map((x) => ({ ...x, actorId: original })),
         ),
       );
+      // Close Call cancels the boost card.
+      options.push(
+        ...gmwc.gmwCampaignBoostOptions(s, e.piece, after, gmwCampaignPorts),
+      );
       // Swordsman defends an undefended attack without exhausting.
       if (!e.scheme) options.push(...wm.wonderBoostOptions(s, after));
       if (e.scheme && bwPorts.numericBoostIcons(s, e.piece.id) > 0)
@@ -42241,6 +42353,18 @@ function resolve(s: GameState, e: Effect) {
                 )
               : []),
         );
+      // In Defiance and Armor Plating (The Galaxy's Most Wanted campaign).
+      if (heroTarget && !s.player.tough)
+        opts.unshift(
+          ...gmwc.gmwCampaignDamageOptions(
+            s,
+            undefined,
+            nativeIncomingAttackDamage(s, a),
+            [E("damageWindow")],
+            true,
+            gmwCampaignPorts,
+          ),
+        );
       // Reluctant Flier: prevent all of the attack's damage; take 1.
       if (heroTarget && !s.player.tough)
         opts.unshift(
@@ -42485,6 +42609,17 @@ function resolve(s: GameState, e: Effect) {
             [E("damageWindow")],
             gmwPorts,
           ),
+          // In Defiance and Armor Plating for an overkill attack's excess.
+          ...(s.player.tough
+            ? []
+            : gmwc.gmwCampaignDamageOptions(
+                s,
+                { type: "damage", kind: "overkill", target: "hero" },
+                excess,
+                [E("damageWindow")],
+                true,
+                gmwCampaignPorts,
+              )),
         );
         opts.unshift(
           ...quicksilverPack.quicksilverPackDamageOptions(
@@ -44990,6 +45125,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...lc.lukeCageAbilityOptions(s, p.id, lukeCagePorts),
               ...jj.jessicaJonesAbilityOptions(s, p.id, jessicaJonesPorts),
               ...rors.rorsCampaignAbilityOptions(s, p.id, rorsCampaignPorts),
+              ...gmwc.gmwCampaignAbilityOptions(s, p.id),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

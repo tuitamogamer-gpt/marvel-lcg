@@ -5,7 +5,8 @@ import {
   campaignStage,
   chooseRorsRewards,
   createCampaign,
-  updateRorsDecks,
+  updateOfficialDecks,
+  buyGmwMarketCard,
   launchCampaign,
   mergeCampaignBackup,
   readCampaigns,
@@ -1814,7 +1815,7 @@ export default function App() {
   function addCampaign(
     name: string,
     stages: CampaignStage[],
-    official?: { id: "rors"; expert: boolean },
+    official?: { id: "rors" | "gmw"; expert: boolean },
   ) {
     if (campaignLibrary.warning) throw Error(campaignLibrary.warning);
     if (campaignsRef.current.length >= CAMPAIGN_LIMIT)
@@ -1864,7 +1865,11 @@ export default function App() {
       clearHistory();
     }
   }
-  async function openCampaign(id: string, heal: boolean[] = []) {
+  async function openCampaign(
+    id: string,
+    heal: boolean[] = [],
+    kreeSupremacy = false,
+  ) {
     const c = campaignsRef.current.find((c) => c.id === id);
     if (!c || campaignLibrary.warning) return;
     await missionSync.flush();
@@ -1911,7 +1916,7 @@ export default function App() {
       const next =
         latest.game && !["won", "lost"].includes(latest.game.phase)
           ? latest
-          : launchCampaign(latest, pacing, { heal });
+          : launchCampaign(latest, pacing, { heal, kreeSupremacy });
       saveCampaignLibrary(
         campaignsRef.current.map((entry) => (entry.id === id ? next : entry)),
       );
@@ -2221,13 +2226,26 @@ export default function App() {
           onUpdateDecks={(id) => {
             const c = campaignsRef.current.find((entry) => entry.id === id);
             if (!c) return;
-            const next = updateRorsDecks(c, team);
+            const next = updateOfficialDecks(c, team);
             saveCampaignLibrary(
               campaignsRef.current.map((entry) =>
                 entry.id === id ? next : entry,
               ),
             );
             setToast("The campaign now uses the decks selected in Play.");
+          }}
+          onBuyMarket={(id, seat, code) => {
+            const c = campaignsRef.current.find((entry) => entry.id === id);
+            if (!c) return;
+            const next = buyGmwMarketCard(c, seat, code);
+            saveCampaignLibrary(
+              campaignsRef.current.map((entry) =>
+                entry.id === id ? next : entry,
+              ),
+            );
+            setToast(
+              `${HEROES.find((h) => h.id === c.heroes[seat].heroId)!.name} adds a Market card to their deck.`,
+            );
           }}
           onDeckCard={(id, seat, code) => {
             const c = campaignsRef.current.find((entry) => entry.id === id);

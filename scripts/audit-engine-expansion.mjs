@@ -7,6 +7,7 @@ import path from "node:path";
 const OFFICIAL_CAMPAIGNS = {
   trors:
     "The Rise of Red Skull's official campaign: the five scenarios in order, its campaign log, each victory's rewards (Tech and Condition upgrades, Experimental Weapons, delay counters, rescued and removed allies) and the expert campaign's persistent damage and obligations (src/campaigns.ts, src/game/rors-campaign.ts).",
+  gmw: "The Galaxy's Most Wanted's official campaign: the five scenarios in order, its campaign log, units and The Market, the challenge side schemes, the Badoon Headhunter set, The Collection, the Galactic Artifacts, the Power Stone and evasion counters carried to Ronan, and the expert campaign's persistent damage, healing and deck restrictions (src/campaigns.ts, src/game/gmw-campaign.ts).",
 };
 
 /** This is a triage inventory, never a natural-language rules interpreter. */
@@ -1194,6 +1195,7 @@ export async function generateAudit(
     "src/game/luke-cage.ts",
     "src/game/jessica-jones.ts",
     "src/game/rors-campaign.ts",
+    "src/game/gmw-campaign.ts",
     "src/campaigns.ts",
     "src/game/reveal-window.ts",
     "src/game/black-widow.ts",

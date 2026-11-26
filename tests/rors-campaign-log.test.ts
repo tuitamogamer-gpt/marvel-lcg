@@ -12,14 +12,14 @@ import {
   rorsDeckCardOptions,
   rorsDeckNeedsCard,
   rorsHealing,
-  updateRorsDecks,
+  updateOfficialDecks,
   validateCampaign,
 } from "../src/campaigns";
 import { deckCodes } from "../src/game/cards";
 import { makePiece, newGame } from "../src/game/engine";
 import { seatView } from "../src/game/team";
 import { reload } from "./dv-test-helpers";
-import type { Campaign } from "../src/campaigns";
+import type { Campaign, RorsOfficialCampaign } from "../src/campaigns";
 import type { GameState } from "../src/game/types";
 
 const SCANNER = "04156";
@@ -29,6 +29,8 @@ const DEFENSE_UP_B = "04161b";
 const MOON_KNIGHT = "04097";
 const BLACK_CAT = "01002";
 
+/** The Rise of Red Skull's side of the official campaign union. */
+const rors = (c: Campaign) => c.official as RorsOfficialCampaign | undefined;
 function official(expert = false, heroes = ["spider_man"]) {
   return createCampaign({
     name: "Hydra rising",
@@ -57,7 +59,7 @@ describe("The Rise of Red Skull official campaign log", () => {
     expect(c.stages.map((s) => s.villainId)).toEqual([
       ...RORS_CAMPAIGN_VILLAINS,
     ]);
-    expect(c.official?.log.players).toEqual([{ obligations: [], rescued: [] }]);
+    expect(rors(c)?.log.players).toEqual([{ obligations: [], rescued: [] }]);
     expect(() =>
       validateCampaign({ ...c, stages: c.stages.slice(0, 4) }),
     ).toThrow(/scenarios/);
@@ -78,12 +80,12 @@ describe("The Rise of Red Skull official campaign log", () => {
         (code) => !g.crossbones!.weaponDeck.some((p) => p.code === code),
       );
     });
-    expect(c.official?.log.experimental).toEqual(entered);
-    expect(c.official?.pending).toEqual({ kind: "tech", seats: [0] });
+    expect(rors(c)?.log.experimental).toEqual(entered);
+    expect(rors(c)?.pending).toEqual({ kind: "tech", seats: [0] });
     expect(() => launchCampaign(c, "expert")).toThrow(/rewards/);
     expect(() => chooseRorsRewards(c, { 0: DEFENSE_UP })).toThrow(/Tech/);
     c = chooseRorsRewards(c, { 0: SCANNER });
-    expect(c.official?.log.players[0].tech).toBe(SCANNER);
+    expect(rors(c)?.log.players[0].tech).toBe(SCANNER);
 
     // Absorbing Man: the Tech upgrade begins in play and the weapons join
     // the encounter deck; delay counters and a Basic Condition upgrade.
@@ -95,10 +97,10 @@ describe("The Rise of Red Skull official campaign log", () => {
     c = finish(c, "won", (g) => {
       g.absorbingMan!.delay = 4;
     });
-    expect(c.official?.log.delay).toBe(4);
-    expect(c.official?.pending).toEqual({ kind: "basic", seats: [0] });
+    expect(rors(c)?.log.delay).toBe(4);
+    expect(rors(c)?.pending).toEqual({ kind: "basic", seats: [0] });
     c = chooseRorsRewards(c, { 0: DEFENSE_UP });
-    expect(c.official?.log.players[0].condition).toBe(DEFENSE_UP);
+    expect(rors(c)?.log.players[0].condition).toBe(DEFENSE_UP);
 
     // Taskmaster: rescued allies join the deck.
     c = launchCampaign(c, "expert");
@@ -112,7 +114,7 @@ describe("The Rise of Red Skull official campaign log", () => {
       ally.ownerId = g.players[0].id;
       player(g).hand.push(ally);
     });
-    expect(c.official?.log.players[0].rescued).toEqual([MOON_KNIGHT]);
+    expect(rors(c)?.log.players[0].rescued).toEqual([MOON_KNIGHT]);
 
     // Zola: with Hydra Prison gone, a hero may improve the upgrade.
     c = launchCampaign(c, "expert");
@@ -128,10 +130,10 @@ describe("The Rise of Red Skull official campaign log", () => {
       g.sideSchemes = g.sideSchemes.filter((p) => p.code !== "04122");
       g.minions = [];
     });
-    expect(c.official?.log.engaged).toEqual([]);
-    expect(c.official?.pending).toEqual({ kind: "improved", seats: [0] });
+    expect(rors(c)?.log.engaged).toEqual([]);
+    expect(rors(c)?.pending).toEqual({ kind: "improved", seats: [0] });
     c = chooseRorsRewards(c, { 0: true });
-    expect(c.official?.log.players[0].condition).toBe(DEFENSE_UP_B);
+    expect(rors(c)?.log.players[0].condition).toBe(DEFENSE_UP_B);
 
     // Red Skull: the recorded delay becomes threat on the main scheme.
     const plain = newGame({
@@ -145,7 +147,7 @@ describe("The Rise of Red Skull official campaign log", () => {
     expect(c.game?.villainId).toBe("red_skull");
     expect(c.game!.scheme.threat).toBe(plain.scheme.threat + 4);
     c = finish(c, "won");
-    expect(c.official?.status).toBe("won");
+    expect(rors(c)?.status).toBe("won");
     expect(campaignStage(c)).toBe(5);
     expect(() => launchCampaign(c, "expert")).toThrow();
   });
@@ -155,18 +157,18 @@ describe("The Rise of Red Skull official campaign log", () => {
     c = finish(c, "won");
     c = chooseRorsRewards(c, { 0: CANNON });
     c = launchCampaign(c, "expert");
-    const log = structuredClone(c.official!.log);
+    const log = structuredClone(rors(c)!.log);
     c = finish(c, "lost", (g) => {
       g.rorsCampaign!.removed.push({ playerId: g.players[0].id, code: CANNON });
     });
-    expect(c.official?.log).toEqual(log);
+    expect(rors(c)?.log).toEqual(log);
     expect(campaignStage(c)).toBe(1);
     c = launchCampaign(c, "expert");
     c = finish(c, "won", (g) => {
       g.rorsCampaign!.removed.push({ playerId: g.players[0].id, code: CANNON });
     });
-    expect(c.official?.log.players[0].tech).toBeUndefined();
-    expect(c.official?.log.removed).toEqual([CANNON]);
+    expect(rors(c)?.log.players[0].tech).toBeUndefined();
+    expect(rors(c)?.log.removed).toEqual([CANNON]);
   });
 
   it("expert campaign: persistent damage, healing obligations, defeated players and Red Skull's stakes", () => {
@@ -181,9 +183,9 @@ describe("The Rise of Red Skull official campaign log", () => {
       g.players[1].eliminated = true;
     });
     // Spider-Man's 10 base hit points cap the record; She-Hulk was defeated.
-    expect(c.official?.log.players[0].hp).toBe(10);
-    expect(c.official?.log.players[1]).toMatchObject({ defeated: true });
-    expect(c.official?.pending).toEqual({ kind: "tech", seats: [0] });
+    expect(rors(c)?.log.players[0].hp).toBe(10);
+    expect(rors(c)?.log.players[1]).toMatchObject({ defeated: true });
+    expect(rors(c)?.pending).toEqual({ kind: "tech", seats: [0] });
     c = chooseRorsRewards(c, { 0: SCANNER });
     // At full hit points there is nothing to heal.
     expect(rorsHealing(c, 0)).toBe("none");
@@ -200,9 +202,9 @@ describe("The Rise of Red Skull official campaign log", () => {
         player(g, 0).hp = 6;
       },
     );
-    expect(c.official?.log.players[0].hp).toBe(6);
-    expect(c.official?.log.players[1].obligations).toEqual(["04163"]);
-    expect(c.official?.log.players[1].defeated).toBeUndefined();
+    expect(rors(c)?.log.players[0].hp).toBe(6);
+    expect(rors(c)?.log.players[1].obligations).toEqual(["04163"]);
+    expect(rors(c)?.log.players[1].defeated).toBeUndefined();
     c = chooseRorsRewards(c, { 0: null, 1: null });
     expect(rorsHealing(c, 0)).toBe("optional");
 
@@ -213,7 +215,7 @@ describe("The Rise of Red Skull official campaign log", () => {
       "04163",
     ]);
     c = finish(c, "won");
-    expect(c.official?.log.players[0].obligations).toEqual(["04163"]);
+    expect(rors(c)?.log.players[0].obligations).toEqual(["04163"]);
 
     c = launchCampaign(c, "expert", { heal: [false, false] });
     c = finish(c, "won", (g) => {
@@ -222,7 +224,7 @@ describe("The Rise of Red Skull official campaign log", () => {
       g.minions = [m];
       g.sideSchemes = g.sideSchemes.filter((p) => p.code !== "04122");
     });
-    expect(c.official?.log.engaged).toEqual([1]);
+    expect(rors(c)?.log.engaged).toEqual([1]);
     // Red Skull: delay per player, an encounter card for the engaged
     // player, and a loss ends the campaign.
     c = launchCampaign(c, "expert", { heal: [false, false] });
@@ -231,7 +233,7 @@ describe("The Rise of Red Skull official campaign log", () => {
       mainSchemeThreat: 0,
     });
     c = finish(c, "lost");
-    expect(c.official?.status).toBe("lost");
+    expect(rors(c)?.status).toBe("lost");
     expect(() => launchCampaign(c, "expert")).toThrow(/over/);
   });
 
@@ -250,10 +252,8 @@ describe("The Rise of Red Skull official campaign log", () => {
       cat.ownerId = g.players[0].id;
       prison.captured = [cat];
     });
-    expect(c.official?.log.removedAllies).toEqual([
-      { seat: 0, code: BLACK_CAT },
-    ]);
-    expect(c.official?.pending).toBeUndefined();
+    expect(rors(c)?.log.removedAllies).toEqual([{ seat: 0, code: BLACK_CAT }]);
+    expect(rors(c)?.pending).toBeUndefined();
     expect(c.heroes[0].deckCards).not.toContain(BLACK_CAT);
     expect(rorsDeckNeedsCard(c, 0)).toBe(true);
     expect(() => launchCampaign(c, "expert")).toThrow(/Add a card/);
@@ -275,19 +275,19 @@ describe("The Rise of Red Skull official campaign log", () => {
     let c = launchCampaign(official(), "expert");
     c = chooseRorsRewards(finish(c, "won"), { 0: SCANNER });
     const aggression = deckCodes("spider_man", "aggression");
-    c = updateRorsDecks(c, [
+    c = updateOfficialDecks(c, [
       { heroId: "spider_man", aspect: "aggression", deckCards: aggression },
     ]);
     expect(c.heroes[0].aspect).toBe("aggression");
     expect(c.heroes[0].deckCards).toEqual(aggression);
     expect(() =>
-      updateRorsDecks(c, [{ heroId: "hulk", aspect: "aggression" }]),
+      updateOfficialDecks(c, [{ heroId: "hulk", aspect: "aggression" }]),
     ).toThrow(/heroes/);
     c = launchCampaign(c, "expert");
     expect(c.game?.players[0].aspect).toBe("aggression");
     expect(player(c.game!).inPlay.map((p) => p.code)).toContain(SCANNER);
     expect(() =>
-      updateRorsDecks(c, [{ heroId: "spider_man", aspect: "justice" }]),
+      updateOfficialDecks(c, [{ heroId: "spider_man", aspect: "justice" }]),
     ).toThrow(/Finish/);
   });
 });
