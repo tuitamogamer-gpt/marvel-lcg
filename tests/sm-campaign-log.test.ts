@@ -14,7 +14,11 @@ import {
   validateCampaign,
 } from "../src/campaigns";
 import { makePiece } from "../src/game/engine";
-import { SM_OSBORN_TECH, SM_SHIELD_TECH } from "../src/game/sm-campaign";
+import {
+  IMPACT_SUIT,
+  SM_OSBORN_TECH,
+  SM_SHIELD_TECH,
+} from "../src/game/sm-campaign";
 import { seatView } from "../src/game/team";
 import { reload } from "./dv-test-helpers";
 import type { Campaign, SmOfficialCampaign } from "../src/campaigns";
@@ -261,7 +265,11 @@ describe("Sinister Motives official campaign log", () => {
     expect(kept.game!.smCampaign?.setup?.seats[1].reset).toBe(true);
     kept = finish(kept, "lost");
     c = launchCampaign(kept, "expert", { heal: [true, false] });
-    expect(player(c.game!, 0).hp).toBe(10);
+    // Reset to full: Spider-Man's 10 hit points, and 2 more when the
+    // S.H.I.E.L.D. Tech upgrade dealt at random is the Impact-Dampening Suit.
+    expect(player(c.game!, 0).hp).toBe(
+      10 + (sm(c).log.players[0].tech === IMPACT_SUIT ? 2 : 0),
+    );
     expect(c.game!.smCampaign?.setup?.seats.map((s) => !!s.reset)).toEqual([
       true,
       true,
