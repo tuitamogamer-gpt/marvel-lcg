@@ -43,6 +43,12 @@ import {
   smReputationValue,
   type SmCampaignSetup,
 } from "./game/sm-campaign";
+import {
+  NEC_ENVIRONMENT,
+  NEC_SCHEMES,
+  necCampaignOutcome,
+  type NecCampaignSetup,
+} from "./game/next-evol-campaign";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -244,11 +250,67 @@ export interface SmOfficialCampaign {
   /** Every scenario won, or the expert campaign lost to Venom Goblin. */
   status?: "won" | "lost";
 }
+/** NeXt Evolution's campaign: its five scenarios, in order. */
+export const NEXT_EVOL_CAMPAIGN_VILLAINS = [
+  "morlock_siege",
+  "on_the_run",
+  "juggernaut",
+  "mister_sinister",
+  "stryfe",
+] as const;
+/** The Marauder villains Morlock Siege can rout. */
+export const NEXT_EVOL_MARAUDERS = [
+  "Arclight",
+  "Blockbuster",
+  "Chimera",
+  "Greycrow",
+  "Harpoon",
+  "Riptide",
+  "Vertigo",
+] as const;
+export interface NecCampaignPlayer {
+  /** Expert campaign: the remaining hit points recorded after the last win. */
+  hp?: number;
+  /** Expert campaign: defeated in the last win; this player rejoins the next
+   * scenario by healing to full as its setup instructions say. */
+  defeated?: boolean;
+}
+/** A row of the campaign log's player side scheme table. */
+export interface NecSchemeRecord {
+  /** The scenario (0–4) it was chosen for. */
+  stage: number;
+  /** Its campaign environment was in play when the players won. */
+  earned?: boolean;
+}
+/** The campaign log on the back cover of the rulebook. */
+export interface NecCampaignLog {
+  players: NecCampaignPlayer[];
+  /** "Marauders Defeated": the villains under Routed (Morlock Siege). */
+  marauders: string[];
+  /** "Morlocks Saved": the Morlock allies in play (Morlock Siege). */
+  morlocks?: number;
+  /** "Hope Summers's Damage" after Juggernaut. */
+  hopeJuggernaut?: number;
+  /** "Hope Summers's Damage" after Mister Sinister. */
+  hopeSinister?: number;
+  /** The player side scheme table, by scheme code: the scenario it was
+   * chosen for and whether its environment was earned. */
+  schemes: Record<string, NecSchemeRecord>;
+}
+export interface NecOfficialCampaign {
+  id: "next_evol";
+  /** The expert campaign's persistent damage. */
+  expert: boolean;
+  log: NecCampaignLog;
+  /** Every scenario won, or the expert campaign lost to Stryfe. */
+  status?: "won" | "lost";
+}
 export type OfficialCampaign =
   | RorsOfficialCampaign
   | GmwOfficialCampaign
   | MtsOfficialCampaign
-  | SmOfficialCampaign;
+  | SmOfficialCampaign
+  | NecOfficialCampaign;
 export interface RorsOfficialCampaign {
   id: "rors";
   /** The expert campaign's persistent damage and obligations. */
@@ -471,7 +533,10 @@ export function createCampaign(input: {
   heroic?: number;
   /** Play The Rise of Red Skull's, The Galaxy's Most Wanted's or The Mad
    * Titan's Shadow's official campaign rules. */
-  official?: { id: "rors" | "gmw" | "mts" | "sm"; expert: boolean };
+  official?: {
+    id: "rors" | "gmw" | "mts" | "sm" | "next_evol";
+    expert: boolean;
+  };
 }): Campaign {
   const result: Campaign = {
     version: 1,
@@ -493,58 +558,70 @@ export function createCampaign(input: {
     attempts: [],
     notes: "",
     game: null,
-    ...(input.official?.id === "sm"
+    ...(input.official?.id === "next_evol"
       ? {
           official: {
-            id: "sm" as const,
+            id: "next_evol" as const,
             expert: !!input.official.expert,
             log: {
               players: input.heroes.map(() => ({})),
-              reputation: 0,
-              communityService: [],
-              osbornTech: [],
+              marauders: [],
+              schemes: {},
             },
           },
         }
-      : input.official?.id === "mts"
+      : input.official?.id === "sm"
         ? {
             official: {
-              id: "mts" as const,
+              id: "sm" as const,
               expert: !!input.official.expert,
-              log: { players: input.heroes.map(() => ({})), records: [] },
+              log: {
+                players: input.heroes.map(() => ({})),
+                reputation: 0,
+                communityService: [],
+                osbornTech: [],
+              },
             },
           }
-        : input.official?.id === "gmw"
+        : input.official?.id === "mts"
           ? {
               official: {
-                id: "gmw" as const,
+                id: "mts" as const,
                 expert: !!input.official.expert,
-                log: {
-                  players: input.heroes.map(() => ({ units: 0, market: [] })),
-                  collection: [],
-                  artifacts: [],
-                  headhunter: [],
-                },
+                log: { players: input.heroes.map(() => ({})), records: [] },
               },
             }
-          : input.official
+          : input.official?.id === "gmw"
             ? {
                 official: {
-                  id: "rors" as const,
+                  id: "gmw" as const,
                   expert: !!input.official.expert,
                   log: {
-                    players: input.heroes.map(() => ({
-                      obligations: [],
-                      rescued: [],
-                    })),
-                    experimental: [],
-                    engaged: [],
-                    removedAllies: [],
-                    removed: [],
+                    players: input.heroes.map(() => ({ units: 0, market: [] })),
+                    collection: [],
+                    artifacts: [],
+                    headhunter: [],
                   },
                 },
               }
-            : {}),
+            : input.official
+              ? {
+                  official: {
+                    id: "rors" as const,
+                    expert: !!input.official.expert,
+                    log: {
+                      players: input.heroes.map(() => ({
+                        obligations: [],
+                        rescued: [],
+                      })),
+                      experimental: [],
+                      engaged: [],
+                      removedAllies: [],
+                      removed: [],
+                    },
+                  },
+                }
+              : {}),
   };
   validateCampaign(result);
   return result;
@@ -725,6 +802,9 @@ export function launchCampaign(
     heal?: boolean[];
     /** The Galaxy's Most Wanted: reveal Kree Supremacy against Ronan. */
     kreeSupremacy?: boolean;
+    /** NeXt Evolution: the campaign player side scheme the group chooses
+     * for this scenario. */
+    scheme?: string;
     random?: () => number;
   } = {},
 ): Campaign {
@@ -755,31 +835,52 @@ export function launchCampaign(
     "This campaign's attempt limit has been reached.",
   );
   const setup = c.stages[stage];
+  // NeXt Evolution: the chosen player side scheme is marked in the log for
+  // this scenario (and must be chosen again if the players lose).
+  if (c.official?.id === "next_evol") {
+    const scheme = options.scheme ?? necForcedScheme(c);
+    requireValue(
+      scheme && necSchemeOptions(c).includes(scheme),
+      "Choose a campaign player side scheme that has not been chosen before.",
+    );
+    c = {
+      ...c,
+      official: {
+        ...c.official,
+        log: {
+          ...c.official.log,
+          schemes: { ...c.official.log.schemes, [scheme]: { stage } },
+        },
+      },
+    };
+  }
   const campaign =
-    c.official?.id === "sm"
-      ? smCampaignSetup(
-          c,
-          stage,
-          options.heal || [],
-          options.random || Math.random,
-        )
-      : c.official?.id === "mts"
-        ? mtsCampaignSetup(c, stage, options.heal || [])
-        : c.official?.id === "gmw"
-          ? gmwCampaignSetup(
-              c,
-              stage,
-              options.heal || [],
-              !!options.kreeSupremacy,
-            )
-          : c.official
-            ? rorsCampaignSetup(
+    c.official?.id === "next_evol"
+      ? necCampaignSetup(c, stage, options.heal || [])
+      : c.official?.id === "sm"
+        ? smCampaignSetup(
+            c,
+            stage,
+            options.heal || [],
+            options.random || Math.random,
+          )
+        : c.official?.id === "mts"
+          ? mtsCampaignSetup(c, stage, options.heal || [])
+          : c.official?.id === "gmw"
+            ? gmwCampaignSetup(
                 c,
                 stage,
                 options.heal || [],
-                options.random || Math.random,
+                !!options.kreeSupremacy,
               )
-            : undefined;
+            : c.official
+              ? rorsCampaignSetup(
+                  c,
+                  stage,
+                  options.heal || [],
+                  options.random || Math.random,
+                )
+              : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -830,13 +931,15 @@ export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
   };
   const result =
     finished && next.official
-      ? next.official.id === "sm"
-        ? applySmResult(next, game)
-        : next.official.id === "mts"
-          ? applyMtsResult(next, game)
-          : next.official.id === "gmw"
-            ? applyGmwResult(next, game)
-            : applyRorsResult(next, game)
+      ? next.official.id === "next_evol"
+        ? applyNecResult(next, game)
+        : next.official.id === "sm"
+          ? applySmResult(next, game)
+          : next.official.id === "mts"
+            ? applyMtsResult(next, game)
+            : next.official.id === "gmw"
+              ? applyGmwResult(next, game)
+              : applyRorsResult(next, game)
       : next;
   validateCampaign(result);
   return result;
@@ -1341,18 +1444,24 @@ function validateOfficialCampaign(c: Campaign) {
   if (o === undefined) return;
   requireValue(
     o &&
-      (o.id === "rors" || o.id === "gmw" || o.id === "mts" || o.id === "sm") &&
+      (o.id === "rors" ||
+        o.id === "gmw" ||
+        o.id === "mts" ||
+        o.id === "sm" ||
+        o.id === "next_evol") &&
       typeof o.expert === "boolean",
     "Unsupported official campaign.",
   );
   const villains =
-    o.id === "sm"
-      ? SM_CAMPAIGN_VILLAINS
-      : o.id === "mts"
-        ? MTS_CAMPAIGN_VILLAINS
-        : o.id === "gmw"
-          ? GMW_CAMPAIGN_VILLAINS
-          : RORS_CAMPAIGN_VILLAINS;
+    o.id === "next_evol"
+      ? NEXT_EVOL_CAMPAIGN_VILLAINS
+      : o.id === "sm"
+        ? SM_CAMPAIGN_VILLAINS
+        : o.id === "mts"
+          ? MTS_CAMPAIGN_VILLAINS
+          : o.id === "gmw"
+            ? GMW_CAMPAIGN_VILLAINS
+            : RORS_CAMPAIGN_VILLAINS;
   requireValue(
     c.stages.length === villains.length &&
       c.stages.every((s, i) => s.villainId === villains[i]),
@@ -1380,6 +1489,10 @@ function validateOfficialCampaign(c: Campaign) {
   }
   if (o.id === "sm") {
     validateSmLog(c, o, seat, codes);
+    return;
+  }
+  if (o.id === "next_evol") {
+    validateNecLog(c, o, codes);
     return;
   }
   const log = o.log;
@@ -1928,6 +2041,186 @@ function validateSmLog(
     "Invalid campaign rewards.",
   );
 }
+// ---------------------------------------------------------------------------
+// NeXt Evolution's official campaign
+// ---------------------------------------------------------------------------
+
+/** Expert campaign, before scenarios 2–5: a wounded player may heal to full
+ * hit points ("optional"): an acceleration token on the main scheme before
+ * On the Run and Mister Sinister, a facedown encounter card before
+ * Juggernaut and Stryfe; a player defeated in the last win rejoins that way
+ * ("required"). */
+export function necHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "required" {
+  const o = c.official;
+  if (o?.id !== "next_evol" || !o.expert || campaignStage(c) === 0)
+    return "none";
+  const p = o.log.players[seat];
+  if (p.defeated || p.hp === undefined) return "required";
+  return p.hp < baseHP(c.heroes[seat].heroId) ? "optional" : "none";
+}
+/** The player side scheme already chosen for the current scenario: a lost
+ * scenario is replayed with the same scheme. */
+export function necForcedScheme(c: Campaign): string | undefined {
+  const o = c.official;
+  if (o?.id !== "next_evol") return undefined;
+  const stage = campaignStage(c);
+  return NEC_SCHEMES.find((code) => o.log.schemes[code]?.stage === stage);
+}
+/** The player side schemes the group may choose for the current scenario:
+ * those not chosen previously (or the one a lost attempt chose). */
+export function necSchemeOptions(c: Campaign): string[] {
+  const o = c.official;
+  if (o?.id !== "next_evol") return [];
+  const forced = necForcedScheme(c);
+  if (forced) return [forced];
+  return NEC_SCHEMES.filter((code) => !o.log.schemes[code]);
+}
+/** The campaign environments marked "Earned" in the log. */
+export function necEarned(log: NecCampaignLog): string[] {
+  return NEC_SCHEMES.filter((code) => log.schemes[code]?.earned).map(
+    (code) => NEC_ENVIRONMENT[code],
+  );
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * healing choices. The scenario's scheme is already marked in the log. */
+export function necCampaignSetup(
+  c: Campaign,
+  stage: number,
+  heal: boolean[],
+): NecCampaignSetup {
+  const o = c.official as NecOfficialCampaign;
+  const log = o.log;
+  const scheme = NEC_SCHEMES.find((code) => log.schemes[code]?.stage === stage);
+  requireValue(scheme, "Choose the campaign player side scheme first.");
+  const chosen = NEC_SCHEMES.filter(
+    (code) => log.schemes[code] && log.schemes[code].stage <= stage,
+  ).sort((a, b) => log.schemes[a].stage - log.schemes[b].stage);
+  return {
+    campaign: "next_evol",
+    expert: o.expert,
+    stage,
+    seats: c.heroes.map((_, i) => {
+      const healing = necHealing(c, i);
+      const healed =
+        healing === "required" || (healing === "optional" && !!heal[i]);
+      const hp =
+        o.expert && stage > 0 && !healed ? log.players[i].hp : undefined;
+      return {
+        ...(hp !== undefined ? { hp } : {}),
+        ...(healed ? { heal: true } : {}),
+      };
+    }),
+    scheme: scheme!,
+    chosen,
+    earned: necEarned(log),
+    marauders: [...log.marauders],
+    morlocks: log.morlocks || 0,
+    ...(stage === 3 && log.hopeJuggernaut !== undefined
+      ? { hopeDamage: log.hopeJuggernaut }
+      : {}),
+    ...(stage === 4 && log.hopeSinister !== undefined
+      ? { hopeDamage: log.hopeSinister }
+      : {}),
+  };
+}
+/** A finished game of the campaign: a win follows the scenario's victory
+ * instructions; a loss can be retried with the same player side scheme,
+ * except Stryfe in an expert campaign. */
+function applyNecResult(c: Campaign, game: GameState): Campaign {
+  const o = c.official as NecOfficialCampaign;
+  const stage = game.campaign!.stage;
+  if (game.phase === "lost")
+    return o.expert && stage === 4
+      ? { ...c, official: { ...o, status: "lost" } }
+      : c;
+  const outcome = necCampaignOutcome(game);
+  const log = structuredClone(o.log);
+  if (stage === 0) {
+    log.marauders = outcome.marauders.filter((title) =>
+      includes(NEXT_EVOL_MARAUDERS, title),
+    );
+    log.morlocks = outcome.morlocks;
+  }
+  // Each campaign environment in play is marked "Earned".
+  for (const code of NEC_SCHEMES)
+    if (outcome.earned.includes(NEC_ENVIRONMENT[code]) && log.schemes[code])
+      log.schemes[code].earned = true;
+  if (stage === 2) log.hopeJuggernaut = outcome.hopeDamage ?? 0;
+  if (stage === 3) log.hopeSinister = outcome.hopeDamage ?? 0;
+  if (o.expert)
+    log.players.forEach((p, i) => {
+      // A defeated player skips the victory instructions.
+      if (outcome.defeated[i]) {
+        delete p.hp;
+        p.defeated = true;
+        return;
+      }
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    });
+  return {
+    ...c,
+    official: {
+      id: "next_evol",
+      expert: o.expert,
+      log,
+      ...(stage === 4 ? { status: "won" as const } : {}),
+    },
+  };
+}
+function validateNecLog(
+  c: Campaign,
+  o: NecOfficialCampaign,
+  codes: (list: unknown, allowed: readonly string[]) => boolean,
+) {
+  const log = o.log;
+  const stage = campaignStage(c);
+  const count = (n: unknown, max: number) =>
+    n === undefined ||
+    (Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max);
+  requireValue(
+    log &&
+      Array.isArray(log.players) &&
+      log.players.length === c.heroes.length &&
+      log.players.every(
+        (p) =>
+          p &&
+          (p.hp === undefined ||
+            (Number.isInteger(p.hp) && p.hp >= 1 && p.hp <= 99)) &&
+          (p.defeated === undefined || typeof p.defeated === "boolean"),
+      ) &&
+      codes(log.marauders, NEXT_EVOL_MARAUDERS) &&
+      log.marauders.length <= 3 &&
+      count(log.morlocks, 9) &&
+      count(log.hopeJuggernaut, 9) &&
+      count(log.hopeSinister, 9) &&
+      log.schemes &&
+      typeof log.schemes === "object" &&
+      !Array.isArray(log.schemes),
+    "Invalid campaign log.",
+  );
+  const rows = Object.entries(log.schemes);
+  requireValue(
+    rows.every(
+      ([code, row]) =>
+        includes(NEC_SCHEMES, code) &&
+        row &&
+        Number.isInteger(row.stage) &&
+        row.stage >= 0 &&
+        row.stage <= Math.min(stage, 4) &&
+        (row.earned === undefined ||
+          (typeof row.earned === "boolean" && row.stage < stage)),
+    ) && new Set(rows.map(([, row]) => row.stage)).size === rows.length,
+    "Invalid campaign log.",
+  );
+}
+
 /** Validate the entire file before changing any local campaign. */
 export function parseCampaignBackup(raw: string): Campaign[] {
   requireValue(

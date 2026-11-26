@@ -125,6 +125,7 @@ import { RORS_CAMPAIGN_SCRIPT_CODES } from "../src/game/rors-campaign";
 import { GMW_CAMPAIGN_SCRIPT_CODES } from "../src/game/gmw-campaign";
 import { MTS_CAMPAIGN_SCRIPT_CODES } from "../src/game/mts-campaign";
 import { SM_CAMPAIGN_SCRIPT_CODES } from "../src/game/sm-campaign";
+import { NEC_CAMPAIGN_SCRIPT_CODES } from "../src/game/next-evol-campaign";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -272,6 +273,8 @@ const badoonCodes = new Set<string>([
   ...MTS_CAMPAIGN_SCRIPT_CODES,
   // The Sinister Motives campaign's cards.
   ...SM_CAMPAIGN_SCRIPT_CODES,
+  // The NeXt Evolution campaign's cards and Hope Summers.
+  ...NEC_CAMPAIGN_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -473,7 +476,13 @@ describe("complete expansion rules inventory", () => {
         .map((hero) => hero.code)
         .sort(),
     );
-    expect(coverage.campaignSupport).toEqual(["gmw", "mts", "sm", "trors"]);
+    expect(coverage.campaignSupport).toEqual([
+      "gmw",
+      "mts",
+      "next_evol",
+      "sm",
+      "trors",
+    ]);
     expect(coverage.products).toHaveLength(63);
     expect(
       coverage.products.reduce(
@@ -682,9 +691,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4415);
-    expect(coverage.unsupportedFaces).toBe(136);
-    expect(coverage.dedicatedFaces).toBe(3980);
+    expect(coverage.executableFaces).toBe(4435);
+    expect(coverage.unsupportedFaces).toBe(116);
+    expect(coverage.dedicatedFaces).toBe(4000);
     expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -1716,6 +1725,8 @@ describe("complete expansion rules inventory", () => {
         20 -
         // The Sinister Motives campaign's cards.
         25 -
+        // The NeXt Evolution campaign's cards and Hope Summers.
+        20 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1734,16 +1745,23 @@ describe("complete expansion rules inventory", () => {
       "50035b",
     ])
       expect(audited.get(code)?.installedRegistry.executable, code).toBe(true);
-    expect(coverage.campaignSupport).toEqual(["gmw", "mts", "sm", "trors"]);
+    expect(coverage.campaignSupport).toEqual([
+      "gmw",
+      "mts",
+      "next_evol",
+      "sm",
+      "trors",
+    ]);
   });
-  it("closes both NeXt Evolution hero sections and all five scenarios while retaining the campaign gaps", () => {
+  it("closes both NeXt Evolution hero sections, all five scenarios and the campaign", () => {
     const next = inventory.installedRegistryCoverage.products.find(
       (pack: { code: string }) => pack.code === "next_evol",
     );
     expect(next).toMatchObject({
       faceCount: 235,
-      executableFaces: 215,
-      installedCardClosure: false,
+      executableFaces: 235,
+      installedCardClosure: true,
+      unsupportedFaceCodes: [],
     });
     // Morlock Siege with its Military Grade and Mutant Slayers sets, and On
     // the Run with Nasty Boys.
@@ -1792,36 +1810,29 @@ describe("complete expansion rules inventory", () => {
         entry.code,
       ).toBe(true);
     }
-    // Pouches already has a declarative resource registration; this does not
-    // supply campaign automation or close any of the remaining box sections.
+    // Pouches keeps its declarative resource registration; the campaign's
+    // other faces and Hope Summers (40204) have dedicated rules.
     expect(audited.get("40196")?.installedRegistry).toMatchObject({
       executable: true,
       mechanism: "declarative",
     });
-    expect(next.unsupportedFaceCodes).toEqual(
-      cards
-        .filter(
-          (entry: { pack_code: string; position: number; code: string }) =>
-            entry.pack_code === "next_evol" &&
-            entry.position > 69 &&
-            entry.code !== "40196" &&
-            !morlockFaces.has(entry.code) &&
-            !onTheRunFaces.has(entry.code) &&
-            !juggernautFaces.has(entry.code) &&
-            !sinisterFaces.has(entry.code) &&
-            !stryfeFaces.has(entry.code),
-        )
-        .map((entry: { code: string }) => entry.code)
-        .sort(),
+    const campaignFaces = cards.filter(
+      (entry: { pack_code: string; position: number; code: string }) =>
+        entry.pack_code === "next_evol" &&
+        entry.position > 69 &&
+        entry.code !== "40196" &&
+        !morlockFaces.has(entry.code) &&
+        !onTheRunFaces.has(entry.code) &&
+        !juggernautFaces.has(entry.code) &&
+        !sinisterFaces.has(entry.code) &&
+        !stryfeFaces.has(entry.code),
     );
-    expect(next.unsupportedFaceCodes).toEqual(
-      expect.arrayContaining(["40190a", "40204"]),
-    );
-    expect(next.unsupportedFaceCodes).not.toContain("40070a");
-    expect(next.unsupportedFaceCodes).not.toContain("40103a");
-    expect(next.unsupportedFaceCodes).not.toContain("40118");
-    expect(next.unsupportedFaceCodes).not.toContain("40136");
-    expect(next.unsupportedFaceCodes).not.toContain("40163");
+    expect(campaignFaces).toHaveLength(20);
+    for (const entry of campaignFaces)
+      expect(
+        audited.get(entry.code)?.installedRegistry.executable,
+        entry.code,
+      ).toBe(true);
     expect(MODULES.map((module) => module.id)).not.toContain("dreadpool");
   });
   it("retains the independent nine-card Inheritors closure beside the complete Spider-Ham pack", () => {
@@ -2042,6 +2053,7 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
       "mts",
+      "next_evol",
       "sm",
       "trors",
     ]);
@@ -2202,6 +2214,7 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
       "mts",
+      "next_evol",
       "sm",
       "trors",
     ]);
@@ -2285,6 +2298,7 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
       "mts",
+      "next_evol",
       "sm",
       "trors",
     ]);
@@ -2334,7 +2348,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(200);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(201);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))
@@ -2580,11 +2594,11 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.summary.types.leader).toBe(24);
     expect(inventory.campaignProducts).toHaveLength(9);
     // The Rise of Red Skull's, The Galaxy's Most Wanted's, The Mad Titan's
-    // Shadow's and Sinister Motives's official campaign rules are
-    // implemented.
+    // Shadow's, Sinister Motives's and NeXt Evolution's official campaign
+    // rules are implemented.
     for (const product of inventory.campaignProducts)
       expect(product.status, product.code).toBe(
-        ["trors", "gmw", "mts", "sm"].includes(product.code)
+        ["trors", "gmw", "mts", "sm", "next_evol"].includes(product.code)
           ? "official_campaign_rules"
           : "requires_campaign_rules_and_state",
       );

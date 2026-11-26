@@ -113,6 +113,8 @@ export interface Piece {
   bpsRedeemed?: boolean;
   /** Possessed turns this physical ally into a Controlled minion. */
   stormControlled?: boolean;
+  /** Malice (NeXt Evolution campaign): the controlled minion is Possessed. */
+  necPossessed?: boolean;
   /** Monotonic entry order of a physical control-changing attachment. */
   controlOrder?: number;
   /** Karma is a continuing control source, not an attached upgrade. */
@@ -336,6 +338,8 @@ export interface GameState {
   mtsCampaign?: import("./mts-campaign.js").MtsCampaignState;
   /** The Sinister Motives campaign's per-game state. */
   smCampaign?: import("./sm-campaign.js").SmCampaignState;
+  /** The NeXt Evolution campaign's state for this game. */
+  necCampaign?: import("./next-evol-campaign.js").NecCampaignState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */

@@ -130,7 +130,7 @@ export const card = (piece: Piece | string): Card => {
             ? `${printed.traits || ""} Influenced.`
             : piece.fneDeceived
               ? `${printed.traits || ""} Deceived.`
-              : `${printed.traits || ""} ${piece.helaUndead ? "Undead" : piece.deadpoolMinion ? "Pool" : piece.stormControlled ? "Controlled" : "Enthralled"}.`,
+              : `${printed.traits || ""} ${piece.helaUndead ? "Undead" : piece.deadpoolMinion ? "Pool" : piece.stormControlled ? (piece.necPossessed ? "Possessed" : "Controlled") : "Enthralled"}.`,
       }
     : printed;
 };

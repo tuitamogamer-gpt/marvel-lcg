@@ -10,6 +10,8 @@ const OFFICIAL_CAMPAIGNS = {
   gmw: "The Galaxy's Most Wanted's official campaign: the five scenarios in order, its campaign log, units and The Market, the challenge side schemes, the Badoon Headhunter set, The Collection, the Galactic Artifacts, the Power Stone and evasion counters carried to Ronan, and the expert campaign's persistent damage, healing and deck restrictions (src/campaigns.ts, src/game/gmw-campaign.ts).",
   mts: "The Mad Titan's Shadow's official campaign: the five scenarios in order, its campaign log and campaign pool, the campaign side schemes and their flipped sides (Cosmo, Black Swan, Defensive Protocols, Retrieve Odin's Armor, Jormungand), Security Breach, Shawarma, System Shock, the Norn Stones, Summoned Back, the Captive allies and Odin's King side, and the expert campaign's persistent damage and acceleration-token healing (src/campaigns.ts, src/game/mts-campaign.ts).",
   sm: "Sinister Motives's official campaign: the five scenarios in order, its reputation track and campaign log, Public Outcry and Smear Campaign, the Community Service side schemes, Snitches Get Stitches and Venom (Eddie Brock), the S.H.I.E.L.D. Tech upgrades and their Enhanced sides, the reputation track's rewards and setups (Osborn Tech, Aspect Advantage, Planning Ahead, the Helicarrier and Symbiote Suit), Waking Nightmare, Last Ones Standing and the Sinister Assault minions, and the expert campaign's persistent damage and resets by facedown encounter cards (src/campaigns.ts, src/game/sm-campaign.ts).",
+  next_evol:
+    "NeXt Evolution's official campaign: the five scenarios in order, its campaign log, the campaign player side schemes chosen by the group (one per scenario, the same one again when a lost scenario is replayed) and the campaign environments on their other sides (Team Assembled, Safehouse Established and Safehouse, Geared Up and Pouches, Mission Prepped, Practiced Maneuvers, Prepared Defenses), the encounter card each chosen scheme adds (Lady Mastermind, Malice, Scrambler, Vanisher, Under Pressure, Overburdened), Marauders Defeated, Morlocks Saved, Hope Summers's damage, each scenario's campaign setup, and the expert campaign's persistent damage and healing by acceleration tokens and facedown encounter cards; Hope Summers (40204) is a playable basic ally (src/campaigns.ts, src/game/next-evol-campaign.ts).",
 };
 
 /** This is a triage inventory, never a natural-language rules interpreter. */
@@ -1200,6 +1202,7 @@ export async function generateAudit(
     "src/game/gmw-campaign.ts",
     "src/game/mts-campaign.ts",
     "src/game/sm-campaign.ts",
+    "src/game/next-evol-campaign.ts",
     "src/campaigns.ts",
     "src/game/reveal-window.ts",
     "src/game/black-widow.ts",

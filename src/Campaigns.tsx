@@ -6,6 +6,7 @@ import {
   CAMPAIGN_BACKUP_BYTES,
   GMW_CAMPAIGN_VILLAINS,
   MTS_CAMPAIGN_VILLAINS,
+  NEXT_EVOL_CAMPAIGN_VILLAINS,
   RORS_CAMPAIGN_VILLAINS,
   SM_CAMPAIGN_VILLAINS,
   SM_PROHIBITED_SETS,
@@ -14,6 +15,9 @@ import {
   gmwHealing,
   gmwMarketOptions,
   mtsHealing,
+  necForcedScheme,
+  necHealing,
+  necSchemeOptions,
   parseCampaignBackup,
   rorsDeckCardOptions,
   rorsDeckNeedsCard,
@@ -25,11 +29,17 @@ import {
 import { RORS_BASIC_UPGRADES, RORS_TECH_UPGRADES } from "./game/rors-campaign";
 import { gmwUnitCost } from "./game/gmw-campaign";
 import { SM_NODES, SM_RESET_CARDS } from "./game/sm-campaign";
+import {
+  NEC_ENCOUNTER_CARD,
+  NEC_ENVIRONMENT,
+  NEC_SCHEMES,
+} from "./game/next-evol-campaign";
 import type {
   Campaign,
   CampaignStage,
   GmwOfficialCampaign,
   MtsOfficialCampaign,
+  NecOfficialCampaign,
   RorsOfficialCampaign,
   SmOfficialCampaign,
 } from "./campaigns";
@@ -57,12 +67,13 @@ const CONDITION_HINTS: Record<string, string> = {
   "04162a": "+4 hit points, +1 REC",
 };
 type RewardChoices = Record<number, string | boolean | null>;
-type CampaignRules = "custom" | "rors" | "gmw" | "mts" | "sm";
+type CampaignRules = "custom" | "rors" | "gmw" | "mts" | "sm" | "next_evol";
 const OFFICIAL_NAMES = {
   rors: "The Rise of Red Skull",
   gmw: "The Galaxy's Most Wanted",
   mts: "The Mad Titan's Shadow",
   sm: "Sinister Motives",
+  next_evol: "NeXt Evolution",
 } as const;
 /** The Mad Titan's Shadow campaign log's checkboxes, by scenario. */
 const MTS_LOG: { scenario: string; boxes: [MtsCampaignRecord, string][] }[] = [
@@ -454,6 +465,64 @@ function SmCampaignLog({ c }: { c: Campaign }) {
   );
 }
 
+/** NeXt Evolution's campaign log (the back cover of the rulebook). */
+function NecCampaignLog({ c }: { c: Campaign }) {
+  const o = c.official as NecOfficialCampaign;
+  const log = o.log;
+  const marauders = [0, 1, 2].map((i) => log.marauders[i] || "—");
+  return (
+    <details className="campaign-log" open>
+      <summary>Campaign log</summary>
+      <ul className="campaign-log-players">
+        {c.heroes.map((seat, i) => {
+          const p = log.players[i];
+          return (
+            <li key={i}>
+              <strong>{heroName(seat.heroId)}</strong>
+              {o.expert && (
+                <span className="campaign-log-hp">
+                  {p.defeated
+                    ? "Defeated · rejoins by healing to full"
+                    : p.hp !== undefined
+                      ? `${p.hp} hit points`
+                      : "Full hit points"}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="campaign-log-facts">
+        <dt>Marauders Defeated</dt>
+        <dd>{marauders.join(" · ")}</dd>
+        <dt>Morlocks Saved</dt>
+        <dd>{log.morlocks ?? "—"}</dd>
+        <dt>Hope Summers's damage</dt>
+        <dd>
+          Juggernaut {log.hopeJuggernaut ?? "—"} · Mister Sinister{" "}
+          {log.hopeSinister ?? "—"}
+        </dd>
+      </dl>
+      <dl className="campaign-log-facts campaign-log-boxes">
+        <dt>Player side schemes</dt>
+        {NEC_SCHEMES.map((code) => {
+          const row = log.schemes[code];
+          return (
+            <dd key={code}>
+              {row?.earned ? "☑" : "☐"} {cardName(code)} ·{" "}
+              {cardName(NEC_ENCOUNTER_CARD[code])} ·{" "}
+              {cardName(NEC_ENVIRONMENT[code])}
+              {row
+                ? ` · chosen for scenario ${row.stage + 1}${row.earned ? ", earned" : ""}`
+                : ""}
+            </dd>
+          );
+        })}
+      </dl>
+    </details>
+  );
+}
+
 /** The first reputation reward waiting for a player's choice. */
 function SmRewards({
   c,
@@ -728,12 +797,16 @@ export function Campaigns({
   onCreate: (
     name: string,
     stages: CampaignStage[],
-    official?: { id: "rors" | "gmw" | "mts" | "sm"; expert: boolean },
+    official?: {
+      id: "rors" | "gmw" | "mts" | "sm" | "next_evol";
+      expert: boolean;
+    },
   ) => boolean;
   onOpen: (
     id: string,
     heal?: boolean[],
     kreeSupremacy?: boolean,
+    scheme?: string,
   ) => Promise<void>;
   onBuyMarket: (id: string, seat: number, code: string) => void;
   onSmReward: (id: string, choice: string | null) => void;
@@ -757,6 +830,7 @@ export function Campaigns({
   const [expertCampaign, setExpertCampaign] = useState(false);
   const [heal, setHeal] = useState<Record<string, boolean[]>>({});
   const [kree, setKree] = useState<Record<string, boolean>>({});
+  const [schemes, setSchemes] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [backup, setBackup] = useState<Campaign[] | null>(null);
@@ -854,6 +928,10 @@ export function Campaigns({
                     setStages(MTS_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                   if (value === "sm")
                     setStages(SM_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
+                  if (value === "next_evol")
+                    setStages(
+                      NEXT_EVOL_CAMPAIGN_VILLAINS.map(defaultCampaignStage),
+                    );
                 }}
               >
                 <option value="custom">Standalone mission sequence</option>
@@ -867,6 +945,9 @@ export function Campaigns({
                   The Mad Titan's Shadow · official campaign
                 </option>
                 <option value="sm">Sinister Motives · official campaign</option>
+                <option value="next_evol">
+                  NeXt Evolution · official campaign
+                </option>
               </select>
             </label>
             {rules === "rors" && (
@@ -911,6 +992,17 @@ export function Campaigns({
                 />
                 Expert campaign: hit points carry over, and resetting to full
                 hit points deals you facedown encounter cards
+              </label>
+            )}
+            {rules === "next_evol" && (
+              <label className="campaign-import-choice">
+                <input
+                  type="checkbox"
+                  checked={expertCampaign}
+                  onChange={(e) => setExpertCampaign(e.target.checked)}
+                />
+                Expert campaign: hit points carry over, and healing places an
+                acceleration token or deals you a facedown encounter card
               </label>
             )}
             <label className="campaign-field" hidden={rules !== "custom"}>
@@ -1220,6 +1312,14 @@ export function Campaigns({
             const gmw = official?.id === "gmw";
             const mts = official?.id === "mts";
             const sm = official?.id === "sm";
+            const nec = official?.id === "next_evol";
+            const necHeal = c.heroes.map((_, i) => necHealing(c, i));
+            const necForced = necForcedScheme(c);
+            const necOptions = necSchemeOptions(c);
+            const necScheme = nec
+              ? necForced ||
+                (necOptions.includes(schemes[c.id]) ? schemes[c.id] : "")
+              : undefined;
             const smHeal = c.heroes.map((_, i) => smHealing(c, i));
             const smPending = sm && !!official.pending?.length;
             const healing = c.heroes.map((_, i) => rorsHealing(c, i));
@@ -1254,24 +1354,28 @@ export function Campaigns({
                 )}
                 {official?.status === "won" && (
                   <p role="status">
-                    {sm
-                      ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
-                      : mts
-                        ? "Loki is defeated: the heroes win the campaign!"
-                        : gmw
-                          ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
-                          : "Hydra is defeated: the heroes win the campaign!"}
+                    {nec
+                      ? "Stryfe is defeated: the heroes win the campaign!"
+                      : sm
+                        ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
+                        : mts
+                          ? "Loki is defeated: the heroes win the campaign!"
+                          : gmw
+                            ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
+                            : "Hydra is defeated: the heroes win the campaign!"}
                   </p>
                 )}
                 {lost && (
                   <p role="status">
-                    {sm
-                      ? "Venom Goblin takes control of New York City: the expert campaign is lost."
-                      : mts
-                        ? "Loki exerts his rule over all the universe: the expert campaign is lost."
-                        : gmw
-                          ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
-                          : "Red Skull conquers the world: the expert campaign is lost."}
+                    {nec
+                      ? "Stryfe escapes into the past: the expert campaign is lost."
+                      : sm
+                        ? "Venom Goblin takes control of New York City: the expert campaign is lost."
+                        : mts
+                          ? "Loki exerts his rule over all the universe: the expert campaign is lost."
+                          : gmw
+                            ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
+                            : "Red Skull conquers the world: the expert campaign is lost."}
                   </p>
                 )}
                 <p>
@@ -1326,6 +1430,7 @@ export function Campaigns({
                 {gmw && <GmwCampaignLog c={c} />}
                 {mts && <MtsCampaignLog c={c} />}
                 {sm && <SmCampaignLog c={c} />}
+                {nec && <NecCampaignLog c={c} />}
                 {gmw && !active && !complete && (
                   <GmwMarket
                     key={`${c.id}:market:${c.attempts.length}`}
@@ -1488,6 +1593,70 @@ export function Campaigns({
                       )}
                     </fieldset>
                   )}
+                {!active &&
+                  !complete &&
+                  !waiting &&
+                  necHeal.some((h) => h !== "none") && (
+                    <fieldset className="campaign-heal">
+                      <legend>Before the next scenario</legend>
+                      {necHeal.map((h, i) =>
+                        h === "none" ? null : (
+                          <label key={i} className="campaign-import-choice">
+                            <input
+                              type="checkbox"
+                              checked={h === "required" || !!chosen[i]}
+                              disabled={h === "required"}
+                              onChange={(e) =>
+                                setHeal((all) => {
+                                  const next = [...(all[c.id] || [])];
+                                  next[i] = e.target.checked;
+                                  return { ...all, [c.id]: next };
+                                })
+                              }
+                            />
+                            {heroName(c.heroes[i].heroId)}:{" "}
+                            {stage % 2
+                              ? "place an acceleration token on the main scheme"
+                              : "deal yourself a facedown encounter card"}{" "}
+                            to heal to full hit points
+                            {h === "required"
+                              ? " (defeated in the last scenario)"
+                              : ""}
+                          </label>
+                        ),
+                      )}
+                    </fieldset>
+                  )}
+                {nec && !active && !complete && (
+                  <label className="campaign-field">
+                    Campaign player side scheme
+                    <select
+                      aria-label="Campaign player side scheme"
+                      value={necScheme}
+                      disabled={!!necForced}
+                      onChange={(e) =>
+                        setSchemes((all) => ({
+                          ...all,
+                          [c.id]: e.target.value,
+                        }))
+                      }
+                    >
+                      {!necForced && (
+                        <option value="">Choose a player side scheme</option>
+                      )}
+                      {necOptions.map((code) => (
+                        <option key={code} value={code}>
+                          {cardName(code)} → {cardName(NEC_ENVIRONMENT[code])}
+                        </option>
+                      ))}
+                    </select>
+                    <small>
+                      {necForced
+                        ? "A lost scenario is replayed with the same player side scheme."
+                        : "It does not count against the player side scheme limit; its encounter card joins the encounter deck for the rest of the campaign."}
+                    </small>
+                  </label>
+                )}
                 {gmw && !active && !complete && stage === 4 && (
                   <label className="campaign-import-choice">
                     <input
@@ -1514,11 +1683,16 @@ export function Campaigns({
                   {!complete && (
                     <button
                       className="primary-button"
-                      disabled={busy || !!warning || waiting}
+                      disabled={
+                        busy ||
+                        !!warning ||
+                        waiting ||
+                        (nec && !active && !necScheme)
+                      }
                       onClick={async () => {
                         setBusy(true);
                         try {
-                          await onOpen(c.id, chosen, !!kree[c.id]);
+                          await onOpen(c.id, chosen, !!kree[c.id], necScheme);
                         } finally {
                           setBusy(false);
                         }

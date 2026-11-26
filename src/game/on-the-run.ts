@@ -134,9 +134,14 @@ export function otrSetup(
     installVillain(s: GameState, p: Piece): void;
     pick(s: GameState, n: number): number;
   },
+  /** NeXt Evolution campaign: the titles recorded as Marauders Defeated
+   * leave the game first. */
+  exclude: readonly string[] = [],
 ) {
   const side = s.difficulty === "expert" ? "b" : "a";
-  const code = `${MARAUDERS[ports.pick(s, MARAUDERS.length)]}${side}`;
+  const pool = MARAUDERS.filter((code) => !exclude.includes(name(`${code}a`)));
+  const choices = pool.length ? pool : MARAUDERS;
+  const code = `${choices[ports.pick(s, choices.length)]}${side}`;
   ports.installVillain(s, ports.makePiece(s, code));
   const twin = s.encounter.deck.find(
     (p) => def(p)?.type_code === "minion" && name(p) === name(code),

@@ -70,7 +70,7 @@ Public Outcry, Smear Campaign, the Community Service side schemes and Snitches G
 - Back Alley Burglary answers the identity's thwarts; Cat in a Tree's cost applies to thwarts (basic thwarts, thwart events and allies' thwarts), not to effects that only remove threat.
 - Aspect Advantage offers the aspect cards the deck builder supports for that hero, one per title.
 - The optional expert deck restriction (keeping aspect and basic cards) is not enforced.
-- The Rise of Red Skull, The Galaxy's Most Wanted and The Mad Titan's Shadow have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md)); the other official campaigns, Future Past and the versus mode remain unsupported.
+- The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow and NeXt Evolution have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [next-evol-campaign.md](next-evol-campaign.md)); the other official campaigns, Future Past and the versus mode remain unsupported.
 
 ## Verification
 

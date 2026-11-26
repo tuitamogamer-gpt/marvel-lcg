@@ -192,9 +192,15 @@ export function stormLatestControl(s: GameState, p: Piece): string | undefined {
   return [...allInPlay(s), ...s.attachments, ...s.minions]
     .filter(
       (a) =>
-        ["34009", "36038", "25031", "21178", "38011", "51036"].includes(
-          a.code,
-        ) &&
+        [
+          "34009",
+          "36038",
+          "25031",
+          "21178",
+          "38011",
+          "51036",
+          "40199",
+        ].includes(a.code) &&
         (a.attachedTo === p.id || a.controlTargetId === p.id) &&
         (a.code === "38011" || !isTextBlank(s, a)),
     )
@@ -204,7 +210,7 @@ export function stormProtected(s: GameState, p: Piece) {
   return (
     p.code === "36036" &&
     !isTextBlank(s, p) &&
-    s.minions.some((m) => m.stormControlled)
+    s.minions.some((m) => m.stormControlled && !m.necPossessed)
   );
 }
 export function stormAllyHP(s: GameState, p: Piece): number {
@@ -517,7 +523,10 @@ export function stormBoost(s: GameState, p: Piece): Effect[] | null {
   if (
     p.code === "36037" &&
     s.minions.some(
-      (m) => m.stormControlled && m.engagedWith === s.activePlayerId,
+      (m) =>
+        m.stormControlled &&
+        !m.necPossessed &&
+        m.engagedWith === s.activePlayerId,
     )
   )
     return [S("reveal-boost", { piece: p })];
@@ -1210,7 +1219,9 @@ export function resolveStormEffect(
       ports.discard(s, e.target);
       break;
     case "storm:astral": {
-      const minions = s.minions.filter((p) => p.stormControlled);
+      const minions = s.minions.filter(
+        (p) => p.stormControlled && !p.necPossessed,
+      );
       if (!minions.length) ports.queue(s, E("surge", { sourceCode: "36039" }));
       else
         ports.queue(

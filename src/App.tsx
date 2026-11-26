@@ -516,6 +516,12 @@ import {
   synergyUse,
 } from "./game/god-of-lies";
 import {
+  NEC_ACTION_ENVIRONMENTS,
+  NEC_COUNTER_NAME,
+  NEC_ENVIRONMENTS,
+  PRACTICED_MANEUVERS,
+} from "./game/next-evol-campaign";
+import {
   BLACK_CAT,
   FNE_ACTION_CODES,
   FNE_ENVIRONMENT_ACTION_CODES,
@@ -1828,7 +1834,10 @@ export default function App() {
   function addCampaign(
     name: string,
     stages: CampaignStage[],
-    official?: { id: "rors" | "gmw" | "mts" | "sm"; expert: boolean },
+    official?: {
+      id: "rors" | "gmw" | "mts" | "sm" | "next_evol";
+      expert: boolean;
+    },
   ) {
     if (campaignLibrary.warning) throw Error(campaignLibrary.warning);
     if (campaignsRef.current.length >= CAMPAIGN_LIMIT)
@@ -1882,6 +1891,7 @@ export default function App() {
     id: string,
     heal: boolean[] = [],
     kreeSupremacy = false,
+    scheme?: string,
   ) {
     const c = campaignsRef.current.find((c) => c.id === id);
     if (!c || campaignLibrary.warning) return;
@@ -1929,7 +1939,7 @@ export default function App() {
       const next =
         latest.game && !["won", "lost"].includes(latest.game.phase)
           ? latest
-          : launchCampaign(latest, pacing, { heal, kreeSupremacy });
+          : launchCampaign(latest, pacing, { heal, kreeSupremacy, scheme });
       saveCampaignLibrary(
         campaignsRef.current.map((entry) => (entry.id === id ? next : entry)),
       );
@@ -8560,7 +8570,11 @@ function Tabletop({
                                                                   p.code,
                                                                 )
                                                               ? "ENVIRONMENT · SYNERGY"
-                                                              : "ENVIRONMENT"}
+                                                              : NEC_ENVIRONMENTS.includes(
+                                                                    p.code,
+                                                                  )
+                                                                ? "ENVIRONMENT · CAMPAIGN"
+                                                                : "ENVIRONMENT"}
                         </span>
                         <strong>{card(p).name}</strong>
                         {p.id === pursued(s)?.id && (
@@ -8579,7 +8593,21 @@ function Tabletop({
                             {fneEnvironmentCaption(s, p)}
                           </span>
                         )}
-                        {FNE_ENVIRONMENT_ACTION_CODES.includes(p.code) &&
+                        {NEC_ENVIRONMENTS.includes(p.code) && (
+                          <span className="stat-caption">
+                            {(
+                              NEC_ACTION_ENVIRONMENTS as readonly string[]
+                            ).includes(p.code)
+                              ? `${p.counters} ${NEC_COUNTER_NAME[p.code]} counter${p.counters === 1 ? "" : "s"} · earned for the campaign when the players win with it in play`
+                              : p.code === PRACTICED_MANEUVERS
+                                ? "Events with a printed cost of 3 or more cost 1 less"
+                                : "Each hero gets +1 DEF and retaliate 1"}
+                          </span>
+                        )}
+                        {(FNE_ENVIRONMENT_ACTION_CODES.includes(p.code) ||
+                          (
+                            NEC_ACTION_ENVIRONMENTS as readonly string[]
+                          ).includes(p.code)) &&
                           abilityOptions(s, p).map((a) => (
                             <button
                               key={a.id}

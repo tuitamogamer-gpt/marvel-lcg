@@ -263,12 +263,18 @@ describe("batch three: independent immutable source contract", () => {
     }
     expect(faces).toBe(171);
     expect(physical).toBe(230);
-    // All five scenarios are native since their own imports; the campaign
-    // is not claimed here.
-    for (const code of ["40070a", "40103a", "40118", "40136", "40163"])
+    // All five scenarios are native since their own imports; the campaign's
+    // cards since the official campaign (tests/next-evol-campaign.test.ts).
+    for (const code of [
+      "40070a",
+      "40103a",
+      "40118",
+      "40136",
+      "40163",
+      "40190a",
+      "40204",
+    ])
       expect(hasExecutableScript(code), code).toBe(true);
-    for (const code of ["40190a", "40204"])
-      expect(hasExecutableScript(code), code).toBe(false);
   });
 
   it("preserves printed numeric fields, traits, resources and source affiliations", () => {

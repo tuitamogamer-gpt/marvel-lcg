@@ -64,6 +64,7 @@ import * as rors from "./rors-campaign.js";
 import * as gmwc from "./gmw-campaign.js";
 import * as mtsc from "./mts-campaign.js";
 import * as smc from "./sm-campaign.js";
+import * as necc from "./next-evol-campaign.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -582,10 +583,13 @@ function shuffle<T>(s: GameState, a: T[]) {
   return a;
 }
 /** The campaign sets' encounter cards, whatever faction the catalog gives
- * them: The Mad Titan's Shadow's and Sinister Motives's. */
+ * them: The Mad Titan's Shadow's, Sinister Motives's and NeXt
+ * Evolution's. */
 function campaignEncounterFace(code: string): boolean {
   return (
-    mtsc.mtsCampaignEncounterFace(code) || smc.smCampaignEncounterFace(code)
+    mtsc.mtsCampaignEncounterFace(code) ||
+    smc.smCampaignEncounterFace(code) ||
+    necc.necCampaignEncounterFace(code)
   );
 }
 export function makePiece(s: GameState, code: string): Piece {
@@ -1061,7 +1065,9 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           // Metal Bracer.
           lc.lukeCageRetaliate(s) +
           // Wave Bracers.
-          smc.smCampaignHeroRetaliate(s)
+          smc.smCampaignHeroRetaliate(s) +
+          // Prepared Defenses.
+          necc.necCampaignHeroRetaliate(s)
         : 0)
     );
   const p = find(s, source);
@@ -2340,6 +2346,9 @@ function movePieceFromPlay(
   // Cosmo and Odin (King): removed from the game when they leave play.
   else if (mtsc.mtsCampaignRemovedOnLeave(p.code))
     s.removed.push(resetPiece(p));
+  // NeXt Evolution: the campaign player side schemes and environments.
+  else if (necc.necCampaignRemovedOnLeave(p.code))
+    s.removed.push(resetPiece(p));
   else if (
     (card(p).faction_code === "encounter" || campaignEncounterFace(p.code)) &&
     !(
@@ -2741,15 +2750,21 @@ function syncValkyrieConvertedCards(s: GameState) {
         }
       }
     }
-    const possessed = storm.stormLatestControl(s, p) === "36038";
+    const latestControl = storm.stormLatestControl(s, p);
+    const possessed =
+      latestControl === "36038" || latestControl === necc.MALICE;
     if (possessed) {
       p.treatedAsMinion = true;
       p.stormControlled = true;
+      // Malice: a Possessed minion rather than a Controlled one.
+      if (latestControl === necc.MALICE) p.necPossessed = true;
+      else delete p.necPossessed;
       delete (p as Piece & { treatedAsAlly?: boolean }).treatedAsAlly;
       continue;
     }
     if (p.stormControlled) {
       delete p.stormControlled;
+      delete p.necPossessed;
       delete p.treatedAsMinion;
       const remainingControl = storm.stormLatestControl(s, p);
       if (
@@ -2841,7 +2856,8 @@ function syncValkyrieConvertedCards(s: GameState) {
       }
       continue;
     }
-    if (storm.stormLatestControl(s, p) === "36038") {
+    const latestControl = storm.stormLatestControl(s, p);
+    if (latestControl === "36038" || latestControl === necc.MALICE) {
       const seat = controller(s, p.id);
       if (seat) {
         const v = seatView(s, seat);
@@ -2850,6 +2866,7 @@ function syncValkyrieConvertedCards(s: GameState) {
         p.engagedWith = seat.id;
         p.treatedAsMinion = true;
         p.stormControlled = true;
+        if (latestControl === necc.MALICE) p.necPossessed = true;
         delete (p as Piece & { treatedAsAlly?: boolean }).treatedAsAlly;
         s.minions.push(p);
       }
@@ -2928,6 +2945,7 @@ function syncValkyrieConvertedCards(s: GameState) {
     ]) {
       delete p.treatedAsMinion;
       delete p.stormControlled;
+      delete p.necPossessed;
       delete p.helaUndead;
     }
 }
@@ -5427,6 +5445,8 @@ function defeatCharacter(
   if (minion) add(s, ...jj.jessicaJonesEnemyDefeated(s));
   // Public Outcry (Response) and Wrist Navigator (Interrupt).
   if (minion) add(s, ...smc.smCampaignMinionDefeated(s, m));
+  // Malice (When Defeated): it possesses an ally.
+  if (minion) add(s, ...necc.necCampaignMinionDefeated(s, m));
   // Improved Attack Upgrade (Hero Response): after you defeat a minion.
   if (minion && source)
     add(s, ...rors.rorsCampaignMinionDefeated(s, silkDefeater(s, source)));
@@ -7326,6 +7346,8 @@ function defeatScheme(
     log(s, `${card(p).name} is shuffled into the encounter deck.`, "bad");
   } else if (ava.avaSetsAside(s, p, avaPorts)) {
     // All Versus All (When Defeated): set aside.
+  } else if (necc.necCampaignSchemeFlips(s, p, necCampaignPorts)) {
+    // NeXt Evolution campaign (When Defeated): it flips to its environment.
   } else if (
     !victory &&
     !retainFind &&
@@ -7895,6 +7917,8 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       gmwPack.gmwPlayerPackCardCostReduction(s, c) -
       // Sure Gamble and Reactor Core.
       gmwc.gmwCampaignCostReduction(s, c) -
+      // Practiced Maneuvers.
+      necc.necCampaignCostReduction(s, c) -
       thorAllyDiscount(s, c) -
       blackWidowAllyDiscount(s, c) +
       doctorStrangeCostModifier(s, c) +
@@ -7956,6 +7980,13 @@ function captainPackHasTrait(
   if (daredevil.daredevilHasTrait(s, target, trait)) return true;
   // Winged Shape: Hulkling gains the Aerial trait.
   if (cwh.cwhHasTrait(s, target, trait)) return true;
+  // Hope Summers gains each trait on your identity.
+  if (
+    necc.necCampaignHasTrait(s, target, trait, (id, t) =>
+      captainPackHasTrait(s, id, t),
+    )
+  )
+    return true;
   // Organic Webbing: Silk gains the Aerial trait until the end of the round.
   if (silk.silkHasTrait(s, target, trait)) return true;
   // Jet Pack: the attached enemy gains the Aerial trait.
@@ -10112,7 +10143,8 @@ export function newGame(config: {
     | rors.RorsCampaignSetup
     | gmwc.GmwCampaignSetup
     | mtsc.MtsCampaignSetup
-    | smc.SmCampaignSetup;
+    | smc.SmCampaignSetup
+    | necc.NecCampaignSetup;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -10336,6 +10368,13 @@ export function newGame(config: {
       config.campaign?.campaign === "sm" ? config.campaign : undefined,
       players.indexOf(seat),
       makePiece,
+    );
+    // NeXt Evolution campaign: Hope Summers leaves the deck; expert hit
+    // points.
+    necc.necCampaignSeatSetup(
+      s,
+      config.campaign?.campaign === "next_evol" ? config.campaign : undefined,
+      players.indexOf(seat),
     );
     s.player.deck = shuffle(s, s.player.deck);
     doctorStrangeSetup(s, dsPorts);
@@ -10672,12 +10711,17 @@ export function newGame(config: {
     jug.hopeSetup(s, { makePiece: (s, code) => makePiece(s, code) });
   }
   if (v.id === "on_the_run")
-    otr.otrSetup(s, {
-      shuffle: (s, pieces) => shuffle(s, pieces),
-      makePiece: (s, code) => makePiece(s, code),
-      installVillain: (s, p) => morlockPorts.installVillain(s, p),
-      pick: (s, n) => Math.floor(random(s) * n),
-    });
+    otr.otrSetup(
+      s,
+      {
+        shuffle: (s, pieces) => shuffle(s, pieces),
+        makePiece: (s, code) => makePiece(s, code),
+        installVillain: (s, p) => morlockPorts.installVillain(s, p),
+        pick: (s, n) => Math.floor(random(s) * n),
+      },
+      // NeXt Evolution campaign: the Marauders Defeated.
+      necc.necCampaignExcludedMarauders(s),
+    );
   if (v.id === "apocalypse")
     apoc.apocalypseSetup(s, { makePiece: (s, code) => makePiece(s, code) });
   if (v.id === "dark_beast") db.darkBeastSetup(s);
@@ -11547,6 +11591,11 @@ export function newGame(config: {
     config.campaign?.campaign === "sm" ? config.campaign : undefined,
     smCampaignPorts,
   );
+  necc.necCampaignEncounterSetup(
+    s,
+    config.campaign?.campaign === "next_evol" ? config.campaign : undefined,
+    necCampaignPorts,
+  );
   log(
     s,
     `${team.length} hero${team.length > 1 ? "es" : ""} vs. ${v.name} · ${difficulty}. Confirm each opening hand.`,
@@ -11685,6 +11734,9 @@ function initialSetup(s: GameState) {
   setup.push(...mtsc.mtsCampaignSetupEffects(s));
   // The Sinister Motives campaign's setup steps and reputation track.
   setup.push(...smc.smCampaignSetupEffects(s));
+  // The NeXt Evolution campaign's setup steps and chosen player side
+  // scheme.
+  setup.push(...necc.necCampaignSetupEffects(s));
   // Cameo's Setup ability.
   setup.push(...wm.wonderSetupEffects(s));
   // Queue stage setup after scenario setup and before the first turn.
@@ -13051,6 +13103,12 @@ function allyEnter(
     add(s, ...ench.enchantressAllyEntered(s, p));
     return;
   }
+  // Hope Summers (NeXt Evolution's basic ally).
+  const necAlly = necc.necCampaignAllyEntered(s, p, fromHand);
+  if (necAlly !== null) {
+    add(s, ...necAlly);
+    return;
+  }
   if (p.code === "41003") {
     add(s, ...psylocke.psylockeCardEntered(s, p, fromHand));
     return;
@@ -14382,6 +14440,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...gmwc.gmwCampaignAbilityOptions(s, id),
     ...mtsc.mtsCampaignAbilityOptions(s, id, mtsCampaignPorts),
     ...smc.smCampaignAbilityOptions(s, id, smCampaignPorts),
+    ...necc.necCampaignAbilityOptions(s, id, necCampaignPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -17916,6 +17975,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...gmwc.gmwCampaignAbilityOptions(s, id),
     ...mtsc.mtsCampaignAbilityOptions(s, id, mtsCampaignPorts),
     ...smc.smCampaignAbilityOptions(s, id, smCampaignPorts),
+    ...necc.necCampaignAbilityOptions(s, id, necCampaignPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -26800,6 +26860,50 @@ const smCampaignPorts: smc.SmCampaignPorts = {
   putEnvironment: (s, p) => visionPorts.putEnvironment(s, p),
   enemies: (s) => targets(s, "enemy", false, false),
 };
+const necCampaignPorts: necc.NecCampaignPorts = {
+  ...smCampaignPorts,
+  enterPlayerScheme: (s, p) => {
+    add(
+      s,
+      ...enterPlayerSideScheme(s, p).map((e) =>
+        e.type === "playerSideSchemeLimit"
+          ? { ...e, actorId: s.firstPlayerId, playerId: s.firstPlayerId }
+          : e,
+      ),
+    );
+  },
+  attachTargets: (s, p) => nativePutAttachmentTargets(s, p),
+  putCard: (s, p, target) => nativePutIntoPlay(s, p, target),
+  giveTough: (s, id) => {
+    const p =
+      id === s.villain?.id ? s.villain : s.minions.find((q) => q.id === id);
+    if (p) giveCharacterStatus(s, p, "tough");
+  },
+  possess: (s, malice, allyId) => {
+    // As Storm's Possessed: the latest control-changing attachment.
+    malice.controlOrder = s.nextId++;
+    for (const seat of s.players)
+      delete seatView(s, seat).flags[`stormController:${allyId}`];
+    const seat = controller(s, allyId);
+    if (seat) seatView(s, seat).flags[`stormController:${allyId}`] = seat.id;
+    malice.attachedTo = allyId;
+    s.attachments.push(malice);
+  },
+  dealCard: (s, p, playerId) => {
+    removeEncounterInstance(s, p.id);
+    p.dealtTo = playerId;
+    s.encounter.dealt.push(p);
+    add(s, ...nickFury.nickFuryDealt(s));
+  },
+  additionalBoost: (s) => {
+    if (!canDealCurrentBoost(s)) return;
+    const activation = s.scheming || s.attack;
+    if (!activation || activation.attacker !== s.villain.id) return;
+    const p = drawEncounter(s);
+    if (p) (activation.pendingBoosts ||= []).push(p);
+  },
+  returnToHand: (s, id) => msPorts.returnAlly(s, id),
+};
 /** Ending a turn after a module's Forced Actions: Jessica Jones's nemesis
  * set's Suggestions resolve first. */
 function endTurnAfterForcedActions(s: GameState, discard?: string[]) {
@@ -29449,6 +29553,7 @@ function boostEffects(s: GameState, p: Piece) {
     nebulaVillain.nebulaBoost(s, p) ??
     ronan.ronanBoost(s, p) ??
     gmwc.gmwCampaignBoost(s, p) ??
+    necc.necCampaignBoost(s, p) ??
     ebonyMaw.ebonyMawBoost(s, p) ??
     towerDefense.towerDefenseBoost(s, p) ??
     wreckingCrew.wreckingCrewBoost(s, p) ??
@@ -32112,6 +32217,7 @@ function reveal(
         ...gmwc.GMW_CAMPAIGN_ENCOUNTER_CODES,
         ...mtsc.MTS_CAMPAIGN_ENCOUNTER_CODES,
         ...smc.SM_CAMPAIGN_ENCOUNTER_CODES,
+        ...necc.NEC_CAMPAIGN_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -32423,6 +32529,7 @@ function reveal(
       ...gmwc.GMW_CAMPAIGN_ENCOUNTER_CODES,
       ...mtsc.MTS_CAMPAIGN_ENCOUNTER_CODES,
       ...smc.SM_CAMPAIGN_ENCOUNTER_CODES,
+      ...necc.NEC_CAMPAIGN_ENCOUNTER_CODES,
       ...daredevil.DAREDEVIL_ENCOUNTER_CODES,
       ...zzzax.ZZZAX_SCRIPT_CODES,
       ...inheritors.INHERITORS_SCRIPT_CODES,
@@ -32480,6 +32587,7 @@ function reveal(
       gmwc.gmwCampaignReveal(s, p) ??
       mtsc.mtsCampaignReveal(s, p) ??
       smc.smCampaignReveal(s, p) ??
+      necc.necCampaignReveal(s, p) ??
       escape.escapeReveal(s, p) ??
       nebulaVillain.nebulaReveal(s, p) ??
       ronan.ronanReveal(s, p) ??
@@ -33343,6 +33451,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     gmwc.gmwCampaignReveal(state, piece) ??
     mtsc.mtsCampaignReveal(state, piece) ??
     smc.smCampaignReveal(state, piece) ??
+    necc.necCampaignReveal(state, piece) ??
     escape.escapeReveal(state, piece) ??
     nebulaVillain.nebulaReveal(state, piece) ??
     ronan.ronanReveal(state, piece) ??
@@ -34427,6 +34536,7 @@ function resolve(s: GameState, e: Effect) {
   if (gmwc.resolveGmwCampaignEffect(s, e, gmwCampaignPorts)) return;
   if (mtsc.resolveMtsCampaignEffect(s, e, mtsCampaignPorts)) return;
   if (smc.resolveSmCampaignEffect(s, e, smCampaignPorts)) return;
+  if (necc.resolveNecCampaignEffect(s, e, necCampaignPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -37044,8 +37154,11 @@ function resolve(s: GameState, e: Effect) {
       break;
     case "playerSideSchemeLimit": {
       // Piecing It All Together does not count against the limit.
+      // NeXt Evolution's campaign player side schemes do not either.
       const schemes = playerSideSchemes(s).filter(
-        jj.jessicaJonesCountsAgainstLimit,
+        (p) =>
+          jj.jessicaJonesCountsAgainstLimit(p) &&
+          necc.necCampaignCountsAgainstLimit(p),
       );
       const limit = playerSideSchemeLimit(s);
       if (schemes.length <= limit) break;
@@ -45509,6 +45622,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...gmwc.gmwCampaignAbilityOptions(s, p.id),
               ...mtsc.mtsCampaignAbilityOptions(s, p.id, mtsCampaignPorts),
               ...smc.smCampaignAbilityOptions(s, p.id, smCampaignPorts),
+              ...necc.necCampaignAbilityOptions(s, p.id, necCampaignPorts),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

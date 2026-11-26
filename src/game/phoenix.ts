@@ -398,6 +398,8 @@ export function phoenixLatestControl(
           "47027",
           // Redemption (Black Panther (Shuri)'s pack).
           "51036",
+          // Malice (NeXt Evolution campaign).
+          "40199",
         ].includes(a.code) &&
         (a.code === "38011" || !isTextBlank(s, a)),
     )
@@ -406,9 +408,16 @@ export function phoenixLatestControl(
 export function phoenixSyncControlled(s: GameState) {
   for (const a of [...allInPlay(s), ...s.attachments])
     if (
-      ["34009", "36038", "25031", "21178", "44041", "47027", "51036"].includes(
-        a.code,
-      ) &&
+      [
+        "34009",
+        "36038",
+        "25031",
+        "21178",
+        "44041",
+        "47027",
+        "51036",
+        "40199",
+      ].includes(a.code) &&
       a.attachedTo &&
       a.controlOrder === undefined
     )
@@ -437,6 +446,7 @@ export function phoenixSyncControlled(s: GameState) {
       else delete p.bpsRedeemed;
       delete p.treatedAsMinion;
       delete (p as Piece & { stormControlled?: boolean }).stormControlled;
+      delete p.necPossessed;
     } else if (p.treatedAsAlly) {
       delete p.treatedAsAlly;
       delete p.controlConsequential;
