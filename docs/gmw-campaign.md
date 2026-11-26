@@ -50,7 +50,7 @@ After each win, each player's remaining hit points are recorded, capped at their
 - Attack events follow the engine's stun rule: a stunned hero who plays one discards the stun status card instead, and the event's effects do not resolve.
 - Take the Fight to Them places the looked-at cards one at a time; a card placed on top goes above those placed before it.
 - Triple Threat may ready any exhausted character, friendly or not.
-- The Rise of Red Skull, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse and Fear No Evil have their own official campaigns ([rors-campaign.md](rors-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [fne-campaign.md](fne-campaign.md)); the other official campaigns and the versus mode remain unsupported.
+- The versus mode remains unsupported; The Rise of Red Skull, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse, Fear No Evil and Agents of S.H.I.E.L.D. have their own official campaigns ([rors-campaign.md](rors-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [fne-campaign.md](fne-campaign.md), [aos-campaign.md](aos-campaign.md)).
 
 ## Verification
 

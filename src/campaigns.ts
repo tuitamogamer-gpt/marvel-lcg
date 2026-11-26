@@ -4,6 +4,7 @@ import {
   VILLAINS,
   card,
   deckCodes,
+  scenarioModuleCount,
   scenarioModules,
 } from "./game/cards";
 import { deckErrors, deckOptions, deckSizeFor } from "./game/decks";
@@ -81,6 +82,17 @@ import {
   fneOutcome,
   type FneCampaignSetup,
 } from "./game/fne-campaign";
+import {
+  AOS_ADAPTOID_ENVIRONMENTS,
+  AOS_BOARD_MEMBERS,
+  AOS_CAMPAIGN_VILLAINS as AOS_VILLAINS,
+  AOS_EVIDENCE,
+  AOS_EVIDENCE_GROUPS,
+  AOS_THUNDERBOLTS,
+  aosOutcome,
+  type AosCampaignSetup,
+} from "./game/aos-campaign";
+import { COMBINATIONS } from "./game/baron-zemo";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -500,6 +512,60 @@ export interface FneLaunchChoices {
    * environment flips to its Failed side. */
   flip?: string;
 }
+/** Agents of S.H.I.E.L.D.'s campaign: its five scenarios, in order. */
+export const AOS_CAMPAIGN_VILLAINS = AOS_VILLAINS;
+export interface AosCampaignPlayer {
+  /** Expert campaign: the remaining hit points recorded after the last win
+   * (0 after being defeated). */
+  hp?: number;
+  /** Expert campaign: defeated in the last win; this player rejoins by
+   * placing a secret counter on a Board Member to heal. */
+  defeated?: boolean;
+}
+/** The campaign log of the Agents of S.H.I.E.L.D. rulebook. */
+export interface AosCampaignLog {
+  players: AosCampaignPlayer[];
+  /** Remaining Secret Counters by Scenario: after scenarios #1–#4, by each
+   * Board Member environment's code. */
+  secrets: Record<string, number>[];
+  /** The board members that joined the villain, flipped to their
+   * attachment sides for the rest of the campaign. */
+  joined: string[];
+  /** Scenario #1: the minions and side schemes in play. */
+  threats?: number;
+  /** Scenario #2: the Rescued Captives in play. */
+  captives?: number;
+  /** Scenario #3: the Adaptoid environments in play. */
+  adaptoids?: string[];
+  /** Scenario #4: the Surviving Thunderbolts (minion codes). */
+  thunderbolts?: string[];
+  /** The A.I.M. envelope: the mole's means, motive and opportunity, never
+   * shown. */
+  aim: string[];
+  /** The S.H.I.E.L.D. envelope, in the order its cards are gained. */
+  shield: string[];
+  /** The evidence cards gained, in order; each crosses out the evidence
+   * combinations with its icon. */
+  gained: string[];
+  /** The scenarios (0–3) won with a Board Member environment without
+   * secret counters. */
+  exposed: number[];
+}
+export interface AosOfficialCampaign {
+  id: "aos";
+  /** The expert campaign's persistent damage. */
+  expert: boolean;
+  log: AosCampaignLog;
+  /** Baron Zemo defeated, or the expert campaign lost to him. */
+  status?: "won" | "lost";
+}
+/** The players' choices when setting up an Agents of S.H.I.E.L.D.
+ * scenario. */
+export interface AosLaunchChoices {
+  /** Expert campaign: the Board Member environment on which each player
+   * places a secret counter to heal their REC (left out: no healing). */
+  heal?: (string | undefined)[];
+}
 export type OfficialCampaign =
   | RorsOfficialCampaign
   | GmwOfficialCampaign
@@ -508,7 +574,8 @@ export type OfficialCampaign =
   | NecOfficialCampaign
   | MgcOfficialCampaign
   | AoaOfficialCampaign
-  | FneOfficialCampaign;
+  | FneOfficialCampaign
+  | AosOfficialCampaign;
 export interface RorsOfficialCampaign {
   id: "rors";
   /** The expert campaign's persistent damage and obligations. */
@@ -715,6 +782,14 @@ export function campaignStage(c: Campaign): number {
   return c.attempts.filter((a) => a.outcome === "won").length;
 }
 export function defaultCampaignStage(villainId: string): CampaignStage {
+  return campaignStageFor(villainId, 1);
+}
+/** A scenario's default campaign setup for this many players: Mojo and
+ * Thunderbolts use one more modular set for each hero. */
+export function campaignStageFor(
+  villainId: string,
+  players: number,
+): CampaignStage {
   const scenario = VILLAINS.find((v) => v.id === villainId);
   requireValue(scenario, "Choose an implemented scenario.");
   return {
@@ -723,8 +798,29 @@ export function defaultCampaignStage(villainId: string): CampaignStage {
     modules:
       scenario.moduleCount === 0
         ? []
-        : [...(scenario.defaultModules || [scenario.module])],
+        : [...(scenario.defaultModules || [scenario.module])].slice(
+            0,
+            scenarioModuleCount(scenario, players),
+          ),
   };
+}
+/** A stage's modular sets fitted to the team: a scenario with one more set
+ * for each hero keeps the chosen sets and completes them with its
+ * defaults. */
+export function fitCampaignStage(
+  stage: CampaignStage,
+  players: number,
+): CampaignStage {
+  const v = VILLAINS.find((x) => x.id === stage?.villainId);
+  if (!v?.moduleCountPerHero || !Array.isArray(stage.modules))
+    return structuredClone(stage);
+  const legal = scenarioModules(v.id).map((m) => m.id);
+  const modules = [
+    ...new Set([...stage.modules, ...(v.defaultModules || []), ...legal]),
+  ]
+    .filter((id) => legal.includes(id))
+    .slice(0, scenarioModuleCount(v, players));
+  return { ...structuredClone(stage), modules };
 }
 export function createCampaign(input: {
   name: string;
@@ -740,10 +836,20 @@ export function createCampaign(input: {
   /** Play The Rise of Red Skull's, The Galaxy's Most Wanted's or The Mad
    * Titan's Shadow's official campaign rules. */
   official?: {
-    id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa" | "fne";
+    id:
+      | "rors"
+      | "gmw"
+      | "mts"
+      | "sm"
+      | "next_evol"
+      | "mut_gen"
+      | "aoa"
+      | "fne"
+      | "aos";
     expert: boolean;
   };
-  /** Fear No Evil: the first campaign setup's random draw. */
+  /** Fear No Evil: the first campaign setup's random draw; Agents of
+   * S.H.I.E.L.D.: preparing the evidence. */
   random?: () => number;
 }): Campaign {
   const result: Campaign = {
@@ -762,117 +868,127 @@ export function createCampaign(input: {
     })),
     difficulty: input.difficulty,
     heroic: input.heroic || 0,
-    stages: structuredClone(input.stages),
+    stages: input.stages.map((stage) =>
+      fitCampaignStage(stage, input.heroes.length),
+    ),
     attempts: [],
     notes: "",
     game: null,
-    ...(input.official?.id === "fne"
+    ...(input.official?.id === "aos"
       ? {
-          official: fneNewCampaign(
+          official: aosNewCampaign(
             input.heroes.length,
             !!input.official.expert,
             input.random || Math.random,
           ),
         }
-      : input.official?.id === "aoa"
+      : input.official?.id === "fne"
         ? {
-            official: {
-              id: "aoa" as const,
-              expert: !!input.official.expert,
-              log: {
-                players: input.heroes.map(() => ({})),
-                missions: {},
-                overseers: [],
-              },
-            },
+            official: fneNewCampaign(
+              input.heroes.length,
+              !!input.official.expert,
+              input.random || Math.random,
+            ),
           }
-        : input.official?.id === "mut_gen"
+        : input.official?.id === "aoa"
           ? {
               official: {
-                id: "mut_gen" as const,
+                id: "aoa" as const,
                 expert: !!input.official.expert,
                 log: {
-                  players: input.heroes.map(() => ({
-                    usedUpgrades: [],
-                    lostAllies: [],
-                  })),
-                  defeated: [],
-                  futurePast: [],
-                  removedFuturePast: [],
-                  captives: [],
+                  players: input.heroes.map(() => ({})),
+                  missions: {},
+                  overseers: [],
                 },
               },
             }
-          : input.official?.id === "next_evol"
+          : input.official?.id === "mut_gen"
             ? {
                 official: {
-                  id: "next_evol" as const,
+                  id: "mut_gen" as const,
                   expert: !!input.official.expert,
                   log: {
-                    players: input.heroes.map(() => ({})),
-                    marauders: [],
-                    schemes: {},
+                    players: input.heroes.map(() => ({
+                      usedUpgrades: [],
+                      lostAllies: [],
+                    })),
+                    defeated: [],
+                    futurePast: [],
+                    removedFuturePast: [],
+                    captives: [],
                   },
                 },
               }
-            : input.official?.id === "sm"
+            : input.official?.id === "next_evol"
               ? {
                   official: {
-                    id: "sm" as const,
+                    id: "next_evol" as const,
                     expert: !!input.official.expert,
                     log: {
                       players: input.heroes.map(() => ({})),
-                      reputation: 0,
-                      communityService: [],
-                      osbornTech: [],
+                      marauders: [],
+                      schemes: {},
                     },
                   },
                 }
-              : input.official?.id === "mts"
+              : input.official?.id === "sm"
                 ? {
                     official: {
-                      id: "mts" as const,
+                      id: "sm" as const,
                       expert: !!input.official.expert,
                       log: {
                         players: input.heroes.map(() => ({})),
-                        records: [],
+                        reputation: 0,
+                        communityService: [],
+                        osbornTech: [],
                       },
                     },
                   }
-                : input.official?.id === "gmw"
+                : input.official?.id === "mts"
                   ? {
                       official: {
-                        id: "gmw" as const,
+                        id: "mts" as const,
                         expert: !!input.official.expert,
                         log: {
-                          players: input.heroes.map(() => ({
-                            units: 0,
-                            market: [],
-                          })),
-                          collection: [],
-                          artifacts: [],
-                          headhunter: [],
+                          players: input.heroes.map(() => ({})),
+                          records: [],
                         },
                       },
                     }
-                  : input.official
+                  : input.official?.id === "gmw"
                     ? {
                         official: {
-                          id: "rors" as const,
+                          id: "gmw" as const,
                           expert: !!input.official.expert,
                           log: {
                             players: input.heroes.map(() => ({
-                              obligations: [],
-                              rescued: [],
+                              units: 0,
+                              market: [],
                             })),
-                            experimental: [],
-                            engaged: [],
-                            removedAllies: [],
-                            removed: [],
+                            collection: [],
+                            artifacts: [],
+                            headhunter: [],
                           },
                         },
                       }
-                    : {}),
+                    : input.official
+                      ? {
+                          official: {
+                            id: "rors" as const,
+                            expert: !!input.official.expert,
+                            log: {
+                              players: input.heroes.map(() => ({
+                                obligations: [],
+                                rescued: [],
+                              })),
+                              experimental: [],
+                              engaged: [],
+                              removedAllies: [],
+                              removed: [],
+                            },
+                          },
+                        }
+                      : {}),
   };
   validateCampaign(result);
   return result;
@@ -950,7 +1066,7 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
     requireValue(
       v &&
         Array.isArray(stage.modules) &&
-        stage.modules.length === (v.moduleCount ?? 1),
+        stage.modules.length === scenarioModuleCount(v, c.heroes.length),
       "Invalid campaign scenario setup.",
     );
     requireValue(
@@ -1068,6 +1184,9 @@ export function launchCampaign(
     /** Fear No Evil: the scenario, its Underling, Typhoid Mary's controller
      * and the environment Kingpin flips. */
     fne?: FneLaunchChoices;
+    /** Agents of S.H.I.E.L.D.: the expert campaign's healing secret
+     * counters. */
+    aos?: AosLaunchChoices;
     random?: () => number;
   } = {},
 ): Campaign {
@@ -1162,44 +1281,46 @@ export function launchCampaign(
   if (c.official?.id === "aoa" && options.aoa?.rewards)
     c = aoaRecordRewards(c, options.aoa.rewards);
   const campaign =
-    c.official?.id === "fne"
-      ? fneCampaignSetup(c, stage, options.heal || [], options.fne || {})
-      : c.official?.id === "aoa"
-        ? aoaCampaignSetup(c, stage, options.heal || [], options.aoa || {})
-        : c.official?.id === "mut_gen"
-          ? mgcCampaignSetup(
-              c,
-              stage,
-              options.heal || [],
-              options.mgc || {},
-              options.random || Math.random,
-            )
-          : c.official?.id === "next_evol"
-            ? necCampaignSetup(c, stage, options.heal || [])
-            : c.official?.id === "sm"
-              ? smCampaignSetup(
-                  c,
-                  stage,
-                  options.heal || [],
-                  options.random || Math.random,
-                )
-              : c.official?.id === "mts"
-                ? mtsCampaignSetup(c, stage, options.heal || [])
-                : c.official?.id === "gmw"
-                  ? gmwCampaignSetup(
-                      c,
-                      stage,
-                      options.heal || [],
-                      !!options.kreeSupremacy,
-                    )
-                  : c.official
-                    ? rorsCampaignSetup(
+    c.official?.id === "aos"
+      ? aosCampaignSetup(c, stage, options.aos || {})
+      : c.official?.id === "fne"
+        ? fneCampaignSetup(c, stage, options.heal || [], options.fne || {})
+        : c.official?.id === "aoa"
+          ? aoaCampaignSetup(c, stage, options.heal || [], options.aoa || {})
+          : c.official?.id === "mut_gen"
+            ? mgcCampaignSetup(
+                c,
+                stage,
+                options.heal || [],
+                options.mgc || {},
+                options.random || Math.random,
+              )
+            : c.official?.id === "next_evol"
+              ? necCampaignSetup(c, stage, options.heal || [])
+              : c.official?.id === "sm"
+                ? smCampaignSetup(
+                    c,
+                    stage,
+                    options.heal || [],
+                    options.random || Math.random,
+                  )
+                : c.official?.id === "mts"
+                  ? mtsCampaignSetup(c, stage, options.heal || [])
+                  : c.official?.id === "gmw"
+                    ? gmwCampaignSetup(
                         c,
                         stage,
                         options.heal || [],
-                        options.random || Math.random,
+                        !!options.kreeSupremacy,
                       )
-                    : undefined;
+                    : c.official
+                      ? rorsCampaignSetup(
+                          c,
+                          stage,
+                          options.heal || [],
+                          options.random || Math.random,
+                        )
+                      : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -1256,21 +1377,23 @@ export function recordCampaignGame(
   };
   const result =
     finished && next.official
-      ? next.official.id === "fne"
-        ? applyFneResult(next, game, random)
-        : next.official.id === "aoa"
-          ? applyAoaResult(next, game)
-          : next.official.id === "mut_gen"
-            ? applyMgcResult(next, game)
-            : next.official.id === "next_evol"
-              ? applyNecResult(next, game)
-              : next.official.id === "sm"
-                ? applySmResult(next, game)
-                : next.official.id === "mts"
-                  ? applyMtsResult(next, game)
-                  : next.official.id === "gmw"
-                    ? applyGmwResult(next, game)
-                    : applyRorsResult(next, game)
+      ? next.official.id === "aos"
+        ? applyAosResult(next, game, random)
+        : next.official.id === "fne"
+          ? applyFneResult(next, game, random)
+          : next.official.id === "aoa"
+            ? applyAoaResult(next, game)
+            : next.official.id === "mut_gen"
+              ? applyMgcResult(next, game)
+              : next.official.id === "next_evol"
+                ? applyNecResult(next, game)
+                : next.official.id === "sm"
+                  ? applySmResult(next, game)
+                  : next.official.id === "mts"
+                    ? applyMtsResult(next, game)
+                    : next.official.id === "gmw"
+                      ? applyGmwResult(next, game)
+                      : applyRorsResult(next, game)
       : next;
   validateCampaign(result);
   return result;
@@ -1825,26 +1948,29 @@ function validateOfficialCampaign(c: Campaign) {
         o.id === "next_evol" ||
         o.id === "mut_gen" ||
         o.id === "aoa" ||
-        o.id === "fne") &&
+        o.id === "fne" ||
+        o.id === "aos") &&
       typeof o.expert === "boolean",
     "Unsupported official campaign.",
   );
   const villains =
-    o.id === "fne"
-      ? FNE_CAMPAIGN_VILLAINS
-      : o.id === "aoa"
-        ? AOA_CAMPAIGN_VILLAINS
-        : o.id === "mut_gen"
-          ? MUT_GEN_CAMPAIGN_VILLAINS
-          : o.id === "next_evol"
-            ? NEXT_EVOL_CAMPAIGN_VILLAINS
-            : o.id === "sm"
-              ? SM_CAMPAIGN_VILLAINS
-              : o.id === "mts"
-                ? MTS_CAMPAIGN_VILLAINS
-                : o.id === "gmw"
-                  ? GMW_CAMPAIGN_VILLAINS
-                  : RORS_CAMPAIGN_VILLAINS;
+    o.id === "aos"
+      ? AOS_CAMPAIGN_VILLAINS
+      : o.id === "fne"
+        ? FNE_CAMPAIGN_VILLAINS
+        : o.id === "aoa"
+          ? AOA_CAMPAIGN_VILLAINS
+          : o.id === "mut_gen"
+            ? MUT_GEN_CAMPAIGN_VILLAINS
+            : o.id === "next_evol"
+              ? NEXT_EVOL_CAMPAIGN_VILLAINS
+              : o.id === "sm"
+                ? SM_CAMPAIGN_VILLAINS
+                : o.id === "mts"
+                  ? MTS_CAMPAIGN_VILLAINS
+                  : o.id === "gmw"
+                    ? GMW_CAMPAIGN_VILLAINS
+                    : RORS_CAMPAIGN_VILLAINS;
   requireValue(
     c.stages.length === villains.length &&
       c.stages.every((s, i) => s.villainId === villains[i]),
@@ -1888,6 +2014,10 @@ function validateOfficialCampaign(c: Campaign) {
   }
   if (o.id === "fne") {
     validateFneLog(c, o);
+    return;
+  }
+  if (o.id === "aos") {
+    validateAosLog(c, o, codes);
     return;
   }
   const log = o.log;
@@ -3513,4 +3643,300 @@ export function readCampaigns(): CampaignLibrary {
 }
 export function writeCampaigns(campaigns: Campaign[]): boolean {
   return writeStorage(CAMPAIGNS_KEY, JSON.stringify(campaigns));
+}
+
+// ---------------------------------------------------------------------------
+// Agents of S.H.I.E.L.D.'s official campaign
+// ---------------------------------------------------------------------------
+
+/** A board member joins the villain with 4 secret counters on it, 3 in
+ * expert mode. */
+export function aosJoinsAt(c: Campaign): number {
+  return c.difficulty === "expert" ? 3 : 4;
+}
+/** Preparing the evidence: one random card of each group goes into the
+ * A.I.M. envelope; the six others are shuffled into the S.H.I.E.L.D.
+ * envelope. */
+function aosPrepareEvidence(random: () => number) {
+  const aim: string[] = [];
+  const shield: string[] = [];
+  for (const group of AOS_EVIDENCE_GROUPS) {
+    const i = Math.min(group.length - 1, Math.floor(random() * group.length));
+    aim.push(group[i]);
+    shield.push(...group.filter((_, j) => j !== i));
+  }
+  for (let i = shield.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shield[i], shield[j]] = [shield[j], shield[i]];
+  }
+  return { aim, shield };
+}
+/** A new campaign log, with the evidence prepared. */
+function aosNewCampaign(
+  players: number,
+  expert: boolean,
+  random: () => number,
+): AosOfficialCampaign {
+  const { aim, shield } = aosPrepareEvidence(random);
+  return {
+    id: "aos",
+    expert,
+    log: {
+      players: Array.from({ length: players }, () => ({})),
+      secrets: [],
+      joined: [],
+      aim,
+      shield,
+      gained: [],
+      exposed: [],
+    },
+  };
+}
+/** The secret counters the next campaign setup places on each Board Member:
+ * those recorded after the previous scenario (2 each before the first). */
+export function aosBoardCounters(c: Campaign): Record<string, number> {
+  const o = c.official;
+  const stage = Math.min(campaignStage(c), 4);
+  const recorded =
+    o?.id === "aos" && stage > 0 ? o.log.secrets[stage - 1] : undefined;
+  return Object.fromEntries(
+    AOS_BOARD_MEMBERS.map((code) => [code, recorded?.[code] ?? 2]),
+  );
+}
+/** The evidence combinations the gained evidence has not crossed out:
+ * means, motive, opportunity and the board member each implicates. */
+export function aosRemainingCombinations(c: Campaign) {
+  const gained = new Set(c.official?.id === "aos" ? c.official.log.gained : []);
+  return COMBINATIONS.filter(
+    ([means, motive, opportunity]) =>
+      !gained.has(means) && !gained.has(motive) && !gained.has(opportunity),
+  );
+}
+/** The Board Member environments a player may place their healing secret
+ * counter on, after the earlier seats' choices: a board member that joined
+ * the villain, or will at setup, is an attachment. */
+export function aosHealOptions(
+  c: Campaign,
+  seat: number,
+  choices: readonly (string | undefined)[] = [],
+): string[] {
+  const o = c.official;
+  if (o?.id !== "aos") return [];
+  const counts = aosBoardCounters(c);
+  const open = (code: string) =>
+    !o.log.joined.includes(code) && counts[code] < aosJoinsAt(c);
+  for (let i = 0; i < seat; i++) {
+    const code = choices[i];
+    if (code && open(code) && aosHealable(c, i)) counts[code] += 1;
+  }
+  return AOS_BOARD_MEMBERS.filter(open);
+}
+/** A player may heal: wounded or defeated, in an expert campaign after the
+ * first scenario. */
+function aosHealable(c: Campaign, seat: number): boolean {
+  const o = c.official;
+  if (o?.id !== "aos" || !o.expert || campaignStage(c) === 0) return false;
+  const p = o.log.players[seat];
+  return (
+    !!p &&
+    p.hp !== undefined &&
+    (!!p.defeated || p.hp < baseHP(c.heroes[seat].heroId))
+  );
+}
+/** Expert campaign, before scenarios 2–5: a wounded player may place a
+ * secret counter on a Board Member environment to heal their REC
+ * ("optional"); a player defeated in the last win rejoins that way
+ * ("required"). With no Board Member environment left, no one heals. */
+export function aosHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "required" {
+  if (!aosHealable(c, seat) || !aosHealOptions(c, 0).length) return "none";
+  const p = (c.official as AosOfficialCampaign).log.players[seat];
+  return p.defeated || (p.hp ?? 0) <= 0 ? "required" : "optional";
+}
+/** The damage the expert campaign's healing heals: the identity's REC. */
+export function aosRecover(heroId: string): number {
+  return fneRecover(heroId);
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * healing choices. */
+export function aosCampaignSetup(
+  c: Campaign,
+  stage: number,
+  choices: AosLaunchChoices,
+): AosCampaignSetup {
+  const o = c.official as AosOfficialCampaign;
+  const log = o.log;
+  const heal = choices.heal || [];
+  const seats = c.heroes.map((seat, i): AosCampaignSetup["seats"][number] => {
+    const p = log.players[i];
+    if (!o.expert || stage === 0 || p?.hp === undefined) return {};
+    const healing = aosHealing(c, i);
+    const board = healing === "none" ? undefined : heal[i];
+    requireValue(
+      healing !== "required" || !!board,
+      "A player defeated in the last scenario places a secret counter on a Board Member environment to rejoin.",
+    );
+    if (!board) return { hp: p.hp };
+    requireValue(
+      aosHealOptions(c, i, heal).includes(board),
+      "Choose a Board Member environment that has not joined the villain.",
+    );
+    return { hp: p.hp, heal: aosRecover(seat.heroId), healBoard: board };
+  });
+  return {
+    campaign: "aos",
+    stage,
+    expert: o.expert,
+    ...(stage > 0 ? { secrets: aosBoardCounters(c) } : {}),
+    joined: [...log.joined],
+    ...(stage === 1 ? { threats: log.threats || 0 } : {}),
+    ...(stage === 2 ? { captives: log.captives || 0 } : {}),
+    ...(stage === 4
+      ? {
+          adaptoids: [...(log.adaptoids || [])],
+          thunderbolts: [...(log.thunderbolts || [])],
+          aim: [...log.aim],
+          shield: [...log.shield],
+        }
+      : {}),
+    gained: [...log.gained],
+    seats,
+  };
+}
+/** A finished game of the campaign: a win follows the scenario's victory
+ * instructions; a lost scenario #1–#4 is retried with no penalty, and a lost
+ * Baron Zemo either ends the expert campaign or is replayed with the
+ * evidence prepared anew. */
+function applyAosResult(
+  c: Campaign,
+  game: GameState,
+  random: () => number,
+): Campaign {
+  const o = c.official as AosOfficialCampaign;
+  const stage = game.campaign!.stage;
+  const outcome = aosOutcome(game);
+  if (!outcome) return c;
+  if (game.phase === "lost") {
+    if (stage < 4) return c;
+    if (o.expert) return { ...c, official: { ...o, status: "lost" } };
+    // Prepare the evidence as if starting a new campaign, then gain one
+    // card for each scenario in which a Board Member environment had no
+    // secret counters.
+    const { aim, shield } = aosPrepareEvidence(random);
+    const n = Math.min(o.log.exposed.length, shield.length);
+    return {
+      ...c,
+      official: {
+        ...o,
+        log: {
+          ...structuredClone(o.log),
+          aim,
+          shield: shield.slice(n),
+          gained: shield.slice(0, n),
+        },
+      },
+    };
+  }
+  if (stage === 4) return { ...c, official: { ...o, status: "won" } };
+  const log = structuredClone(o.log);
+  if (stage === 0) log.threats = outcome.threats;
+  if (stage === 1) log.captives = Math.min(4, outcome.captives);
+  if (stage === 2) log.adaptoids = [...outcome.adaptoids];
+  if (stage === 3) log.thunderbolts = [...outcome.thunderbolts];
+  // Record the secret counters on each Board Member card.
+  const previous = stage > 0 ? log.secrets[stage - 1] || {} : {};
+  log.secrets[stage] = Object.fromEntries(
+    AOS_BOARD_MEMBERS.map((code) => [
+      code,
+      outcome.secrets[code] ?? previous[code] ?? 2,
+    ]),
+  );
+  const joined = new Set([...log.joined, ...outcome.joined]);
+  log.joined = AOS_BOARD_MEMBERS.filter((code) => joined.has(code));
+  // A Board Member environment without secret counters: gain an evidence
+  // card from the S.H.I.E.L.D. envelope.
+  if (outcome.exposed && !log.exposed.includes(stage)) {
+    log.exposed.push(stage);
+    const gained = log.shield.shift();
+    if (gained) log.gained.push(gained);
+  }
+  // Expert campaign: each player's remaining hit points, at most their base
+  // hit points; a defeated player skips the victory instructions.
+  if (o.expert)
+    log.players.forEach((p, i) => {
+      if (outcome.defeatedPlayers[i]) {
+        p.hp = 0;
+        p.defeated = true;
+        return;
+      }
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    });
+  return { ...c, official: { id: "aos", expert: o.expert, log } };
+}
+function validateAosLog(
+  c: Campaign,
+  o: AosOfficialCampaign,
+  codes: (list: unknown, allowed: readonly string[]) => boolean,
+) {
+  const log = o.log;
+  const stage = campaignStage(c);
+  const recorded = Math.min(stage, 4);
+  const count = (n: unknown, max: number) =>
+    Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
+  const evidence = log
+    ? [
+        ...(Array.isArray(log.aim) ? log.aim : []),
+        ...(Array.isArray(log.shield) ? log.shield : []),
+        ...(Array.isArray(log.gained) ? log.gained : []),
+      ]
+    : [];
+  requireValue(
+    log &&
+      Array.isArray(log.players) &&
+      log.players.length === c.heroes.length &&
+      log.players.every(
+        (p) =>
+          p &&
+          (p.hp === undefined || count(p.hp, 99)) &&
+          (p.defeated === undefined || typeof p.defeated === "boolean"),
+      ) &&
+      Array.isArray(log.secrets) &&
+      log.secrets.length === recorded &&
+      log.secrets.every(
+        (row) =>
+          !!row &&
+          typeof row === "object" &&
+          !Array.isArray(row) &&
+          Object.entries(row).every(
+            ([code, n]) => includes(AOS_BOARD_MEMBERS, code) && count(n, 99),
+          ),
+      ) &&
+      codes(log.joined, AOS_BOARD_MEMBERS) &&
+      (log.threats === undefined || count(log.threats, 99)) &&
+      (log.captives === undefined || count(log.captives, 4)) &&
+      (log.adaptoids === undefined ||
+        codes(log.adaptoids, AOS_ADAPTOID_ENVIRONMENTS)) &&
+      (log.thunderbolts === undefined ||
+        codes(log.thunderbolts, Object.keys(AOS_THUNDERBOLTS))) &&
+      Array.isArray(log.aim) &&
+      log.aim.length === AOS_EVIDENCE_GROUPS.length &&
+      AOS_EVIDENCE_GROUPS.every((group, i) => includes(group, log.aim[i])) &&
+      Array.isArray(log.shield) &&
+      Array.isArray(log.gained) &&
+      evidence.length === AOS_EVIDENCE.length &&
+      codes(evidence, AOS_EVIDENCE) &&
+      Array.isArray(log.exposed) &&
+      log.exposed.every((n) => count(n, recorded - 1)) &&
+      new Set(log.exposed).size === log.exposed.length &&
+      log.gained.length === log.exposed.length &&
+      (o.status !== "won" || stage === AOS_CAMPAIGN_VILLAINS.length) &&
+      (o.status !== "lost" || o.expert),
+    "Invalid campaign log.",
+  );
 }

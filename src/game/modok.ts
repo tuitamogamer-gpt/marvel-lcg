@@ -1081,15 +1081,40 @@ export function resolveModokEffect(
       ports.discardFromHand(s, e.playerId, String(e.id));
       break;
     case "mdk:counter-off": {
-      // Adaptoid's When Defeated: 1 all-purpose counter off an environment,
-      // a Holding Cell's lock counter first.
+      // Adaptoid's When Defeated: 1 all-purpose counter off an environment.
+      // With counters on more than one environment (the Executive Board's
+      // secret counters, say) the player chooses which; a Holding Cell's
+      // lock counter comes off through its own rules.
       const cell = holdingCell(s);
+      const envs = (s.environments || []).filter((q) => q.counters > 0);
+      const take = (q: Piece) =>
+        q === cell ? M("unlock", { n: 1 }) : M("counter-off-one", { id: q.id });
+      if (envs.length > 1) {
+        ports.choose(
+          s,
+          name(ADAPTOID),
+          "Remove 1 counter from an environment.",
+          envs.map((q) => ({
+            id: q.id,
+            label: `${name(q)} · ${q.counters} counter${q.counters === 1 ? "" : "s"}`,
+            image: q.code,
+            effects: [take(q)],
+          })),
+        );
+        break;
+      }
       if (cell && cell.counters > 0) {
         ports.queue(s, M("unlock", { n: 1 }));
         break;
       }
-      const other = (s.environments || []).find((q) => q.counters > 0);
-      if (other) other.counters -= 1;
+      if (envs[0]) envs[0].counters -= 1;
+      break;
+    }
+    case "mdk:counter-off-one": {
+      const q = (s.environments || []).find((p) => p.id === e.id);
+      if (!q || !(q.counters > 0)) break;
+      q.counters -= 1;
+      ports.log(s, `A counter comes off ${name(q)}.`, "good");
       break;
     }
     case "mdk:flying": {

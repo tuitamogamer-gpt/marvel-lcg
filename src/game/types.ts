@@ -355,6 +355,8 @@ export interface GameState {
   aoaCampaign?: import("./aoa-campaign.js").AoaCampaignState;
   /** The Fear No Evil campaign: this game's campaign setup. */
   fneCampaign?: import("./fne-campaign.js").FneCampaignState;
+  /** The Agents of S.H.I.E.L.D. campaign's setup for this game. */
+  aosCampaign?: import("./aos-campaign.js").AosCampaignState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */

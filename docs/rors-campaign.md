@@ -34,7 +34,7 @@ After each win, each player's remaining hit points are recorded, capped at their
 
 - The expert obligations are encounter cards with player backs: a discarded one goes to the encounter discard pile, and if it is later revealed from the encounter deck it stays in the revealing player's area, as when drawn (no published ruling covers these cases).
 - A Tech upgrade used during a lost attempt stays in the campaign log: the rulebook resets a lost scenario "with no penalty".
-- The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse and Fear No Evil have their own official campaigns ([gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [fne-campaign.md](fne-campaign.md)); the other official campaigns and the versus mode remain unsupported.
+- The versus mode remains unsupported; The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse, Fear No Evil and Agents of S.H.I.E.L.D. have their own official campaigns ([gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [aoa-campaign.md](aoa-campaign.md), [fne-campaign.md](fne-campaign.md), [aos-campaign.md](aos-campaign.md)).
 
 ## Verification
 

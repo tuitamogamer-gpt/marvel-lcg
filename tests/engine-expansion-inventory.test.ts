@@ -487,6 +487,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(coverage.campaignSupport).toEqual([
       "aoa",
+      "aos",
       "fne",
       "gmw",
       "mts",
@@ -1754,6 +1755,7 @@ describe("complete expansion rules inventory", () => {
       expect(audited.get(code)?.installedRegistry.executable, code).toBe(true);
     expect(coverage.campaignSupport).toEqual([
       "aoa",
+      "aos",
       "fne",
       "gmw",
       "mts",
@@ -2062,6 +2064,7 @@ describe("complete expansion rules inventory", () => {
       ).toBe(true);
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "aoa",
+      "aos",
       "fne",
       "gmw",
       "mts",
@@ -2226,6 +2229,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "aoa",
+      "aos",
       "fne",
       "gmw",
       "mts",
@@ -2313,6 +2317,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "aoa",
+      "aos",
       "fne",
       "gmw",
       "mts",
@@ -2367,7 +2372,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(204);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(205);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))
@@ -2612,24 +2617,11 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.summary.types.player_side_scheme).toBe(39);
     expect(inventory.summary.types.leader).toBe(24);
     expect(inventory.campaignProducts).toHaveLength(9);
-    // The Rise of Red Skull's, The Galaxy's Most Wanted's, The Mad Titan's
-    // Shadow's, Sinister Motives's, NeXt Evolution's, Mutant Genesis's, Age of
-    // Apocalypse's and Fear No Evil's official campaign rules are
-    // implemented.
+    // Every story product's official campaign rules are implemented: The
+    // Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow,
+    // Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse,
+    // Agents of S.H.I.E.L.D. and Fear No Evil.
     for (const product of inventory.campaignProducts)
-      expect(product.status, product.code).toBe(
-        [
-          "trors",
-          "gmw",
-          "mts",
-          "sm",
-          "next_evol",
-          "mut_gen",
-          "aoa",
-          "fne",
-        ].includes(product.code)
-          ? "official_campaign_rules"
-          : "requires_campaign_rules_and_state",
-      );
+      expect(product.status, product.code).toBe("official_campaign_rules");
   });
 });

@@ -49093,8 +49093,8 @@
     {
       "code": "aos",
       "name": "Agents of S.H.I.E.L.D.",
-      "status": "requires_campaign_rules_and_state",
-      "note": "Card import does not encode the campaign rulebook, log, transition rewards or loss consequences."
+      "status": "official_campaign_rules",
+      "note": "Agents of S.H.I.E.L.D.'s official campaign: the five scenarios in order, its campaign log, the S.H.I.E.L.D. Executive Board in every scenario with A.I.M. Interference and the secret counters recorded on each Board Member carried from one scenario to the next (a board member that joins the villain stays on its attachment side), the evidence prepared in the A.I.M. and S.H.I.E.L.D. envelopes and gained after a scenario won with a Board Member environment without secret counters, the evidence cards' Setup abilities, each scenario's carry-over (Alert Level's threat, the Holding Cell's lock counters, the Adaptoid environments, the Adaptoids and the surviving Thunderbolts in Baron Zemo, the campaign's evidence envelopes), a lost Baron Zemo replayed with the evidence prepared anew, and the expert campaign's persistent damage and healing by a secret counter on a Board Member (src/campaigns.ts, src/game/aos-campaign.ts)."
     },
     {
       "code": "fne",
@@ -263074,7 +263074,7 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "ee88f92445c7a7ac4fdf6b489ce9f15c2c7b51e7d793f52723a687eb9e6d4c70",
+    "src/game/engine.ts": "97d079bcd0359be7609560ff869a456a489ceb9e46532f0d21c43aef2fe7d18b",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
@@ -263144,9 +263144,9 @@
     "src/game/standard-iii.ts": "a7fbe9c9a1ba51a41f20caadab7dbded305ecfbf3c30cd26288de10e3f65482a",
     "src/game/black-widow-villain.ts": "9515b96fbcdb469f751d9982971a19756a7cc7a166087f72fb41e8bef03b1f9f",
     "src/game/batroc.ts": "1f6ae063857173ed66ddb65dbacaee8cb72ee524e76f4d910c36e5e568a69824",
-    "src/game/modok.ts": "fad3e005bea13af4b8dab8815d70ade0e72a60eba4fbbf4b926f07c1ece9e49a",
+    "src/game/modok.ts": "d49b047ae9039cdd04ad40e4f0ec0fd26d4de4a8805aeed377ad0db89eee327e",
     "src/game/thunderbolts.ts": "f0d2ec08c8e7f202abd2f193fb33f575071f8477b080c5a72a77b58a0bc3742c",
-    "src/game/baron-zemo.ts": "13460ad741e0ba998c685a6e7faf9838157b508e6f1e19e4ec1bae73a24ea5ea",
+    "src/game/baron-zemo.ts": "8815fd12036a06547070865e0c4760d952de941eee6ad66e9f84abeb1df5172c",
     "src/game/enchantress-villain.ts": "90fa8bc714cea040a3a026dada900f4a4ff109659d288a207f17a3e2f69e08a5",
     "src/game/god-of-lies.ts": "3ba659017594795cdf842d97f48abdab69a6b40fd937c25bcf025a612ce5d2b7",
     "src/game/fear-no-evil.ts": "06d5dc8f9b8aadd395bdcdffa6ef8db8097ba1137ed8b013b1e2175e420be407",
@@ -263176,7 +263176,8 @@
     "src/game/mutgen-campaign.ts": "3c7861c75730d207e0bb98830710e65fbfe05dacd89790b7caa438126bf83595",
     "src/game/aoa-campaign.ts": "fe8ee3c8a94d81fc06f74d3eefa68cd4bb5f0e9bf915084e139bbb9aa8013ece",
     "src/game/fne-campaign.ts": "d400f7d8d67c9ffe652b3b6b5bd9fa1f4204192a2cd6ce0547bdd0be5f17ab2f",
-    "src/campaigns.ts": "4e056b9459e68eac672723ff2704dd3cbf04d3f1b35cd87f52921ad8dc0b8640",
+    "src/game/aos-campaign.ts": "d542fa925f3e631797ff73a620df7635ff2d1199353380ff38e38cba7147f052",
+    "src/campaigns.ts": "47a7f85c99d95d9d71dd1f46b378909c42d707bdc2865a7940a86f2eebb630b8",
     "src/game/reveal-window.ts": "3f6287b16e21a94d4d4b724e954ed34b88839cc1a4a721b2962e94098b92b13c",
     "src/game/black-widow.ts": "11d34de1c86d66177ad85dad833c53d1939a8306deed1b6e47bf41fd3ccb4e11",
     "src/game/doctor-strange.ts": "ff1f05c0b4ae868929445b9a813ac56caadb60db3d8f4ea0d03213903bbb0f4a",
@@ -263261,7 +263262,7 @@
     "src/game/printed-card-metadata.ts": "150323cee9681ed05a9fbb2d4838b9bf23d1df54b75e6cf160dda6d8d4cd7ce0",
     "src/game/card-text.ts": "e67209aff81133171a330411584c2759fe9ee0e5d5e9d218362bcd65e7b1d38c",
     "src/game/expansion-errata.ts": "d124735cd27d82fd1419ffd4ba3ff47e131f4783bc77a2c01ffe799db2109c80",
-    "src/game/types.ts": "36e5c60d3aa777d173fc1d788fe93c9400827271ec49262cb6d3adee895a67a2",
+    "src/game/types.ts": "4bc1c0c95c07d7dee74e6460869aa9340ca31da9c5ffa53f0c20cbc7422c100d",
     "src/game/payment.ts": "484720f4ccb9c392fd0970566ee710f27ca535b47cf4431c0a0ee945feead4b0",
     "src/game/team.ts": "6ed0567804b8600747c51e33a902daad748f1cdc2f7969fa151f8ec4201e039a",
     "src/game/review.ts": "78e478f9f89cc932948305878352b92064320075ea2dce41efe460362ec34b76",
@@ -295877,6 +295878,7 @@
     ],
     "campaignSupport": [
       "aoa",
+      "aos",
       "fne",
       "gmw",
       "mts",

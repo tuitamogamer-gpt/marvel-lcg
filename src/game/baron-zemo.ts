@@ -1612,6 +1612,27 @@ export function resolveZemoEffect(
   }
   return true;
 }
+/** An official campaign's Board Members: each environment takes the secret
+ * counters recorded for it, and one that joined the villain earlier in the
+ * campaign, or reaches the threshold now, flips to its attachment side. */
+export function boardCampaignSetup(
+  s: GameState,
+  counters: Readonly<Record<string, number>>,
+  joined: readonly string[],
+  ports: Pick<ZemoPorts, "log">,
+) {
+  for (const p of [...boardEnvironments(s)]) {
+    const n = counters[p.code];
+    if (n !== undefined) p.counters = Math.max(0, n);
+    if (joined.includes(p.code) || p.counters >= turnsAt(s))
+      flipBoard(s, p, ports);
+  }
+}
+/** A Board Member card's environment side, whichever side is up. */
+export function boardFront(code: string): string | undefined {
+  if (BOARD[code]) return code;
+  return Object.keys(BOARD).find((front) => BOARD[front].back === code);
+}
 /** A board member joins the villain: it flips to its attachment side with
  * its secret counters. */
 function flipBoard(s: GameState, p: Piece, ports: Pick<ZemoPorts, "log">) {

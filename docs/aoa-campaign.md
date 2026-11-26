@@ -68,7 +68,7 @@ After each win, each player's remaining hit points are recorded; the next scenar
 - An ally's stats at the mission come from its printed THW, ATK and hit points and the "Attached ally gets +N" bonuses of its upgrades; other abilities of an upgrade at the mission do not apply. Only upgrades that attach to an ally through the ordinary attachment prompt can target an ally at the mission.
 - Mister Sinister's restriction counts each resource icon used to make an ally participate.
 - Blink and Morph target the villain whose activation is current (in Four Horsemen, the active villain).
-- The other official campaigns and the versus mode remain unsupported; The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis and Fear No Evil have their own ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [fne-campaign.md](fne-campaign.md)).
+- The versus mode remains unsupported; The Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution, Mutant Genesis, Fear No Evil and Agents of S.H.I.E.L.D. have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [mts-campaign.md](mts-campaign.md), [sm-campaign.md](sm-campaign.md), [next-evol-campaign.md](next-evol-campaign.md), [mutgen-campaign.md](mutgen-campaign.md), [fne-campaign.md](fne-campaign.md), [aos-campaign.md](aos-campaign.md)).
 
 ## Verification
 

@@ -20,6 +20,7 @@ import {
   type MgcLaunchChoices,
   type AoaLaunchChoices,
   type FneLaunchChoices,
+  type AosLaunchChoices,
 } from "./campaigns";
 import {
   magikRevealedTop,
@@ -1840,7 +1841,15 @@ export default function App() {
     stages: CampaignStage[],
     official?: {
       id:
-        "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa" | "fne";
+        | "rors"
+        | "gmw"
+        | "mts"
+        | "sm"
+        | "next_evol"
+        | "mut_gen"
+        | "aoa"
+        | "fne"
+        | "aos";
       expert: boolean;
     },
   ) {
@@ -1900,6 +1909,7 @@ export default function App() {
     mgc?: MgcLaunchChoices,
     aoa?: AoaLaunchChoices,
     fne?: FneLaunchChoices,
+    aos?: AosLaunchChoices,
   ) {
     const c = campaignsRef.current.find((c) => c.id === id);
     if (!c || campaignLibrary.warning) return;
@@ -1954,6 +1964,7 @@ export default function App() {
               mgc,
               aoa,
               fne,
+              aos,
             });
       saveCampaignLibrary(
         campaignsRef.current.map((entry) => (entry.id === id ? next : entry)),
@@ -2247,6 +2258,7 @@ export default function App() {
           teamLabel={team
             .map((seat) => HEROES.find((h) => h.id === seat.heroId)!.name)
             .join(" · ")}
+          teamSize={team.length}
           difficulty={`${difficulty}${heroic ? ` · Heroic ${heroic}` : ""}`}
           onCreate={addCampaign}
           onImport={importCampaigns}
@@ -4547,7 +4559,9 @@ export default function App() {
                 <p>
                   {game.fneCampaign
                     ? `${VILLAINS.find((v) => v.id === game.villainId)?.name || "Campaign mission"} · ${game.phase === "won" ? "Victory recorded in your campaign log." : "Defeat recorded in your campaign log: choose the next scenario in your campaign."}`
-                    : `Campaign mission ${game.campaign.stage + 1} · ${game.phase === "won" ? "Victory recorded in your campaign journal." : "Your team can retry this mission."}`}
+                    : game.aosCampaign
+                      ? `Campaign mission ${game.campaign.stage + 1} · ${game.phase === "won" ? "Victory recorded in your campaign log." : game.campaign.stage < 4 ? "Your team can retry this mission with no penalty." : game.aosCampaign.setup.expert ? "The heroes are arrested by S.H.I.E.L.D.: the expert campaign is lost." : "The evidence is prepared anew: your team can replay Baron Zemo."}`
+                      : `Campaign mission ${game.campaign.stage + 1} · ${game.phase === "won" ? "Victory recorded in your campaign journal." : "Your team can retry this mission."}`}
                 </p>
               )}
               <div className="modal-actions">

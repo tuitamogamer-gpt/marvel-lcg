@@ -68,6 +68,7 @@ import * as necc from "./next-evol-campaign.js";
 import * as mgc from "./mutgen-campaign.js";
 import * as aoa from "./aoa-campaign.js";
 import * as fnec from "./fne-campaign.js";
+import * as aosc from "./aos-campaign.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -10243,7 +10244,8 @@ export function newGame(config: {
     | necc.NecCampaignSetup
     | mgc.MgcCampaignSetup
     | aoa.AoaCampaignSetup
-    | fnec.FneCampaignSetup;
+    | fnec.FneCampaignSetup
+    | aosc.AosCampaignSetup;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -10324,8 +10326,11 @@ export function newGame(config: {
     "Choose either Standard II or Standard III.",
   );
   const scenarioPack = card(v.codes[0]).pack_code;
+  // The Agents of S.H.I.E.L.D. campaign plays every scenario with it.
   const executiveBoard =
-    !!config.executiveBoard && v.moduleCount !== 0 && v.id !== "baron_zemo";
+    (!!config.executiveBoard || config.campaign?.campaign === "aos") &&
+    v.moduleCount !== 0 &&
+    v.id !== "baron_zemo";
   if (v.id === "project_wideawake" && config.captureAllocation !== undefined)
     need(
       Array.isArray(config.captureAllocation) &&
@@ -10499,6 +10504,12 @@ export function newGame(config: {
     fnec.fneSeatSetup(
       s,
       config.campaign?.campaign === "fne" ? config.campaign : undefined,
+      players.indexOf(seat),
+    );
+    // Agents of S.H.I.E.L.D. campaign: expert hit points and healing.
+    aosc.aosSeatSetup(
+      s,
+      config.campaign?.campaign === "aos" ? config.campaign : undefined,
       players.indexOf(seat),
     );
     s.player.deck = shuffle(s, s.player.deck);
@@ -11736,6 +11747,13 @@ export function newGame(config: {
     config.campaign?.campaign === "fne" ? config.campaign : undefined,
     fnePorts,
   );
+  // Agents of S.H.I.E.L.D. campaign: the Executive Board's secret counters
+  // and the scenario's carry-overs.
+  aosc.aosEncounterSetup(
+    s,
+    config.campaign?.campaign === "aos" ? config.campaign : undefined,
+    zemoPorts,
+  );
   log(
     s,
     `${team.length} hero${team.length > 1 ? "es" : ""} vs. ${v.name} · ${difficulty}. Confirm each opening hand.`,
@@ -11892,6 +11910,9 @@ function initialSetup(s: GameState) {
   setup.push(...mgc.mgcSetupEffects(s));
   // The Fear No Evil campaign: the campaign environments' Setup abilities.
   setup.push(...fnec.fneCampaignSetupEffects(s));
+  // The Agents of S.H.I.E.L.D. campaign: the evidence cards' Setup
+  // abilities.
+  setup.push(...aosc.aosCampaignSetupEffects(s));
   // Cameo's Setup ability.
   setup.push(...wm.wonderSetupEffects(s));
   // Queue stage setup after scenario setup and before the first turn.
@@ -34802,6 +34823,7 @@ function resolve(s: GameState, e: Effect) {
   if (mgc.resolveMgcEffect(s, e, mgcCampaignPorts)) return;
   if (aoa.resolveAoaEffect(s, e, aoaCampaignPorts)) return;
   if (fnec.resolveFneCampaignEffect(s, e, fnePorts)) return;
+  if (aosc.resolveAosCampaignEffect(s, e, zemoPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
