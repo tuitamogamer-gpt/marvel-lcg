@@ -17,7 +17,7 @@ const run = promisify(execFile);
 const args = process.argv.slice(2);
 const flag = (name, fallback) =>
   args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
-const asOf = flag("--as-of", "2026-09-30");
+const asOf = flag("--as-of", "2026-11-26");
 const imageConcurrency = Number(flag("--image-concurrency", "12"));
 if (
   !Number.isInteger(imageConcurrency) ||
@@ -36,6 +36,31 @@ if (
 const revision = flag("--revision", "44b7f2c9b01faa50f5a96cb40a9c0ecbbace7776");
 if (!/^[a-f\d]{40}$/i.test(revision))
   throw Error("--revision must be an exact 40-character Git commit SHA");
+// Products released after the pinned revision, and that source's corrections
+// to earlier cards, come from a later pinned revision of the same repository;
+// every other record stays as the pinned revision has it.
+const addendumRevision = flag(
+  "--addendum-revision",
+  "055b6b427854287943ffa025adf8c39b44494fbf",
+);
+if (!/^[a-f\d]{40}$/i.test(addendumRevision))
+  throw Error(
+    "--addendum-revision must be an exact 40-character Git commit SHA",
+  );
+const ADDENDUM_PACKS = ["elektra", "iron_fist"];
+// Vandarian Power Wand's name, Rain Fire's boost ability, War in Asgard
+// without an amplify icon, Soul Sisters' two copies, Side Step's "an enemy",
+// and the wording of Electrostatic Armor, Pip the Troll and Cornered!.
+const ADDENDUM_CORRECTIONS = [
+  "10031",
+  "14015",
+  "16126",
+  "21032",
+  "21109",
+  "21167",
+  "34035",
+  "39017",
+];
 const supplementRevision = "11c6ee54909e01910434dfa1cd890524b760843e";
 const octgnRevision = "21d3d6f797a74d4992b44a0cd95e84cc822208ed";
 const repo = "https://github.com/zzorba/marvelsdb-json-data";
@@ -444,7 +469,22 @@ if (args.includes("--images-only")) {
     "--supplement-dir",
     "supplement",
   );
-  packs = (await json(join(primary, "packs.json")))
+  const addendum = await sourceDirectory(
+    repo,
+    addendumRevision,
+    "--addendum-dir",
+    "addendum",
+  );
+  const primaryPacks = await json(join(primary, "packs.json"));
+  for (const code of ADDENDUM_PACKS)
+    if (primaryPacks.some((p) => p.code === code))
+      throw Error(`Addendum product ${code} is already in the pinned revision`);
+  packs = [
+    ...primaryPacks,
+    ...(await json(join(addendum, "packs.json"))).filter((p) =>
+      ADDENDUM_PACKS.includes(p.code),
+    ),
+  ]
     .filter((p) => p.date_release && p.date_release <= asOf)
     .map((p) => ({
       ...p,
@@ -481,7 +521,54 @@ if (args.includes("--images-only")) {
   const raw = (
     await Promise.all(files.map((p) => json(join(primary, "pack", p))))
   ).flat();
+  const addendumFiles = (await readdir(join(addendum, "pack")))
+    .filter((p) => p.endsWith(".json"))
+    .sort();
+  const addendumFileOf = new Map();
+  const addendumRows = new Map();
+  for (const file of addendumFiles)
+    for (const c of await json(join(addendum, "pack", file))) {
+      addendumRows.set(c.code, c);
+      addendumFileOf.set(c.code, file);
+    }
+  const addedFiles = addendumFiles.filter((p) =>
+    ADDENDUM_PACKS.some(
+      (code) =>
+        packCodes.has(code) && p.replace(/(?:_encounter)?\.json$/, "") === code,
+    ),
+  );
+  for (const c of addendumRows.values())
+    if (
+      ADDENDUM_PACKS.includes(c.pack_code) &&
+      packCodes.has(c.pack_code) &&
+      !raw.some((r) => r.code === c.code)
+    )
+      raw.push(c);
+  const correctedFiles = new Set();
+  for (const code of ADDENDUM_CORRECTIONS) {
+    const index = raw.findIndex((c) => c.code === code);
+    const corrected = addendumRows.get(code);
+    if (index < 0 || !corrected) throw Error(`Missing corrected card ${code}`);
+    const changed = Object.keys({ ...raw[index], ...corrected }).filter(
+      (key) =>
+        JSON.stringify(raw[index][key]) !== JSON.stringify(corrected[key]),
+    );
+    if (!changed.length) throw Error(`Correction ${code} changes nothing`);
+    raw[index] = {
+      ...corrected,
+      correction_revision: addendumRevision,
+      corrected_fields: changed.sort(),
+    };
+    correctedFiles.add(addendumFileOf.get(code));
+  }
   sets = await json(join(primary, "sets.json"));
+  const addendumSets = (await json(join(addendum, "sets.json"))).filter(
+    (s) =>
+      !sets.some((o) => o.code === s.code) &&
+      raw.some(
+        (c) => ADDENDUM_PACKS.includes(c.pack_code) && c.set_code === s.code,
+      ),
+  );
   const xml = flag("--fne-xml")
     ? await readFile(flag("--fne-xml"), "utf8")
     : await get(octgnUrl);
@@ -507,6 +594,7 @@ if (args.includes("--images-only")) {
     }
     sets = fne.sets;
   }
+  sets = [...sets, ...addendumSets];
   const artByCode = new Map();
   for (const c of (
     await json(join(supplement, "fixtures/cerebro/cards.json"))
@@ -615,6 +703,18 @@ if (args.includes("--images-only")) {
         files: ["packs.json", "sets.json", ...files.map((f) => `pack/${f}`)],
       },
       {
+        repository: repo,
+        revision: addendumRevision,
+        purpose: `Products released after the pinned revision (${ADDENDUM_PACKS.join(", ")}) and corrections to cards ${ADDENDUM_CORRECTIONS.join(", ")}`,
+        files: [
+          "packs.json",
+          "sets.json",
+          ...[...new Set([...addedFiles, ...correctedFiles])]
+            .sort()
+            .map((f) => `pack/${f}`),
+        ],
+      },
+      {
         repository: supplementRepo,
         revision: supplementRevision,
         purpose:
@@ -642,6 +742,7 @@ if (args.includes("--images-only")) {
     coverage,
     completenessNotes: [
       "Released products from the pinned catalog are imported. Fear No Evil's incomplete MarvelCDB encounter data are completed from OCTGN/Cerebro.",
+      `Elektra and Iron Fist, and corrections to cards ${ADDENDUM_CORRECTIONS.join(", ")}, come from the later pinned revision ${addendumRevision}; every other record keeps the pinned revision's data.`,
       "Faces and position quantities exclude status/token/reference cards without catalog codes. Upstream physical pack sizes are not always accurate.",
       "Starter compositions reproduce maintained DragnCards source; this is not independent verification of every FFG printed decklist.",
       "Core snapshots, official errata and cached Core art are preserved. Imported cards do not implement game effects.",
@@ -772,6 +873,13 @@ await Promise.all(
     }
   }),
 );
+// A reprint without a scan of its own shows its original printing's artwork.
+for (const c of cards)
+  if (!manifest[c.code] && c.duplicate_of && manifest[c.duplicate_of]) {
+    manifest[c.code] = manifest[c.duplicate_of];
+    imageSources[c.code] = `reprint:${c.duplicate_of}`;
+    missing.splice(missing.indexOf(c.code), 1);
+  }
 await save(
   "src/data/catalog-images.json",
   Object.fromEntries(

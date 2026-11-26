@@ -16918,6 +16918,7 @@ const quicksilverPorts: quicksilver.QuicksilverPorts = {
 const quicksilverPackPorts: quicksilverPack.QuicksilverPackPorts = {
   queue: add,
   choose,
+  enemies: (s) => targets(s, "enemy"),
   discardPiece,
   hasTrait: antPackPorts.hasTrait,
   friendlyTargets: antPackPorts.friendlyTargets,

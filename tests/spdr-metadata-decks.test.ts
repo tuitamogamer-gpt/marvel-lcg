@@ -515,11 +515,11 @@ describe("SP//dr original printing and physical source-deck contract", () => {
     for (const [file, expected] of [
       [
         "catalog-cards.json",
-        "c1f5fb1788175cbe13e35b57c8c5c27b7368ee29c44733eebc54956ba4d617fb",
+        "91c2de05570a0853b951066c0ca7695b3361bec5bf1744181256bc3a83a144d9",
       ],
       [
         "catalog-decks.json",
-        "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
+        "3e3a787a877f37de6def1a67272d8fcf34a16e2e9d551d4da1e1b2ef3b3d6201",
       ],
     ])
       expect(

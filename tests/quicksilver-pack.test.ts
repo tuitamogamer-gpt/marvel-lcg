@@ -58,6 +58,10 @@ function fixture(team = false) {
   }
   const ports: QuicksilverPackPorts = {
     queue: (state, ...effects) => state.queue.unshift(...effects),
+    enemies: (state) => [
+      { id: state.villain.id, label: "Rhino" },
+      ...state.minions.map((p) => ({ id: p.id, label: p.code, code: p.code })),
+    ],
     choose: (state, title, text, options) => {
       state.prompt = { kind: "choice", title, text, options };
     },
@@ -539,8 +543,8 @@ describe("Quicksilver Hero Pack supplementary cards", () => {
     expect(quicksilverPackDamageOptions(s, window, [], ports)).toEqual([]);
   });
 
-  it("Side Step preserves actual allocated energy through the paid event lifecycle before preventing and reflecting", () => {
-    const { s, hand, run, ports, minion } = fixture();
+  it("Side Step preserves actual allocated energy through the paid event lifecycle, prevents 3 and deals 1 damage to a chosen enemy", () => {
+    const { s, hand, run, ports, minion, choose } = fixture();
     const [side] = hand("14015"),
       enemy = minion();
     const packet = {
@@ -559,13 +563,19 @@ describe("Quicksilver Hero Pack supplementary cards", () => {
     expect(resolveEvent.continuation).toEqual([packet]);
     run(resolveEvent.after[0]);
     expect(ports.preventDamage).toHaveBeenCalledWith(s, 3, packet);
+    // Any enemy: the villain or the minion.
+    expect(s.prompt?.options.map((o) => o.id)).toEqual([
+      s.villain.id,
+      enemy.id,
+    ]);
+    choose(s.villain.id);
     expect(s.queue).toEqual([
-      { type: "damage", target: enemy.id, amount: 1, source: "hero" },
+      { type: "damage", target: s.villain.id, amount: 1, source: "hero" },
     ]);
     expect(s.queue[0].attack).toBeUndefined();
   });
 
-  it("Side Step prevents direct and ally-overkill packets but never invents a source enemy", () => {
+  it("Side Step prevents direct and ally-overkill packets and its damage needs paid Energy, not an attacking enemy", () => {
     const { s, run, ports } = fixture();
     run(
       P("side", {
@@ -584,8 +594,12 @@ describe("Quicksilver Hero Pack supplementary cards", () => {
     });
     expect(s.queue[0]).toMatchObject({ target: s.villain.id, amount: 1 });
     s.queue = [];
+    // Without an attacking enemy, the only enemy in play takes the damage.
     run(P("side", { window: { target: "hero", amount: 3 }, paid: ["energy"] }));
-    expect(s.queue).toEqual([]);
+    expect(s.queue).toEqual([
+      { type: "damage", target: s.villain.id, amount: 1, source: "hero" },
+    ]);
+    s.queue = [];
     run(
       P("side", {
         window: { target: "hero", amount: 3, source: s.villain.id },

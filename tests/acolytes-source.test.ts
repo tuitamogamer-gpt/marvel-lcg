@@ -71,6 +71,6 @@ describe("Acolytes independent printed source contract", () => {
       createHash("sha256")
         .update(readFileSync("src/data/catalog-cards.json"))
         .digest("hex"),
-    ).toBe("c1f5fb1788175cbe13e35b57c8c5c27b7368ee29c44733eebc54956ba4d617fb");
+    ).toBe("91c2de05570a0853b951066c0ca7695b3361bec5bf1744181256bc3a83a144d9");
   });
 });

@@ -1,3 +1,4 @@
+import { sideStepDamage } from "./quicksilver-pack.js";
 import { magikTopPlayable } from "./magik.js";
 import catalog from "../data/catalog-cards.json" with { type: "json" };
 import { isTextBlank } from "./card-text.js";
@@ -964,21 +965,9 @@ export function resolveVisionPackEffect(
     case "vision-pack:side": {
       ports.claimDefense(s, e.window.packet);
       ports.preventDamage(s, 3, e.window.packet);
-      const source = e.window.source || e.window.packet?.source,
-        enemy =
-          source === s.villain.id
-            ? s.villain
-            : s.minions.find((p) => p.id === source);
-      if ((e.paidForCard || e.paid || []).includes("energy") && enemy)
-        ports.queue(
-          s,
-          E("damage", {
-            target: enemy.id,
-            amount: 1,
-            source: "hero",
-            attack: false,
-          }),
-        );
+      // Side Step deals 1 damage to an enemy of the player's choice.
+      if ((e.paidForCard || e.paid || []).includes("energy"))
+        sideStepDamage(s, ports.enemyTargets(s, false), ports, false);
       break;
     }
     case "vision-pack:protector-pay": {

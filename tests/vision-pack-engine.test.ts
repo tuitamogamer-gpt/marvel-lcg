@@ -423,7 +423,7 @@ describe("Vision supplementary native physical integration", () => {
     exact(s, event);
     exact(s, flow);
   });
-  it("Side Step prevents real nonattack damage in Intangible while unrelated damage has no enemy bonus", () => {
+  it("Side Step prevents real nonattack damage in Intangible and deals 1 damage to the only enemy", () => {
     let s = base();
     mass(s).code = "26002";
     const event = take(s, "26019"),
@@ -439,11 +439,11 @@ describe("Vision supplementary native physical integration", () => {
     s = payPrompt(s, [a]);
     s = finish(s);
     expect(s.player.hp).toBe(hp - 1);
-    expect(s.villain.hp).toBe(50);
+    expect(s.villain.hp).toBe(49);
     exact(s, event);
     exact(s, a);
   });
-  it("Side Step's actual FOR-card Energy bonus damages the attacking source minion", () => {
+  it("Side Step's actual FOR-card Energy bonus damages the enemy the player chooses", () => {
     let s = base();
     const event = take(s, "26019"),
       a = take(s, "26025"),
@@ -453,6 +453,7 @@ describe("Vision supplementary native physical integration", () => {
     s = choose(s, "take");
     s = byImage(s, "26019");
     s = payPrompt(s, [a]);
+    s = choose(s, minion.id);
     s = finish(s);
     expect(s.player.hp).toBe(hp);
     expect(s.minions.find((p) => p.id === minion.id)?.damage).toBe(1);

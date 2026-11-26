@@ -1,5 +1,7 @@
 # Released-content import — 30 September 2026
 
+The [26 November 2026 continuation](content-import-2026-11-26.md) adds the Elektra and Iron Fist Hero Packs and the source's corrections to eight earlier cards.
+
 The import covers the Core Set, 44 Hero Packs, nine campaign expansions, the Civil War custom scenario expansion, seven Scenario Packs, and the free Ronan modular set: 62 retail products plus one free download, with 69 hero identities. Cards retain their printing-specific product code, including reprints; a deck's origin lists every product that supplies its actual card codes.
 
 The pinned import cutoff remains 30 September 2026 for this 2 October 2026 release continuation. Fear No Evil, Jessica Jones and Luke Cage are included. Shadowland (16 October 2026), Elektra and Iron Fist (20 November 2026) are announced products outside this import. The source catalog's dates are retail catalog dates; territories and announcement dates can differ. In particular, Civil War's FFG available-now article and Asmodee US retail catalog give different dates; the import retains the catalog's 17 October 2025 rather than replacing it with the article's 19 September date.

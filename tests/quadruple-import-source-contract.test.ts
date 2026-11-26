@@ -103,7 +103,7 @@ const specs: {
     prefix: "34",
     last: 35,
     faces: 37,
-    physical: 58,
+    physical: 59,
     aspect: "justice",
     required: {
       "34002a": 1,
@@ -250,11 +250,11 @@ describe("four full X-Men Hero Packs: immutable original-source contract", () =>
   it("preserves the exact imported catalog, source decks and artwork map bytes", () => {
     const hashes = {
       "catalog-cards.json":
-        "c1f5fb1788175cbe13e35b57c8c5c27b7368ee29c44733eebc54956ba4d617fb",
+        "91c2de05570a0853b951066c0ca7695b3361bec5bf1744181256bc3a83a144d9",
       "catalog-decks.json":
-        "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
+        "3e3a787a877f37de6def1a67272d8fcf34a16e2e9d551d4da1e1b2ef3b3d6201",
       "catalog-images.json":
-        "fe7cc930e8df428b687a36af16d0d450f33327c81d58d42e44886598a55b007d",
+        "69b6643c7150cf68c37694fd9b6780144b1ae8562ce134ec72b981e77ead5bc6",
     };
     for (const [file, hash] of Object.entries(hashes))
       expect(
@@ -265,7 +265,8 @@ describe("four full X-Men Hero Packs: immutable original-source contract", () =>
       ).toBe(hash);
   });
 
-  it("covers all 151 faces and 234 physical cards, including extra player cards and modular sets", () => {
+  // Soul Sisters' corrected record has two copies (MarvelCDB 055b6b4).
+  it("covers all 151 faces and 235 physical cards, including extra player cards and modular sets", () => {
     let faces = 0,
       physical = 0;
     for (const spec of specs) {
@@ -291,7 +292,7 @@ describe("four full X-Men Hero Packs: immutable original-source contract", () =>
         expect(hasExecutableScript(c.code), c.code).toBe(true);
     }
     expect(faces).toBe(151);
-    expect(physical).toBe(234);
+    expect(physical).toBe(235);
   });
 
   it("keeps every printed numerical, faction, trait and link field on all imported faces", () => {

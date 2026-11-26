@@ -755,5 +755,29 @@
     "size": 60,
     "product_type": "hero-pack",
     "retail": true
+  },
+  {
+    "cgdb_id": 63,
+    "code": "elektra",
+    "date_release": "2026-11-13",
+    "name": "Elektra",
+    "octgn_id": "eeb5c2b3-826e-484c-aa5e-796e726b256c",
+    "pack_type_code": "hero",
+    "position": 64,
+    "size": 60,
+    "product_type": "hero-pack",
+    "retail": true
+  },
+  {
+    "cgdb_id": 64,
+    "code": "iron_fist",
+    "date_release": "2026-11-13",
+    "name": "Iron Fist",
+    "octgn_id": "0ece1226-050f-4b59-b353-8bd0de357578",
+    "pack_type_code": "hero",
+    "position": 65,
+    "size": 60,
+    "product_type": "hero-pack",
+    "retail": true
   }
 ]

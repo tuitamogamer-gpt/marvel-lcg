@@ -255,6 +255,7 @@ function fixture(c: Case = cases[0]) {
   const ports = {
     queue: (state: GameState, ...effects: Effect[]) =>
       state.queue.unshift(...effects),
+    enemies: (state: GameState) => [{ id: state.villain.id, label: "Villain" }],
     canPay: () => true,
     cardCost: (_state: GameState, p: Piece) => card(p).cost || 0,
     isTextBlank,

@@ -316,7 +316,7 @@ describe("independent Quicksilver rules review regressions", () => {
     expect(s.prompt).toBeNull();
   });
 
-  it("Side Step prevents generic direct damage without inventing a reflecting enemy", () => {
+  it("Side Step prevents generic direct damage and deals 1 damage to the only enemy", () => {
     let s = base();
     const cards = hand(s, "14015", "14019");
     s = native(s, {
@@ -329,10 +329,10 @@ describe("independent Quicksilver rules review regressions", () => {
     s = run(saved(s), { type: "PAY", ids: [cards[1].id] });
     s = decline(s);
     expect(s.player.hp).toBe(8);
-    expect(s.villain.hp).toBe(40);
+    expect(s.villain.hp).toBe(39);
   });
 
-  it("Side Step's energy payment reflects damage to the actual direct-damage enemy", () => {
+  it("Side Step's energy payment deals 1 damage to the enemy the player chooses", () => {
     let s = base();
     const enemy = minion(s);
     const cards = hand(s, "14015", "14019");
@@ -344,6 +344,7 @@ describe("independent Quicksilver rules review regressions", () => {
     });
     s = use(s, /Side Step/i, "14015");
     s = run(saved(s), { type: "PAY", ids: [cards[1].id] });
+    s = choose(s, enemy.id);
     s = decline(s);
     expect(s.player.hp).toBe(8);
     expect(s.minions.find((p) => p.id === enemy.id)?.damage).toBe(1);
@@ -595,7 +596,7 @@ describe("independent Quicksilver rules review regressions", () => {
     expect(s.player.hp).toBe(8);
   });
 
-  it("Side Step reflects Avalanche's indirect damage back to that actual minion", () => {
+  it("Side Step can deal its 1 damage to the Avalanche that dealt the indirect damage", () => {
     let s = base();
     s.scheme.threat = 0;
     const cards = hand(s, "14015", "14019");
@@ -611,6 +612,7 @@ describe("independent Quicksilver rules review regressions", () => {
     s = choose(s, "hero");
     s = use(s, /Side Step/i, "14015");
     s = run(saved(s), { type: "PAY", ids: [cards[1].id] });
+    s = choose(s, avalanche.id);
     s = decline(s);
     expect(s.player.hp).toBe(9);
     expect(s.minions.find((p) => p.id === avalanche.id)?.damage).toBe(1);

@@ -85,6 +85,8 @@ export interface QuicksilverPackDefenseSnapshot {
 export interface QuicksilverPackPorts {
   queue(s: GameState, ...effects: Effect[]): void;
   choose(s: GameState, title: string, text: string, options: Option[]): void;
+  /** Every enemy in play, in target order. */
+  enemies(s: GameState): { id: string; label: string; code?: string }[];
   discardPiece(s: GameState, id: string): void;
   hasTrait(s: GameState, target: string, trait: string): boolean;
   friendlyTargets(s: GameState): QuicksilverPackTarget[];
@@ -275,6 +277,29 @@ export function quicksilverPackEvent(
     default:
       return null;
   }
+}
+/** Side Step's 1 damage to an enemy of the player's choice. */
+export function sideStepDamage(
+  s: GameState,
+  enemies: { id: string; label: string; code?: string }[],
+  ports: Pick<QuicksilverPackPorts, "queue" | "choose">,
+  attack?: boolean,
+): void {
+  const damage = (id: string) =>
+    E("damage", {
+      target: id,
+      amount: 1,
+      source: "hero",
+      ...(attack === undefined ? {} : { attack }),
+    });
+  if (enemies.length === 1) ports.queue(s, damage(enemies[0].id));
+  else if (enemies.length > 1)
+    ports.choose(
+      s,
+      "Side Step",
+      "Deal 1 damage to an enemy.",
+      enemies.map((t) => option(t.id, t.label, [damage(t.id)], t.code)),
+    );
 }
 export function quicksilverPackAbilityOptions(
   s: GameState,
@@ -676,16 +701,10 @@ export function resolveQuicksilverPackEffect(
     }
     case "quicksilver-pack:side": {
       ports.preventDamage(s, 3, e.window.packet);
-      const source = e.window.source || e.window.packet?.source;
-      const enemy =
-        source === s.villain.id
-          ? s.villain
-          : s.minions.find((p) => p.id === source);
-      if ((e.paidForCard ?? e.paid ?? []).includes("energy") && enemy)
-        ports.queue(
-          s,
-          E("damage", { target: enemy.id, amount: 1, source: "hero" }),
-        );
+      // "If you paid for this card using a [energy] resource, deal 1 damage
+      // to an enemy": any enemy, chosen by the player.
+      if ((e.paidForCard ?? e.paid ?? []).includes("energy"))
+        sideStepDamage(s, ports.enemies(s), ports);
       break;
     }
     case "quicksilver-pack:order-pay": {

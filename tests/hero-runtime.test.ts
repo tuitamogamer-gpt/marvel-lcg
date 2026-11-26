@@ -18,9 +18,9 @@ const cards = catalogCards as unknown as Card[];
 const byCode = new Map(cards.map((c) => [c.code, c]));
 
 describe("imported hero definitions and printed starter legality", () => {
-  it("has exactly 69 canonical identities without treating alternate forms as new heroes", () => {
-    expect(HERO_RUNTIME).toHaveLength(69);
-    expect(new Set(HERO_RUNTIME.map((h) => h.id)).size).toBe(69);
+  it("has exactly 71 canonical identities without treating alternate forms as new heroes", () => {
+    expect(HERO_RUNTIME).toHaveLength(71);
+    expect(new Set(HERO_RUNTIME.map((h) => h.id)).size).toBe(71);
     expect(heroRuntime("cap:captain_america")?.id).toBe("captain_america");
     expect(heroRuntime("03001a")?.id).toBe("captain_america");
     expect(heroRuntime("31001b")?.id).toBe("spdr");

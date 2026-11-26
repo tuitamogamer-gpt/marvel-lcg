@@ -337,7 +337,7 @@ export function collectorActions(
         : [];
     case "16126":
       return attached
-        ? discard("Spend energy ×3 · discard Vandarian Power Stone", 3, [
+        ? discard("Spend energy ×3 · discard Vandarian Power Wand", 3, [
             "energy",
             "energy",
             "energy",

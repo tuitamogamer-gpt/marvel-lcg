@@ -691,7 +691,7 @@ describe("Side Step and Preservation actual-code reprints", () => {
   it.each([true, false])(
     "Side Step uses actual paid-for-card Energy (Energy=%s)",
     (energy) => {
-      const { f, piece, run, pay } = fixture(),
+      const { f, piece, run, pay, choose } = fixture(),
         event = piece("26019"),
         enemy = piece("26029");
       f.s.minions.push(enemy);
@@ -706,8 +706,16 @@ describe("Side Step and Preservation actual-code reprints", () => {
       run(...visionPackDamageOptions(f.s, window, [], f.ports)[0].effects);
       pay(energy ? ["energy"] : ["mental"]);
       expect(f.prevention).toEqual([3]);
+      if (energy) {
+        // "Deal 1 damage to an enemy": the villain or the minion.
+        expect(f.s.prompt?.options.map((o) => o.id)).toEqual([
+          f.s.villain.id,
+          enemy.id,
+        ]);
+        choose(f.s.villain.id);
+      }
       expect(f.packets).toHaveLength(energy ? 1 : 0);
-      if (energy) expect(f.packets[0].target).toBe(enemy.id);
+      if (energy) expect(f.packets[0].target).toBe(f.s.villain.id);
     },
   );
   it("does not treat overpaid Energy as paid-for-card Energy", () => {
@@ -748,7 +756,7 @@ describe("Side Step and Preservation actual-code reprints", () => {
       ),
     ).toEqual([]);
   });
-  it("Side Step does not invent a villain damage target for an unrelated nonattack source", () => {
+  it("Side Step deals its 1 damage to an enemy even when the damage came from a non-enemy source", () => {
     const { f, piece, run, pay } = fixture();
     f.s.player.hand.push(piece("26019"));
     run(
@@ -760,7 +768,11 @@ describe("Side Step and Preservation actual-code reprints", () => {
       )[0].effects,
     );
     pay(["energy"]);
-    expect(f.packets).toEqual([]);
+    // The corrected card reads "deal 1 damage to an enemy": the only enemy
+    // in play, the villain, takes it.
+    expect(f.packets.map((p) => [p.target, p.amount])).toEqual([
+      [f.s.villain.id, 1],
+    ]);
   });
   it("Preservation responds to actual SPEND only in wounded Hero form", () => {
     const { f, piece, run, choose } = fixture(),

@@ -445,7 +445,7 @@ describe("exact printed card scripts", () => {
 
   it("inventories every imported face with an explicit supported or unsupported result", () => {
     const registry = compileScriptRegistry(CATALOG_CARDS, CARDS);
-    expect(registry.size).toBe(4551);
+    expect(registry.size).toBe(4625);
     expect(
       [...registry.values()].every(
         (script) => script.status === "supported" || !!script.reason,

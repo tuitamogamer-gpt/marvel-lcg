@@ -1,6 +1,6 @@
 {
-  "asOf": "2026-09-30",
-  "importedAt": "2026-09-30T09:23:52.610Z",
+  "asOf": "2026-11-26",
+  "importedAt": "2026-11-26T22:38:09.801Z",
   "sources": [
     {
       "repository": "https://github.com/zzorba/marvelsdb-json-data",
@@ -131,6 +131,26 @@
       ]
     },
     {
+      "repository": "https://github.com/zzorba/marvelsdb-json-data",
+      "revision": "055b6b427854287943ffa025adf8c39b44494fbf",
+      "purpose": "Products released after the pinned revision (elektra, iron_fist) and corrections to cards 10031, 14015, 16126, 21032, 21109, 21167, 34035, 39017",
+      "files": [
+        "packs.json",
+        "sets.json",
+        "pack/elektra.json",
+        "pack/elektra_encounter.json",
+        "pack/gmw_encounter.json",
+        "pack/hlk.json",
+        "pack/iron_fist.json",
+        "pack/iron_fist_encounter.json",
+        "pack/mojo_encounter.json",
+        "pack/mts.json",
+        "pack/mts_encounter.json",
+        "pack/phoenix.json",
+        "pack/qsv.json"
+      ]
+    },
+    {
       "repository": "https://github.com/hone/dragncards-mc-plugin",
       "revision": "11c6ee54909e01910434dfa1cd890524b760843e",
       "purpose": "Cerebro metadata, image URLs and published starter-deck algorithm",
@@ -152,10 +172,10 @@
       "physicalCards": 276
     }
   ],
-  "cardFaces": 4551,
-  "products": 63,
-  "retailProducts": 62,
-  "starterDecks": 69,
+  "cardFaces": 4625,
+  "products": 65,
+  "retailProducts": 64,
+  "starterDecks": 71,
   "coverage": [
     {
       "code": "core",
@@ -434,7 +454,7 @@
       "faces": 37,
       "printedPositions": 35,
       "declaredPhysicalSize": 60,
-      "quantityByPosition": 58,
+      "quantityByPosition": 59,
       "maxPosition": 35
     },
     {
@@ -660,18 +680,59 @@
       "declaredPhysicalSize": 60,
       "quantityByPosition": 59,
       "maxPosition": 37
+    },
+    {
+      "code": "elektra",
+      "faces": 40,
+      "printedPositions": 39,
+      "declaredPhysicalSize": 60,
+      "quantityByPosition": 59,
+      "maxPosition": 39
+    },
+    {
+      "code": "iron_fist",
+      "faces": 34,
+      "printedPositions": 33,
+      "declaredPhysicalSize": 60,
+      "quantityByPosition": 59,
+      "maxPosition": 33
     }
   ],
   "completenessNotes": [
     "Released products from the pinned catalog are imported. Fear No Evil's incomplete MarvelCDB encounter data are completed from OCTGN/Cerebro.",
+    "Elektra and Iron Fist, and corrections to cards 10031, 14015, 16126, 21032, 21109, 21167, 34035, 39017, come from the later pinned revision 055b6b427854287943ffa025adf8c39b44494fbf; every other record keeps the pinned revision's data.",
     "Faces and position quantities exclude status/token/reference cards without catalog codes. Upstream physical pack sizes are not always accurate.",
     "Starter compositions reproduce maintained DragnCards source; this is not independent verification of every FFG printed decklist.",
     "Core snapshots, official errata and cached Core art are preserved. Imported cards do not implement game effects."
   ],
   "images": {
-    "cached": 4551,
-    "missing": [],
-    "checkedAt": "2026-09-30T09:29:00.546Z",
+    "cached": 4602,
+    "missing": [
+      "63022",
+      "63028",
+      "63029",
+      "63030",
+      "63031",
+      "63032",
+      "63033",
+      "63034",
+      "63035",
+      "63036",
+      "63037",
+      "63038",
+      "63039",
+      "64014",
+      "64023",
+      "64025",
+      "64027",
+      "64028",
+      "64029",
+      "64030",
+      "64031",
+      "64032",
+      "64033"
+    ],
+    "checkedAt": "2026-11-26T22:47:25.770Z",
     "sources": {
       "10002": "https://cerebrodatastorage.blob.core.windows.net/cerebro-cards/official/10002.jpg",
       "10003": "https://cerebrodatastorage.blob.core.windows.net/cerebro-cards/official/10003.jpg",
@@ -3881,6 +3942,53 @@
       "62035": "https://hallofheroeslcg.com/wp-content/uploads/2026/07/luke-cage-hero-pack-36.webp",
       "62036": "https://hallofheroeslcg.com/wp-content/uploads/2026/07/luke-cage-37.webp",
       "62037": "https://hallofheroeslcg.com/wp-content/uploads/2026/07/luke-cage-hero-pack-38-1.webp",
+      "63002": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e3-1.png",
+      "63003": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e4.png",
+      "63004": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e5.png",
+      "63005": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e10.png",
+      "63006": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e11.png",
+      "63007": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e8.png",
+      "63008": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e9.png",
+      "63009": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e6.png",
+      "63010": "https://skilledinvestigator.com/wp-content/uploads/2026/10/image.png",
+      "63011": "https://skilledinvestigator.com/wp-content/uploads/2026/10/image-4.png",
+      "63012": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e7.png",
+      "63013": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e13.png",
+      "63014": "https://skilledinvestigator.com/wp-content/uploads/2026/10/image-1.png",
+      "63015": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e15.png",
+      "63016": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e14.png",
+      "63017": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e18.png",
+      "63018": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e16.png",
+      "63019": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e20.png",
+      "63020": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e19.png",
+      "63021": "https://skilledinvestigator.com/wp-content/uploads/2026/10/image-5.png",
+      "63023": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e21.png",
+      "63024": "reprint:01088",
+      "63025": "reprint:01089",
+      "63026": "reprint:01090",
+      "63027": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/e12-1.png",
+      "64002": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/7.png",
+      "64003": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/11-1.png",
+      "64004": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/8.png",
+      "64005": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/10.png",
+      "64006": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/9.png",
+      "64007": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/6.png",
+      "64008": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/3.png",
+      "64009": "https://skilledinvestigator.com/wp-content/uploads/2026/10/image-8.png",
+      "64010": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/4.png",
+      "64011": "https://skilledinvestigator.com/wp-content/uploads/2026/10/image-9.png",
+      "64012": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/5.png",
+      "64013": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/12.png",
+      "64015": "reprint:26018",
+      "64016": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/14.png",
+      "64017": "reprint:09019",
+      "64018": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/15.png",
+      "64019": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/13.png",
+      "64020": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/16.png",
+      "64021": "https://skilledinvestigator.com/wp-content/uploads/2026/10/image-7.png",
+      "64022": "https://hallofheroeslcg.com/wp-content/uploads/2026/08/17.png",
+      "64024": "https://hallofheroeslcg.com/wp-content/uploads/2026/06/mc62_luke-cage_power-man_iron-fist.png",
+      "64026": "https://skilledinvestigator.com/wp-content/uploads/2026/10/image-10.png",
       "90001": "https://cerebrodatastorage.blob.core.windows.net/cerebro-cards/official/00001.jpg",
       "90002": "https://cerebrodatastorage.blob.core.windows.net/cerebro-cards/official/00002.jpg",
       "90003": "https://cerebrodatastorage.blob.core.windows.net/cerebro-cards/official/00003.jpg",
@@ -5223,19 +5331,23 @@
       "60210b": "https://cerebrodatastorage.blob.core.windows.net/cerebro-cards/official/60210B.jpg",
       "61033a": "https://hallofheroeslcg.com/wp-content/uploads/2026/06/grafik-2.webp",
       "61033b": "https://hallofheroeslcg.com/wp-content/uploads/2026/06/grafik-4.webp",
-      "61033c": "https://hallofheroeslcg.com/wp-content/uploads/2026/06/grafik-3.webp"
+      "61033c": "https://hallofheroeslcg.com/wp-content/uploads/2026/06/grafik-3.webp",
+      "64001a": "https://marvelcdb.com/bundles/cards/64001a.png",
+      "63001a": "https://marvelcdb.com/bundles/cards/63001a.png",
+      "64001b": "https://marvelcdb.com/bundles/cards/64001b.png",
+      "63001b": "https://marvelcdb.com/bundles/cards/63001b.png"
     },
     "validation": "PNG/JPEG/WebP magic and minimum 500 bytes; invalid partial responses removed.",
     "optimization": {
-      "checkedAt": "2026-09-30T09:31:45.760Z",
+      "checkedAt": "2026-11-26T22:47:30.188Z",
       "format": "WebP",
       "maxDimension": 800,
       "quality": 80,
       "coreArtPreserved": true,
-      "webpImages": 4342,
-      "convertedImages": 4342,
-      "originalBytes": 1006209335,
-      "optimizedBytes": 420635566,
+      "webpImages": 4390,
+      "convertedImages": 41,
+      "originalBytes": 29512826,
+      "optimizedBytes": 1710778,
       "failures": [],
       "runs": [
         {
@@ -5250,6 +5362,18 @@
           "quality": 80,
           "originalBytes": 1006209335,
           "optimizedBytes": 420635566
+        },
+        {
+          "maxDimension": 800,
+          "quality": 80,
+          "originalBytes": 364226,
+          "optimizedBytes": 190784
+        },
+        {
+          "maxDimension": 800,
+          "quality": 80,
+          "originalBytes": 29512826,
+          "optimizedBytes": 1710778
         }
       ]
     }

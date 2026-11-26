@@ -338,7 +338,7 @@ describe("The God of Mischief", () => {
   it("Loki (21164) attacks with piercing; Loki (21161) has retaliate 1", () => {
     let s = started();
     as(s, "21164");
-    // Without War in Asgard's amplify icon.
+    // Without side schemes in play.
     noSideSchemes(s);
     s.player.tough = true;
     stack(s, "01186");

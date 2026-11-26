@@ -18,22 +18,30 @@ import { deckErrors, deckOptions } from "../src/game/decks";
 import { hasExecutableScript } from "../src/game/script-registry";
 
 describe("released content and original product provenance", () => {
-  it("includes released boxes, packs and the free modular set without announced future products", () => {
-    expect(PRODUCTS).toHaveLength(63);
+  it("includes the released boxes, packs and free modular set of the pinned sources", () => {
+    expect(PRODUCTS).toHaveLength(65);
     expect(PRODUCTS.map((p) => p.code)).toEqual(
-      expect.arrayContaining(["core", "ron", "cw", "fne", "jj", "luke_cage"]),
+      expect.arrayContaining([
+        "core",
+        "ron",
+        "cw",
+        "fne",
+        "jj",
+        "luke_cage",
+        "elektra",
+        "iron_fist",
+      ]),
     );
-    expect(PRODUCTS.every((p) => p.date_release <= "2026-09-30")).toBe(true);
-    expect(
-      PRODUCTS.some((p) => /shadowland|elektra|iron fist/i.test(p.name)),
-    ).toBe(false);
+    expect(PRODUCTS.every((p) => p.date_release <= "2026-11-26")).toBe(true);
+    // Shadowland's cards are in neither pinned source.
+    expect(PRODUCTS.some((p) => /shadowland/i.test(p.name))).toBe(false);
     expect(PRODUCTS.find((p) => p.code === "cw")?.typeLabel).toBe(
       "Custom Scenario Expansion",
     );
   });
 
   it("has one database entry per face, with an imported source product for every face", () => {
-    expect(CATALOG_CARDS).toHaveLength(4551);
+    expect(CATALOG_CARDS).toHaveLength(4625);
     expect(new Set(CATALOG_CARDS.map((c) => c.code)).size).toBe(
       CATALOG_CARDS.length,
     );
@@ -49,7 +57,7 @@ describe("released content and original product provenance", () => {
   });
 
   it("groups alternate identity forms without merging two characters sharing a hero name", () => {
-    expect(CATALOG_HEROES).toHaveLength(69);
+    expect(CATALOG_HEROES).toHaveLength(71);
     expect(CATALOG_HEROES.filter((h) => h.name === "Ironheart")).toHaveLength(
       1,
     );
@@ -108,7 +116,7 @@ describe("released content and original product provenance", () => {
     ).toHaveLength(HEROES.length);
     expect(
       STARTER_DECKS.filter((d) => d.sourceType === "source-preconstructed"),
-    ).toHaveLength(69);
+    ).toHaveLength(71);
     for (const deck of STARTER_DECKS) {
       const codes = catalogDeckCodes(deck);
       expect(codes.every((code) => !!card(code))).toBe(true);

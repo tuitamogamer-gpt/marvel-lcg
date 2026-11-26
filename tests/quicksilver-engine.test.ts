@@ -780,7 +780,7 @@ describe("Quicksilver pack allies and shared aspect effects", () => {
   });
 
   it.each(["14019", "14021"])(
-    "Side Step prevents attack damage and only energy payment %s damages the attacker",
+    "Side Step prevents attack damage and only energy payment %s damages a chosen enemy",
     (resource) => {
       let s = base();
       const enemy = minion(s),
@@ -788,6 +788,7 @@ describe("Quicksilver pack allies and shared aspect effects", () => {
       s = choose(native(s, { type: "enemyAttack", id: enemy.id }), "take");
       s = respond(s, /Side Step/i, "14015");
       s = command(reload(s), { type: "PAY", ids: [h[1].id] });
+      if (resource === "14019") s = choose(s, enemy.id);
       s = skipAll(s);
       expect(s.player.hp).toBe(9);
       expect(s.minions.find((p) => p.id === enemy.id)?.damage).toBe(
@@ -797,7 +798,7 @@ describe("Quicksilver pack allies and shared aspect effects", () => {
     },
   );
 
-  it("Side Step protects direct damage without assigning a nonexistent enemy target", () => {
+  it("Side Step protects direct damage and deals its 1 damage to the only enemy", () => {
     let s = base();
     const h = hand(s, "14015", "14019");
     s = native(s, {
@@ -810,7 +811,7 @@ describe("Quicksilver pack allies and shared aspect effects", () => {
     s = command(reload(s), { type: "PAY", ids: [h[1].id] });
     s = skipAll(s);
     expect(s.player.hp).toBe(7);
-    expect(s.villain.hp).toBe(50);
+    expect(s.villain.hp).toBe(49);
     expect(s.player.discard.filter((p) => p.id === h[0].id)).toHaveLength(1);
   });
 
@@ -870,6 +871,7 @@ describe("Quicksilver pack allies and shared aspect effects", () => {
         ?.resources,
     ).toEqual(["energy"]);
     s = command(reload(s), { type: "PAY", ids: [nerves.id] });
+    s = choose(s, enemy.id);
     s = skipAll(s);
     expect(s.player.hp).toBe(9);
     expect(s.minions.find((p) => p.id === enemy.id)?.damage).toBe(1);
@@ -892,7 +894,7 @@ describe("Quicksilver pack allies and shared aspect effects", () => {
     expect(s.player.discard.filter((p) => p.id === h[0].id)).toHaveLength(1);
   });
 
-  it("Side Step preserves a direct packet's actual enemy source and declared wild energy across JSON payment", () => {
+  it("Side Step preserves declared wild energy across JSON payment and damages the chosen enemy", () => {
     let s = base();
     const enemy = minion(s),
       h = hand(s, "14015", "14002");
@@ -904,6 +906,7 @@ describe("Quicksilver pack allies and shared aspect effects", () => {
     });
     s = respond(s, /Side Step/i, "14015");
     s = command(reload(s), { type: "PAY", ids: [h[1].id], wildAs: "energy" });
+    s = choose(s, enemy.id);
     s = skipAll(s);
     expect(s.player.hp).toBe(8);
     expect(s.minions.find((p) => p.id === enemy.id)?.damage).toBe(1);

@@ -284,6 +284,12 @@ const badoonCodes = new Set<string>([
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
 const cards = read("src/data/catalog-cards.json");
+// Products imported after the retained executable baselines were recorded.
+const laterProductCodes = new Set<string>(
+  (cards as { code: string; pack_code: string }[])
+    .filter((c) => ["elektra", "iron_fist"].includes(c.pack_code))
+    .map((c) => c.code),
+);
 const inventory = read("docs/engine-expansion-inventory.json");
 const byCode = new Map<string, object>(
   cards.map((card: { code: string }) => [card.code, card]),
@@ -492,7 +498,7 @@ describe("complete expansion rules inventory", () => {
       "sm",
       "trors",
     ]);
-    expect(coverage.products).toHaveLength(63);
+    expect(coverage.products).toHaveLength(65);
     expect(
       coverage.products.reduce(
         (n: number, pack: { faceCount: number }) => n + pack.faceCount,
@@ -700,9 +706,11 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    // Civil War's competitive mode closes the last 44 faces.
-    expect(coverage.executableFaces).toBe(4551);
-    expect(coverage.unsupportedFaces).toBe(0);
+    // Civil War's competitive mode closed the last 44 faces; the Elektra
+    // and Iron Fist packs add 74, of which their three reprints of the core
+    // set's resources are already executable.
+    expect(coverage.executableFaces).toBe(4554);
+    expect(coverage.unsupportedFaces).toBe(71);
     expect(coverage.dedicatedFaces).toBe(4116);
     expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
@@ -1721,6 +1729,8 @@ describe("complete expansion rules inventory", () => {
         12 -
         // Civil War's competitive mode.
         44 -
+        // The Elektra pack's reprints of the core set's resources.
+        3 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2014,6 +2024,7 @@ describe("complete expansion rules inventory", () => {
           entry.installedRegistry.executable &&
           !(entry.code >= "04076" && entry.code <= "04144") &&
           !badoonCodes.has(entry.code) &&
+          !laterProductCodes.has(entry.code) &&
           !newCodes.has(entry.code) &&
           !(
             entry.code >= "04058" &&
@@ -2081,6 +2092,7 @@ describe("complete expansion rules inventory", () => {
           entry.installedRegistry.executable &&
           !(entry.code >= "04076" && entry.code <= "04144") &&
           !badoonCodes.has(entry.code) &&
+          !laterProductCodes.has(entry.code) &&
           (!codes.has(entry.code) || entry.code === "04066"),
       )
       .map((entry: AuditedCard) => entry.code)
@@ -2277,7 +2289,8 @@ describe("complete expansion rules inventory", () => {
         (entry: AuditedCard) =>
           entry.installedRegistry.executable &&
           !codes.includes(entry.code) &&
-          !badoonCodes.has(entry.code),
+          !badoonCodes.has(entry.code) &&
+          !laterProductCodes.has(entry.code),
       )
       .map((entry: AuditedCard) => entry.code)
       .sort();
@@ -2341,11 +2354,11 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.cards).toHaveLength(cards.length);
     expect(audited.size).toBe(cards.length);
     expect([...audited.keys()].sort()).toEqual([...byCode.keys()].sort());
-    expect(inventory.summary.faces).toBe(4551);
-    expect(inventory.summary.products).toBe(63);
-    expect(inventory.summary.heroes).toBe(69);
+    expect(inventory.summary.faces).toBe(4625);
+    expect(inventory.summary.products).toBe(65);
+    expect(inventory.summary.heroes).toBe(71);
     expect(inventory.importSnapshot).toMatchObject({
-      asOf: "2026-09-30",
+      asOf: "2026-11-26",
       provenanceFile: "src/data/catalog-provenance.json",
     });
     expect(
@@ -2511,10 +2524,10 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("keeps multi-form identities and actual setup/supplementary dependencies", () => {
-    expect(inventory.heroes).toHaveLength(69);
+    expect(inventory.heroes).toHaveLength(71);
     expect(
       new Set(inventory.heroes.map((hero: { id: string }) => hero.id)).size,
-    ).toBe(69);
+    ).toBe(71);
     const ironheart = inventory.heroes.find(
       (hero: { id: string }) => hero.id === "ironheart:ironheart",
     );
@@ -2600,7 +2613,7 @@ describe("complete expansion rules inventory", () => {
     expect(mechanics("33001a")).toContain("structured_deck_rules");
     expect(mechanics("55041")).toContain("printed_scaling");
     expect(inventory.summary.types.environment).toBe(108);
-    expect(inventory.summary.types.player_side_scheme).toBe(39);
+    expect(inventory.summary.types.player_side_scheme).toBe(40);
     expect(inventory.summary.types.leader).toBe(24);
     expect(inventory.campaignProducts).toHaveLength(9);
     // Every story product's official campaign rules are implemented: The
