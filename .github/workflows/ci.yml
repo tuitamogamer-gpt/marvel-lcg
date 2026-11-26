@@ -152,6 +152,8 @@ jobs:
             scripts: test:gmw-campaign
           - group: mts-campaign
             scripts: test:mts-campaign
+          - group: sm-campaign
+            scripts: test:sm-campaign
           - group: zola
             scripts: test:zola
           - group: red-skull

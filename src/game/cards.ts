@@ -77,6 +77,7 @@ import {
   rorsCampaignRecover,
 } from "./rors-campaign.js";
 import { mtsCampaignHeroStats } from "./mts-campaign.js";
+import { smCampaignHeroStats, smCampaignMaxHP } from "./sm-campaign.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -2767,7 +2768,9 @@ export function maxHP(s: GameState) {
     // Nemean Lion Skin, Shield of Perseus and Sword of Peleus.
     herculesMaxHP(s) +
     // Black Belt.
-    lukeCageMaxHP(s)
+    lukeCageMaxHP(s) +
+    // Impact-Dampening Suit (Sinister Motives campaign).
+    smCampaignMaxHP(s)
   );
 }
 export function aerial(s: GameState, visited: string[] = []): boolean {
@@ -2820,24 +2823,29 @@ const silkCwhStats = <
   s: GameState,
   stats: T,
 ): T =>
-  mtsCampaignHeroStats(
+  smCampaignHeroStats(
     s,
-    rorsCampaignHeroStats(
+    mtsCampaignHeroStats(
       s,
-      jessicaJonesHeroStats(
+      rorsCampaignHeroStats(
         s,
-        lukeCageHeroStats(
+        jessicaJonesHeroStats(
           s,
-          herculesHeroStats(
+          lukeCageHeroStats(
             s,
-            wonderHeroStats(
+            herculesHeroStats(
               s,
-              falconHeroStats(
+              wonderHeroStats(
                 s,
-                bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
-                () =>
-                  aerial(s) ||
-                  (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+                falconHeroStats(
+                  s,
+                  bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
+                  () =>
+                    aerial(s) ||
+                    (heroCard(s).traits || "")
+                      .split(/\.\s*/)
+                      .includes("Aerial"),
+                ),
               ),
             ),
           ),

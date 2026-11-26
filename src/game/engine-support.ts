@@ -105,6 +105,7 @@ import { JESSICA_JONES_ALL_SCRIPT_CODES } from "./jessica-jones.js";
 import { RORS_CAMPAIGN_SCRIPT_CODES } from "./rors-campaign.js";
 import { GMW_CAMPAIGN_SCRIPT_CODES } from "./gmw-campaign.js";
 import { MTS_CAMPAIGN_SCRIPT_CODES } from "./mts-campaign.js";
+import { SM_CAMPAIGN_SCRIPT_CODES } from "./sm-campaign.js";
 import { FNE_PLAYER_PACK_SCRIPT_CODES } from "./fne-player-pack.js";
 import { TASKMASTER_SCRIPT_CODES } from "./taskmaster.js";
 import { ABSORBING_MAN_SCRIPT_CODES } from "./absorbing-man.js";
@@ -490,6 +491,7 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...RORS_CAMPAIGN_SCRIPT_CODES,
   ...GMW_CAMPAIGN_SCRIPT_CODES,
   ...MTS_CAMPAIGN_SCRIPT_CODES,
+  ...SM_CAMPAIGN_SCRIPT_CODES,
   "60025",
   "60051",
   "60056",

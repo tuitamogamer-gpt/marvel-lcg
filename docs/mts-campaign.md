@@ -51,7 +51,7 @@ The set's side schemes, Black Swan, Summoned Back and Jormungand are encounter c
 ## Coverage boundaries
 
 - System Shock's restriction covers payment, the hand-size discard, Black Swan's discard and the engine's card selection prompts; a random discard can still take it, and so can a hero card whose own prompt lists every card in hand.
-- The Rise of Red Skull and The Galaxy's Most Wanted have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md)); the other official campaigns, Future Past and the versus mode remain unsupported.
+- The Rise of Red Skull, The Galaxy's Most Wanted and Sinister Motives have their own official campaigns ([rors-campaign.md](rors-campaign.md), [gmw-campaign.md](gmw-campaign.md), [sm-campaign.md](sm-campaign.md)); the other official campaigns, Future Past and the versus mode remain unsupported.
 
 ## Verification
 

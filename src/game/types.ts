@@ -334,6 +334,8 @@ export interface GameState {
   /** The Galaxy's Most Wanted campaign: this game's setup and reductions. */
   gmwCampaign?: import("./gmw-campaign.js").GmwCampaignState;
   mtsCampaign?: import("./mts-campaign.js").MtsCampaignState;
+  /** The Sinister Motives campaign's per-game state. */
+  smCampaign?: import("./sm-campaign.js").SmCampaignState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */

@@ -7,6 +7,8 @@ import {
   GMW_CAMPAIGN_VILLAINS,
   MTS_CAMPAIGN_VILLAINS,
   RORS_CAMPAIGN_VILLAINS,
+  SM_CAMPAIGN_VILLAINS,
+  SM_PROHIBITED_SETS,
   campaignStage,
   defaultCampaignStage,
   gmwHealing,
@@ -16,15 +18,20 @@ import {
   rorsDeckCardOptions,
   rorsDeckNeedsCard,
   rorsHealing,
+  smAspectOptions,
+  smHealing,
+  smPlanningOptions,
 } from "./campaigns";
 import { RORS_BASIC_UPGRADES, RORS_TECH_UPGRADES } from "./game/rors-campaign";
 import { gmwUnitCost } from "./game/gmw-campaign";
+import { SM_NODES, SM_RESET_CARDS } from "./game/sm-campaign";
 import type {
   Campaign,
   CampaignStage,
   GmwOfficialCampaign,
   MtsOfficialCampaign,
   RorsOfficialCampaign,
+  SmOfficialCampaign,
 } from "./campaigns";
 import type { MtsCampaignRecord } from "./game/mts-campaign";
 import { readStorage } from "./browser-storage";
@@ -50,11 +57,12 @@ const CONDITION_HINTS: Record<string, string> = {
   "04162a": "+4 hit points, +1 REC",
 };
 type RewardChoices = Record<number, string | boolean | null>;
-type CampaignRules = "custom" | "rors" | "gmw" | "mts";
+type CampaignRules = "custom" | "rors" | "gmw" | "mts" | "sm";
 const OFFICIAL_NAMES = {
   rors: "The Rise of Red Skull",
   gmw: "The Galaxy's Most Wanted",
   mts: "The Mad Titan's Shadow",
+  sm: "Sinister Motives",
 } as const;
 /** The Mad Titan's Shadow campaign log's checkboxes, by scenario. */
 const MTS_LOG: { scenario: string; boxes: [MtsCampaignRecord, string][] }[] = [
@@ -368,6 +376,163 @@ function MtsCampaignLog({ c }: { c: Campaign }) {
   );
 }
 
+/** The reputation track's boxes (rulebook p. 22), by node. */
+const SM_TRACK: [number, string][] = [
+  [SM_NODES.tech, "S.H.I.E.L.D. Tech · Osborn Tech shuffled in"],
+  [SM_NODES.mulligan, "An additional mulligan · 1 threat per player"],
+  [SM_NODES.aspect, "Aspect Advantage · a minion engages each player"],
+  [SM_NODES.enhanced, "S.H.I.E.L.D. Tech flips to Enhanced · Osborn Tech"],
+  [SM_NODES.planning, "Planning Ahead · a scenario side scheme is revealed"],
+  [SM_NODES.helicarrier, "A Helicarrier for each player · Osborn Tech"],
+  [SM_NODES.symbiote, "A Symbiote Suit for each player · a facedown card each"],
+];
+/** Sinister Motives's reputation track and campaign log (pp. 22–23). */
+function SmCampaignLog({ c }: { c: Campaign }) {
+  const o = c.official as SmOfficialCampaign;
+  const log = o.log;
+  return (
+    <details className="campaign-log" open>
+      <summary>Reputation track and campaign log</summary>
+      <ul className="campaign-log-players">
+        {c.heroes.map((seat, i) => {
+          const p = log.players[i];
+          return (
+            <li key={i}>
+              <strong>{heroName(seat.heroId)}</strong>
+              {o.expert && (
+                <span className="campaign-log-hp">
+                  {p.defeated
+                    ? "Defeated · rejoins with facedown encounter cards"
+                    : p.hp !== undefined
+                      ? `${p.hp} hit points`
+                      : "Full hit points"}
+                </span>
+              )}
+              <dl>
+                <dt>S.H.I.E.L.D. Tech</dt>
+                <dd>{p.tech ? cardName(p.tech) : "—"}</dd>
+                <dt>Aspect Advantage</dt>
+                <dd>{p.aspect ? cardName(p.aspect) : "—"}</dd>
+                <dt>Planning Ahead</dt>
+                <dd>{p.planning ? cardName(p.planning) : "—"}</dd>
+              </dl>
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="campaign-log-facts">
+        <dt>Reputation</dt>
+        <dd>
+          {log.reputation} {log.reputation === 1 ? "node" : "nodes"} marked
+        </dd>
+        <dt>Community Service</dt>
+        <dd>{list(log.communityService)}</dd>
+        <dt>Waking Nightmare</dt>
+        <dd>{log.wakingNightmare ?? "—"}</dd>
+        <dt>Last Ones Standing</dt>
+        <dd>
+          {log.lastOnesStanding?.length ? log.lastOnesStanding.join(", ") : "—"}
+        </dd>
+        <dt>Osborn Tech</dt>
+        <dd>{list(log.osbornTech)}</dd>
+        {log.finalScore !== undefined && (
+          <>
+            <dt>Final Reputation Score</dt>
+            <dd>{log.finalScore}</dd>
+          </>
+        )}
+      </dl>
+      <dl className="campaign-log-facts campaign-log-boxes">
+        <dt>Reputation track</dt>
+        {SM_TRACK.map(([node, label]) => (
+          <dd key={node}>
+            {log.reputation >= node ? "☑" : "☐"} {node}: {label}
+          </dd>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+/** The first reputation reward waiting for a player's choice. */
+function SmRewards({
+  c,
+  onSmReward,
+}: {
+  c: Campaign;
+  onSmReward: (id: string, choice: string | null) => void;
+}) {
+  const o = c.official as SmOfficialCampaign;
+  const step = o.pending![0];
+  const hero = heroName(c.heroes[step.seat].heroId);
+  const options =
+    step.kind === "tech"
+      ? step.offered || []
+      : step.kind === "aspect"
+        ? smAspectOptions(c, step.seat)
+        : smPlanningOptions(c, step.seat);
+  const [choice, setChoice] = useState("");
+  const [error, setError] = useState("");
+  const heading =
+    step.kind === "tech"
+      ? "S.H.I.E.L.D. Tech"
+      : step.kind === "aspect"
+        ? "Aspect Advantage"
+        : "Planning Ahead";
+  const help =
+    step.kind === "tech"
+      ? `${hero} is dealt 3 S.H.I.E.L.D. Tech upgrades at random and may add 1 to their deck for the rest of the campaign. It begins each game in play.`
+      : step.kind === "aspect"
+        ? `${hero} chooses an aspect card from any aspect and adds its maximum number of copies to their deck for the rest of the campaign.`
+        : `${hero} chooses a card from their deck. At the start of each remaining scenario, a copy is added to their hand.`;
+  return (
+    <form
+      className="campaign-rewards"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError("");
+        try {
+          onSmReward(c.id, choice || null);
+          setChoice("");
+        } catch (e) {
+          setError(
+            e instanceof Error ? e.message : "Unable to record the reward.",
+          );
+        }
+      }}
+    >
+      <h4>Reputation track · {heading}</h4>
+      <p>{help}</p>
+      <label className="campaign-field">
+        {hero}
+        <select
+          aria-label={`${hero} ${heading}`}
+          required={step.kind !== "tech"}
+          value={choice}
+          onChange={(e) => setChoice(e.target.value)}
+        >
+          <option value="">
+            {step.kind === "tech"
+              ? "No S.H.I.E.L.D. Tech upgrade"
+              : `Choose a card for ${heading}`}
+          </option>
+          {options.map((code) => (
+            <option key={code} value={code}>
+              {cardName(code)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button className="primary-button">Record in the campaign log</button>
+      {error && (
+        <p className="campaign-error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
 /** Between scenarios, each player spends units on cards from The Market. */
 function GmwMarket({
   c,
@@ -554,6 +719,7 @@ export function Campaigns({
   onDeckCard,
   onUpdateDecks,
   onBuyMarket,
+  onSmReward,
 }: {
   campaigns: Campaign[];
   teamLabel: string;
@@ -562,7 +728,7 @@ export function Campaigns({
   onCreate: (
     name: string,
     stages: CampaignStage[],
-    official?: { id: "rors" | "gmw" | "mts"; expert: boolean },
+    official?: { id: "rors" | "gmw" | "mts" | "sm"; expert: boolean },
   ) => boolean;
   onOpen: (
     id: string,
@@ -570,6 +736,7 @@ export function Campaigns({
     kreeSupremacy?: boolean,
   ) => Promise<void>;
   onBuyMarket: (id: string, seat: number, code: string) => void;
+  onSmReward: (id: string, choice: string | null) => void;
   onRewards: (id: string, choices: RewardChoices) => void;
   onDeckCard: (id: string, seat: number, code: string) => void;
   onUpdateDecks: (id: string) => void;
@@ -685,6 +852,8 @@ export function Campaigns({
                     setStages(GMW_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                   if (value === "mts")
                     setStages(MTS_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
+                  if (value === "sm")
+                    setStages(SM_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                 }}
               >
                 <option value="custom">Standalone mission sequence</option>
@@ -697,6 +866,7 @@ export function Campaigns({
                 <option value="mts">
                   The Mad Titan's Shadow · official campaign
                 </option>
+                <option value="sm">Sinister Motives · official campaign</option>
               </select>
             </label>
             {rules === "rors" && (
@@ -730,6 +900,17 @@ export function Campaigns({
                 />
                 Expert campaign: hit points carry over, and healing places an
                 acceleration token on the main scheme
+              </label>
+            )}
+            {rules === "sm" && (
+              <label className="campaign-import-choice">
+                <input
+                  type="checkbox"
+                  checked={expertCampaign}
+                  onChange={(e) => setExpertCampaign(e.target.checked)}
+                />
+                Expert campaign: hit points carry over, and resetting to full
+                hit points deals you facedown encounter cards
               </label>
             )}
             <label className="campaign-field" hidden={rules !== "custom"}>
@@ -804,11 +985,19 @@ export function Campaigns({
                           update(i, { ...stage, modules });
                         }}
                       >
-                        {scenarioModules(stage.villainId).map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.name}
-                          </option>
-                        ))}
+                        {scenarioModules(stage.villainId)
+                          .filter(
+                            (m) =>
+                              rules !== "sm" ||
+                              !(
+                                SM_PROHIBITED_SETS as readonly string[]
+                              ).includes(m.id),
+                          )
+                          .map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
                       </select>
                     </label>
                   ))}
@@ -1030,6 +1219,9 @@ export function Campaigns({
             const official = c.official;
             const gmw = official?.id === "gmw";
             const mts = official?.id === "mts";
+            const sm = official?.id === "sm";
+            const smHeal = c.heroes.map((_, i) => smHealing(c, i));
+            const smPending = sm && !!official.pending?.length;
             const healing = c.heroes.map((_, i) => rorsHealing(c, i));
             const gmwHeal = c.heroes.map((_, i) => gmwHealing(c, i));
             const mtsHeal = c.heroes.map((_, i) => mtsHealing(c, i));
@@ -1038,7 +1230,8 @@ export function Campaigns({
               .map((_, i) => i)
               .filter((i) => rorsDeckNeedsCard(c, i));
             const pending = official?.id === "rors" && !!official.pending;
-            const waiting = !active && (pending || deckCards.length > 0);
+            const waiting =
+              !active && (pending || smPending || deckCards.length > 0);
             return (
               <article key={c.id} className="campaign-panel">
                 <span className="small-label">
@@ -1061,20 +1254,24 @@ export function Campaigns({
                 )}
                 {official?.status === "won" && (
                   <p role="status">
-                    {mts
-                      ? "Loki is defeated: the heroes win the campaign!"
-                      : gmw
-                        ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
-                        : "Hydra is defeated: the heroes win the campaign!"}
+                    {sm
+                      ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
+                      : mts
+                        ? "Loki is defeated: the heroes win the campaign!"
+                        : gmw
+                          ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
+                          : "Hydra is defeated: the heroes win the campaign!"}
                   </p>
                 )}
                 {lost && (
                   <p role="status">
-                    {mts
-                      ? "Loki exerts his rule over all the universe: the expert campaign is lost."
-                      : gmw
-                        ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
-                        : "Red Skull conquers the world: the expert campaign is lost."}
+                    {sm
+                      ? "Venom Goblin takes control of New York City: the expert campaign is lost."
+                      : mts
+                        ? "Loki exerts his rule over all the universe: the expert campaign is lost."
+                        : gmw
+                          ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
+                          : "Red Skull conquers the world: the expert campaign is lost."}
                   </p>
                 )}
                 <p>
@@ -1128,6 +1325,7 @@ export function Campaigns({
                 {official?.id === "rors" && <RorsCampaignLog c={c} />}
                 {gmw && <GmwCampaignLog c={c} />}
                 {mts && <MtsCampaignLog c={c} />}
+                {sm && <SmCampaignLog c={c} />}
                 {gmw && !active && !complete && (
                   <GmwMarket
                     key={`${c.id}:market:${c.attempts.length}`}
@@ -1145,6 +1343,13 @@ export function Campaigns({
                       onUpdateDecks={onUpdateDecks}
                     />
                   )}
+                {smPending && !active && (
+                  <SmRewards
+                    key={`${c.id}:${c.attempts.length}:${official.pending!.length}`}
+                    c={c}
+                    onSmReward={onSmReward}
+                  />
+                )}
                 {pending && !active && (
                   <RorsRewards
                     key={`${c.id}:${c.attempts.length}`}
@@ -1250,6 +1455,39 @@ export function Campaigns({
                     )}
                   </fieldset>
                 )}
+                {!active &&
+                  !complete &&
+                  !waiting &&
+                  smHeal.some((h) => h !== "none") && (
+                    <fieldset className="campaign-heal">
+                      <legend>Before the next scenario</legend>
+                      {smHeal.map((h, i) =>
+                        h === "none" ? null : (
+                          <label key={i} className="campaign-import-choice">
+                            <input
+                              type="checkbox"
+                              checked={h === "required" || !!chosen[i]}
+                              disabled={h === "required"}
+                              onChange={(e) =>
+                                setHeal((all) => {
+                                  const next = [...(all[c.id] || [])];
+                                  next[i] = e.target.checked;
+                                  return { ...all, [c.id]: next };
+                                })
+                              }
+                            />
+                            {heroName(c.heroes[i].heroId)}: deal yourself{" "}
+                            {SM_RESET_CARDS[stage]} facedown encounter{" "}
+                            {SM_RESET_CARDS[stage] === 1 ? "card" : "cards"} to
+                            reset to full hit points
+                            {h === "required"
+                              ? " (defeated in the last scenario)"
+                              : ""}
+                          </label>
+                        ),
+                      )}
+                    </fieldset>
+                  )}
                 {gmw && !active && !complete && stage === 4 && (
                   <label className="campaign-import-choice">
                     <input

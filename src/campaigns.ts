@@ -33,6 +33,16 @@ import {
   type MtsCampaignRecord,
   type MtsCampaignSetup,
 } from "./game/mts-campaign";
+import {
+  SM_COMMUNITY_SERVICE,
+  SM_NODES,
+  SM_OSBORN_TECH,
+  SM_SHIELD_TECH,
+  SM_SINISTER_ASSAULT,
+  smCampaignOutcome,
+  smReputationValue,
+  type SmCampaignSetup,
+} from "./game/sm-campaign";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -177,8 +187,68 @@ export interface MtsOfficialCampaign {
   /** Every scenario won, or the expert campaign lost to Loki. */
   status?: "won" | "lost";
 }
+/** Sinister Motives's campaign: its five scenarios, in order. */
+export const SM_CAMPAIGN_VILLAINS = [
+  "sandman",
+  "venom",
+  "mysterio",
+  "sinister_six",
+  "venom_goblin",
+] as const;
+export interface SmCampaignPlayer {
+  /** Expert campaign: the remaining hit points recorded after the last win. */
+  hp?: number;
+  /** Expert campaign: defeated in the last win; this player rejoins the next
+   * scenario by dealing themself facedown encounter cards. */
+  defeated?: boolean;
+  /** S.H.I.E.L.D. Tech: the upgrade in this player's deck (Setup side). */
+  tech?: string;
+  /** Aspect Advantage: the aspect card added at its maximum copies. */
+  aspect?: string;
+  /** Planning Ahead: the card searched for at setup. */
+  planning?: string;
+}
+/** The reputation track (rulebook p. 22) and the campaign log (p. 23). */
+export interface SmCampaignLog {
+  players: SmCampaignPlayer[];
+  /** The nodes marked on the reputation track. */
+  reputation: number;
+  /** "Community Service": the side schemes in the victory display. */
+  communityService: string[];
+  /** "Waking Nightmare": the Illusion cards in the player decks (Mysterio). */
+  wakingNightmare?: number;
+  /** "Last Ones Standing": the villains in play (The Sinister Six). */
+  lastOnesStanding?: string[];
+  /** "Final Reputation Score" (Venom Goblin). */
+  finalScore?: number;
+  /** "Osborn Tech": the attachments chosen at random. */
+  osbornTech: string[];
+}
+export type SmCampaignReward = "tech" | "aspect" | "planning";
+/** A reputation track reward waiting for a player's choice. */
+export interface SmPendingReward {
+  kind: SmCampaignReward;
+  seat: number;
+  /** S.H.I.E.L.D. Tech: the 3 upgrades dealt at random. */
+  offered?: string[];
+  /** S.H.I.E.L.D. Tech: the seed of the random deal. */
+  seed?: number;
+}
+export interface SmOfficialCampaign {
+  id: "sm";
+  /** The expert campaign's persistent damage. */
+  expert: boolean;
+  log: SmCampaignLog;
+  /** The reputation track's rewards waiting for the players, in order. */
+  pending?: SmPendingReward[];
+  /** Every scenario won, or the expert campaign lost to Venom Goblin. */
+  status?: "won" | "lost";
+}
 export type OfficialCampaign =
-  RorsOfficialCampaign | GmwOfficialCampaign | MtsOfficialCampaign;
+  | RorsOfficialCampaign
+  | GmwOfficialCampaign
+  | MtsOfficialCampaign
+  | SmOfficialCampaign;
 export interface RorsOfficialCampaign {
   id: "rors";
   /** The expert campaign's persistent damage and obligations. */
@@ -381,7 +451,11 @@ export function defaultCampaignStage(villainId: string): CampaignStage {
   requireValue(scenario, "Choose an implemented scenario.");
   return {
     villainId,
-    modules: [...(scenario.defaultModules || [scenario.module])],
+    // The Wrecking Crew and The Sinister Six use no modular set.
+    modules:
+      scenario.moduleCount === 0
+        ? []
+        : [...(scenario.defaultModules || [scenario.module])],
   };
 }
 export function createCampaign(input: {
@@ -397,7 +471,7 @@ export function createCampaign(input: {
   heroic?: number;
   /** Play The Rise of Red Skull's, The Galaxy's Most Wanted's or The Mad
    * Titan's Shadow's official campaign rules. */
-  official?: { id: "rors" | "gmw" | "mts"; expert: boolean };
+  official?: { id: "rors" | "gmw" | "mts" | "sm"; expert: boolean };
 }): Campaign {
   const result: Campaign = {
     version: 1,
@@ -419,45 +493,58 @@ export function createCampaign(input: {
     attempts: [],
     notes: "",
     game: null,
-    ...(input.official?.id === "mts"
+    ...(input.official?.id === "sm"
       ? {
           official: {
-            id: "mts" as const,
+            id: "sm" as const,
             expert: !!input.official.expert,
-            log: { players: input.heroes.map(() => ({})), records: [] },
+            log: {
+              players: input.heroes.map(() => ({})),
+              reputation: 0,
+              communityService: [],
+              osbornTech: [],
+            },
           },
         }
-      : input.official?.id === "gmw"
+      : input.official?.id === "mts"
         ? {
             official: {
-              id: "gmw" as const,
+              id: "mts" as const,
               expert: !!input.official.expert,
-              log: {
-                players: input.heroes.map(() => ({ units: 0, market: [] })),
-                collection: [],
-                artifacts: [],
-                headhunter: [],
-              },
+              log: { players: input.heroes.map(() => ({})), records: [] },
             },
           }
-        : input.official
+        : input.official?.id === "gmw"
           ? {
               official: {
-                id: "rors" as const,
+                id: "gmw" as const,
                 expert: !!input.official.expert,
                 log: {
-                  players: input.heroes.map(() => ({
-                    obligations: [],
-                    rescued: [],
-                  })),
-                  experimental: [],
-                  engaged: [],
-                  removedAllies: [],
-                  removed: [],
+                  players: input.heroes.map(() => ({ units: 0, market: [] })),
+                  collection: [],
+                  artifacts: [],
+                  headhunter: [],
                 },
               },
             }
-          : {}),
+          : input.official
+            ? {
+                official: {
+                  id: "rors" as const,
+                  expert: !!input.official.expert,
+                  log: {
+                    players: input.heroes.map(() => ({
+                      obligations: [],
+                      rescued: [],
+                    })),
+                    experimental: [],
+                    engaged: [],
+                    removedAllies: [],
+                    removed: [],
+                  },
+                },
+              }
+            : {}),
   };
   validateCampaign(result);
   return result;
@@ -535,7 +622,7 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
     requireValue(
       v &&
         Array.isArray(stage.modules) &&
-        stage.modules.length === (v.moduleCount || 1),
+        stage.modules.length === (v.moduleCount ?? 1),
       "Invalid campaign scenario setup.",
     );
     requireValue(
@@ -646,6 +733,11 @@ export function launchCampaign(
   requireValue(stage < c.stages.length, "This campaign is complete.");
   if (c.official) {
     requireValue(!c.official.status, "This campaign is over.");
+    if (c.official.id === "sm")
+      requireValue(
+        !c.official.pending?.length,
+        "Choose the reputation track's rewards first.",
+      );
     if (c.official.id === "rors") {
       requireValue(!c.official.pending, "Choose the campaign rewards first.");
       requireValue(
@@ -664,23 +756,30 @@ export function launchCampaign(
   );
   const setup = c.stages[stage];
   const campaign =
-    c.official?.id === "mts"
-      ? mtsCampaignSetup(c, stage, options.heal || [])
-      : c.official?.id === "gmw"
-        ? gmwCampaignSetup(
-            c,
-            stage,
-            options.heal || [],
-            !!options.kreeSupremacy,
-          )
-        : c.official
-          ? rorsCampaignSetup(
+    c.official?.id === "sm"
+      ? smCampaignSetup(
+          c,
+          stage,
+          options.heal || [],
+          options.random || Math.random,
+        )
+      : c.official?.id === "mts"
+        ? mtsCampaignSetup(c, stage, options.heal || [])
+        : c.official?.id === "gmw"
+          ? gmwCampaignSetup(
               c,
               stage,
               options.heal || [],
-              options.random || Math.random,
+              !!options.kreeSupremacy,
             )
-          : undefined;
+          : c.official
+            ? rorsCampaignSetup(
+                c,
+                stage,
+                options.heal || [],
+                options.random || Math.random,
+              )
+            : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -731,11 +830,13 @@ export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
   };
   const result =
     finished && next.official
-      ? next.official.id === "mts"
-        ? applyMtsResult(next, game)
-        : next.official.id === "gmw"
-          ? applyGmwResult(next, game)
-          : applyRorsResult(next, game)
+      ? next.official.id === "sm"
+        ? applySmResult(next, game)
+        : next.official.id === "mts"
+          ? applyMtsResult(next, game)
+          : next.official.id === "gmw"
+            ? applyGmwResult(next, game)
+            : applyRorsResult(next, game)
       : next;
   validateCampaign(result);
   return result;
@@ -1240,16 +1341,18 @@ function validateOfficialCampaign(c: Campaign) {
   if (o === undefined) return;
   requireValue(
     o &&
-      (o.id === "rors" || o.id === "gmw" || o.id === "mts") &&
+      (o.id === "rors" || o.id === "gmw" || o.id === "mts" || o.id === "sm") &&
       typeof o.expert === "boolean",
     "Unsupported official campaign.",
   );
   const villains =
-    o.id === "mts"
-      ? MTS_CAMPAIGN_VILLAINS
-      : o.id === "gmw"
-        ? GMW_CAMPAIGN_VILLAINS
-        : RORS_CAMPAIGN_VILLAINS;
+    o.id === "sm"
+      ? SM_CAMPAIGN_VILLAINS
+      : o.id === "mts"
+        ? MTS_CAMPAIGN_VILLAINS
+        : o.id === "gmw"
+          ? GMW_CAMPAIGN_VILLAINS
+          : RORS_CAMPAIGN_VILLAINS;
   requireValue(
     c.stages.length === villains.length &&
       c.stages.every((s, i) => s.villainId === villains[i]),
@@ -1273,6 +1376,10 @@ function validateOfficialCampaign(c: Campaign) {
   }
   if (o.id === "mts") {
     validateMtsLog(c, o, codes);
+    return;
+  }
+  if (o.id === "sm") {
+    validateSmLog(c, o, seat, codes);
     return;
   }
   const log = o.log;
@@ -1504,6 +1611,322 @@ function applyMtsResult(c: Campaign, game: GameState): Campaign {
       ...(stage === 4 ? { status: "won" as const } : {}),
     },
   };
+}
+// ---------------------------------------------------------------------------
+// Sinister Motives's official campaign
+// ---------------------------------------------------------------------------
+
+/** The modular sets the campaign prohibits (rulebook p. 3). */
+export const SM_PROHIBITED_SETS = ["osborn_tech", "sinister_assault"] as const;
+/** A seeded random number generator (mulberry32) for the reputation track's
+ * random choices, so a recorded victory is reproducible. */
+function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function pickRandom<T>(list: readonly T[], n: number, random: () => number) {
+  const pool = [...list];
+  const picked: T[] = [];
+  while (picked.length < n && pool.length)
+    picked.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  return picked;
+}
+/** Expert campaign, before scenarios 2–5: a wounded player may deal
+ * themself facedown encounter cards to reset to full hit points
+ * ("optional"); a player defeated in the last win rejoins that way
+ * ("required"). */
+export function smHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "required" {
+  const o = c.official;
+  if (o?.id !== "sm" || !o.expert || campaignStage(c) === 0) return "none";
+  const p = o.log.players[seat];
+  if (p.defeated || p.hp === undefined) return "required";
+  return p.hp < baseHP(c.heroes[seat].heroId) ? "optional" : "none";
+}
+/** Aspect Advantage: the aspect cards (any aspect) this player may add,
+ * one per title. */
+export function smAspectOptions(c: Campaign, seat: number): string[] {
+  const heroId = c.heroes[seat].heroId;
+  const titles = new Set<string>();
+  const codes: string[] = [];
+  for (const aspect of ASPECTS)
+    for (const option of deckOptions(heroId, aspect.id, [aspect.id])) {
+      const code = typeof option === "string" ? option : option.code;
+      const printed = card(code);
+      if (printed.faction_code !== aspect.id || titles.has(printed.name))
+        continue;
+      titles.add(printed.name);
+      codes.push(code);
+    }
+  return codes;
+}
+/** Planning Ahead: the cards in this player's deck, one per title. */
+export function smPlanningOptions(c: Campaign, seat: number): string[] {
+  const titles = new Set<string>();
+  return c.heroes[seat].deckCards.filter((code) => {
+    const title = card(code)?.name;
+    if (!title || titles.has(title)) return false;
+    titles.add(title);
+    return true;
+  });
+}
+/** S.H.I.E.L.D. Tech: deal 3 upgrades at random, from those no player has
+ * added to their deck. */
+function techOffer(log: SmCampaignLog, seed: number): string[] {
+  const taken = new Set(log.players.map((p) => p.tech).filter(Boolean));
+  return pickRandom(
+    SM_SHIELD_TECH.filter((code) => !taken.has(code)),
+    3,
+    seededRandom(seed),
+  );
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * choices to reset their hit points. */
+export function smCampaignSetup(
+  c: Campaign,
+  stage: number,
+  reset: boolean[],
+  random: () => number,
+): SmCampaignSetup {
+  const o = c.official as SmOfficialCampaign;
+  const log = o.log;
+  // A random Community Service side scheme, not recorded in the log after
+  // the first scenario.
+  const pool = SM_COMMUNITY_SERVICE.filter(
+    (code) => stage === 0 || !log.communityService.includes(code),
+  );
+  const communityService =
+    stage <= 3 && pool.length
+      ? pool[Math.floor(random() * pool.length)]
+      : undefined;
+  return {
+    campaign: "sm",
+    expert: o.expert,
+    stage,
+    seats: c.heroes.map((_, i) => {
+      const p = log.players[i];
+      const healing = smHealing(c, i);
+      const resets =
+        healing === "required" || (healing === "optional" && !!reset[i]);
+      const hp = o.expert && stage > 0 && !resets ? p.hp : undefined;
+      return {
+        ...(hp !== undefined ? { hp } : {}),
+        ...(resets ? { reset: true } : {}),
+        ...(p.tech ? { tech: p.tech } : {}),
+        ...(p.aspect ? { aspect: p.aspect } : {}),
+        ...(p.planning ? { planning: p.planning } : {}),
+      };
+    }),
+    reputation: log.reputation,
+    osbornTech: [...log.osbornTech],
+    ...(communityService ? { communityService } : {}),
+    ...(stage === 3 && log.wakingNightmare !== undefined
+      ? { wakingNightmare: log.wakingNightmare }
+      : {}),
+    ...(stage === 4 && log.lastOnesStanding
+      ? { lastOnesStanding: [...log.lastOnesStanding] }
+      : {}),
+  };
+}
+/** A finished game of the campaign: a win marks the reputation track and
+ * follows the scenario's victory instructions; a loss can be retried,
+ * except Venom Goblin in an expert campaign. */
+function applySmResult(c: Campaign, game: GameState): Campaign {
+  const o = c.official as SmOfficialCampaign;
+  const stage = game.campaign!.stage;
+  if (game.phase === "lost")
+    return o.expert && stage === 4
+      ? { ...c, official: { ...o, status: "lost" } }
+      : c;
+  const outcome = smCampaignOutcome(game);
+  const log = structuredClone(o.log);
+  const random = seededRandom((game.startSeed || 0) + stage * 7919);
+  // The campaign log.
+  if (stage <= 3)
+    for (const code of outcome.communityService)
+      if (!log.communityService.includes(code)) log.communityService.push(code);
+  if (stage === 2) log.wakingNightmare = outcome.wakingNightmare;
+  if (stage === 3) log.lastOnesStanding = [...outcome.lastOnesStanding];
+  if (o.expert)
+    log.players.forEach((p, i) => {
+      // A defeated player skips the victory instructions.
+      if (outcome.defeated[i]) {
+        delete p.hp;
+        p.defeated = true;
+        return;
+      }
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    });
+  // The reputation track: mark nodes from the topmost unmarked one; each
+  // white box resolves as its node is marked.
+  const before = log.reputation;
+  log.reputation = before + smReputationValue(outcome);
+  const crossed = (node: number) => before < node && log.reputation >= node;
+  const pending: SmPendingReward[] = [];
+  const participants = c.heroes
+    .map((_, i) => i)
+    .filter((i) => !(o.expert && outcome.defeated[i]));
+  if (stage === 4) log.finalScore = log.reputation;
+  else {
+    const osborn = () => {
+      const [code] = pickRandom(
+        SM_OSBORN_TECH.filter((x) => !log.osbornTech.includes(x)),
+        1,
+        random,
+      );
+      if (code) log.osbornTech.push(code);
+    };
+    if (crossed(SM_NODES.tech)) {
+      const seed = Math.floor(random() * 2 ** 31);
+      pending.push(
+        ...participants.map((seat) => ({
+          kind: "tech" as const,
+          seat,
+          seed: seed + seat,
+        })),
+      );
+    }
+    if (crossed(SM_NODES.osborn)) osborn();
+    if (crossed(SM_NODES.aspect))
+      pending.push(
+        ...participants.map((seat) => ({ kind: "aspect" as const, seat })),
+      );
+    if (crossed(SM_NODES.osbornSecond)) osborn();
+    if (crossed(SM_NODES.planning))
+      pending.push(
+        ...participants.map((seat) => ({ kind: "planning" as const, seat })),
+      );
+    if (crossed(SM_NODES.osbornThird)) osborn();
+    if (pending[0]?.kind === "tech")
+      pending[0] = { ...pending[0], offered: techOffer(log, pending[0].seed!) };
+  }
+  return {
+    ...c,
+    official: {
+      id: "sm",
+      expert: o.expert,
+      log,
+      ...(pending.length ? { pending } : {}),
+      ...(stage === 4 ? { status: "won" as const } : {}),
+    },
+  };
+}
+/** The player's choice for the first waiting reward: a S.H.I.E.L.D. Tech
+ * upgrade among those dealt (null declines it), an aspect card for Aspect
+ * Advantage, or a card of their deck for Planning Ahead. */
+export function chooseSmReward(c: Campaign, choice: string | null): Campaign {
+  const o = c.official;
+  requireValue(
+    o?.id === "sm" && o.pending?.length,
+    "No reputation reward is waiting.",
+  );
+  const [step, ...rest] = o.pending;
+  const log = structuredClone(o.log);
+  const p = log.players[step.seat];
+  if (step.kind === "tech") {
+    requireValue(
+      choice === null || (step.offered || []).includes(choice),
+      "Choose one of the S.H.I.E.L.D. Tech upgrades dealt to you.",
+    );
+    if (choice) p.tech = choice;
+  } else if (step.kind === "aspect") {
+    requireValue(
+      typeof choice === "string" &&
+        smAspectOptions(c, step.seat).includes(choice),
+      "Choose an aspect card for Aspect Advantage.",
+    );
+    p.aspect = choice;
+  } else {
+    requireValue(
+      typeof choice === "string" &&
+        c.heroes[step.seat].deckCards.includes(choice),
+      "Choose a card from your deck for Planning Ahead.",
+    );
+    p.planning = choice;
+  }
+  // The next S.H.I.E.L.D. Tech deal comes from the upgrades still available.
+  if (rest[0]?.kind === "tech" && !rest[0].offered)
+    rest[0] = { ...rest[0], offered: techOffer(log, rest[0].seed || 0) };
+  const next: Campaign = {
+    ...c,
+    official: {
+      id: "sm",
+      expert: o.expert,
+      log,
+      ...(rest.length ? { pending: rest } : {}),
+      ...(o.status ? { status: o.status } : {}),
+    },
+  };
+  validateCampaign(next);
+  return next;
+}
+function validateSmLog(
+  c: Campaign,
+  o: SmOfficialCampaign,
+  seat: (i: unknown) => boolean,
+  codes: (list: unknown, allowed: readonly string[]) => boolean,
+) {
+  const log = o.log;
+  const count = (n: unknown, max = 999) =>
+    Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
+  const cardCode = (code: unknown) =>
+    typeof code === "string" && !!card(code)?.name;
+  requireValue(
+    c.stages.every((stage) =>
+      stage.modules.every((m) => !includes(SM_PROHIBITED_SETS, m)),
+    ),
+    "The Sinister Motives campaign prohibits the Osborn Tech and Sinister Assault modular sets.",
+  );
+  requireValue(
+    log &&
+      Array.isArray(log.players) &&
+      log.players.length === c.heroes.length &&
+      log.players.every(
+        (p) =>
+          p &&
+          (p.hp === undefined ||
+            (Number.isInteger(p.hp) && p.hp >= 1 && p.hp <= 99)) &&
+          (p.defeated === undefined || typeof p.defeated === "boolean") &&
+          (p.tech === undefined || includes(SM_SHIELD_TECH, p.tech)) &&
+          (p.aspect === undefined || cardCode(p.aspect)) &&
+          (p.planning === undefined || cardCode(p.planning)),
+      ) &&
+      codes(log.players.map((p) => p.tech).filter(Boolean), SM_SHIELD_TECH) &&
+      count(log.reputation) &&
+      codes(log.communityService, SM_COMMUNITY_SERVICE) &&
+      codes(log.osbornTech, SM_OSBORN_TECH) &&
+      (log.wakingNightmare === undefined || count(log.wakingNightmare)) &&
+      (log.lastOnesStanding === undefined ||
+        codes(log.lastOnesStanding, Object.keys(SM_SINISTER_ASSAULT))) &&
+      (log.finalScore === undefined || count(log.finalScore)),
+    "Invalid campaign log.",
+  );
+  requireValue(
+    o.pending === undefined ||
+      (Array.isArray(o.pending) &&
+        o.pending.length > 0 &&
+        o.pending.every(
+          (r) =>
+            r &&
+            ["tech", "aspect", "planning"].includes(r.kind) &&
+            seat(r.seat) &&
+            (r.offered === undefined ||
+              (codes(r.offered, SM_SHIELD_TECH) && r.offered.length <= 3)) &&
+            (r.seed === undefined || Number.isInteger(r.seed)),
+        )),
+    "Invalid campaign rewards.",
+  );
 }
 /** Validate the entire file before changing any local campaign. */
 export function parseCampaignBackup(raw: string): Campaign[] {

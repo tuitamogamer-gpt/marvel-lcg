@@ -63,6 +63,7 @@ import * as jj from "./jessica-jones.js";
 import * as rors from "./rors-campaign.js";
 import * as gmwc from "./gmw-campaign.js";
 import * as mtsc from "./mts-campaign.js";
+import * as smc from "./sm-campaign.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -580,13 +581,19 @@ function shuffle<T>(s: GameState, a: T[]) {
   }
   return a;
 }
+/** The campaign sets' encounter cards, whatever faction the catalog gives
+ * them: The Mad Titan's Shadow's and Sinister Motives's. */
+function campaignEncounterFace(code: string): boolean {
+  return (
+    mtsc.mtsCampaignEncounterFace(code) || smc.smCampaignEncounterFace(code)
+  );
+}
 export function makePiece(s: GameState, code: string): Piece {
   return {
     id: `c${s.nextId++}`,
     code,
     ownerId:
-      card(code).faction_code !== "encounter" &&
-      !mtsc.mtsCampaignEncounterFace(code)
+      card(code).faction_code !== "encounter" && !campaignEncounterFace(code)
         ? s.activePlayerId
         : undefined,
     exhausted: false,
@@ -809,7 +816,8 @@ function giveCharacterStatus(
             !!printedKeyword(heroCard(identity), "Stalwart") ||
             nebula.nebulaAttackKeywords(identity).stalwart ||
             vision.visionStalwart(identity) ||
-            fne.fneIdentityStalwart(s, identity.activePlayerId),
+            fne.fneIdentityStalwart(s, identity.activePlayerId) ||
+            smc.smCampaignIdentityKeyword(identity, "Stalwart"),
           toughLimit: identityToughLimit(identity),
           steady:
             magik.magikStats(identity).steady ||
@@ -825,7 +833,9 @@ function giveCharacterStatus(
             // Winter Armor: you gain steady.
             ws.winterSteady(identity) ||
             // Nemean Lion Skin: Hercules gains steady.
-            herc.herculesSteady(identity),
+            herc.herculesSteady(identity) ||
+            // Wave Bracers: your hero gains steady.
+            smc.smCampaignIdentityKeyword(identity, "Steady"),
         }
       : nativeStatusModifiers(s, p),
   );
@@ -1003,7 +1013,8 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           (rogue.rogueModifiers(s).stalwart ||
             storm.stormGlobal(s).stalwart ||
             nebula.nebulaAttackKeywords(s).stalwart ||
-            vision.visionStalwart(s)),
+            vision.visionStalwart(s) ||
+            smc.smCampaignIdentityKeyword(s, "Stalwart")),
       ) +
       Number(
         name === "Piercing" &&
@@ -1048,7 +1059,9 @@ function sourceKeyword(s: GameState, source: string, name: PrintedKeyword) {
           // Shield of Perseus and Gauntlets of Hercules.
           herc.herculesRetaliate(s) +
           // Metal Bracer.
-          lc.lukeCageRetaliate(s)
+          lc.lukeCageRetaliate(s) +
+          // Wave Bracers.
+          smc.smCampaignHeroRetaliate(s)
         : 0)
     );
   const p = find(s, source);
@@ -1351,8 +1364,7 @@ function finishResolution(s: GameState, id: string) {
   )
     add(s, ...domino.dominoFeedback(s));
   if (
-    ((card(p).faction_code === "encounter" ||
-      mtsc.mtsCampaignEncounterFace(p.code)) &&
+    ((card(p).faction_code === "encounter" || campaignEncounterFace(p.code)) &&
       !(taskmaster.TASKMASTER_CAPTIVES.includes(p.code) && p.ownerId)) ||
     mtsPlayerPack.mtsIsCosmicEntity(p)
   ) {
@@ -2119,7 +2131,7 @@ function movePieceFromPlay(
     !victory &&
     !setAsideOwnerId &&
     card(removedSource).faction_code !== "encounter" &&
-    !mtsc.mtsCampaignEncounterFace(removedSource.code) &&
+    !campaignEncounterFace(removedSource.code) &&
     !s.flags[`niLeaveCommitted:${id}`]
   ) {
     const ownerId =
@@ -2306,6 +2318,10 @@ function movePieceFromPlay(
   // Rescued Captive: Victory -1.
   else if (p.code === btc.CAPTIVE && victory)
     (s.victoryDisplay ||= []).push(resetPiece(p));
+  // Venom (Eddie Brock), defeated by the attack Snitches Get Stitches
+  // redirected to him.
+  else if (p.code === smc.VENOM_ALLY && victory)
+    (s.victoryDisplay ||= []).push(resetPiece(p));
   // The Trickster Magic allies: Victory 0; linked, they never join a deck.
   else if (ench.LINKED_ALLIES.includes(p.code))
     (victory ? (s.victoryDisplay ||= []) : s.removed).push(resetPiece(p));
@@ -2325,8 +2341,7 @@ function movePieceFromPlay(
   else if (mtsc.mtsCampaignRemovedOnLeave(p.code))
     s.removed.push(resetPiece(p));
   else if (
-    (card(p).faction_code === "encounter" ||
-      mtsc.mtsCampaignEncounterFace(p.code)) &&
+    (card(p).faction_code === "encounter" || campaignEncounterFace(p.code)) &&
     !(
       (wideawakeCaptive(p) ||
         taskmaster.TASKMASTER_CAPTIVES.includes(p.code)) &&
@@ -3003,6 +3018,7 @@ function check(s: GameState) {
   hela.helaSyncEngagement(s);
   // Cosmo, Odin (King) and Black Swan follow the first player.
   add(s, ...mtsc.mtsCampaignCheck(s, mtsCampaignPorts));
+  smc.smCampaignCheck(s, smCampaignPorts);
   if (
     hela.helaSyncHitPoints(s) &&
     s.villain.hp <= 0 &&
@@ -3628,7 +3644,7 @@ function nativePlayerCardSource(s: GameState, source: string) {
   return (
     !!p &&
     card(p).faction_code !== "encounter" &&
-    !mtsc.mtsCampaignEncounterFace(p.code)
+    !campaignEncounterFace(p.code)
   );
 }
 function damageProhibition(s: GameState, target: string, panther: boolean) {
@@ -5383,6 +5399,12 @@ function defeatCharacter(
   // Rescued Captive: Victory -1.
   else if (!minion && btc.batrocVictoryAlly(s, m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
+  // Snitches Get Stitches: Venom, defeated by the attack it redirected,
+  // enters the victory display, and so does Snitches Get Stitches.
+  else if (!minion && smc.smCampaignSnitchedVenom(s, m, source, enemyAttack)) {
+    movePieceFromPlay(s, m.id, false, undefined, true);
+    add(s, ...smc.smCampaignSnitchesFollow(s));
+  }
   // The Trickster Magic allies: Victory 0.
   else if (!minion && ench.enchantressVictoryAlly(s, m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
@@ -5403,6 +5425,8 @@ function defeatCharacter(
   add(s, ...ava.avaCharacterDefeated(s));
   // Circumstantial Evidence: after an enemy is defeated.
   if (minion) add(s, ...jj.jessicaJonesEnemyDefeated(s));
+  // Public Outcry (Response) and Wrist Navigator (Interrupt).
+  if (minion) add(s, ...smc.smCampaignMinionDefeated(s, m));
   // Improved Attack Upgrade (Hero Response): after you defeat a minion.
   if (minion && source)
     add(s, ...rors.rorsCampaignMinionDefeated(s, silkDefeater(s, source)));
@@ -5647,11 +5671,21 @@ function defeatCharacter(
   return true;
 }
 /** Basic thwarts against a scheme with assault use ATK instead of THW. */
-function schemeAssault(s: GameState, id: string) {
+function schemeAssault(
+  s: GameState,
+  id: string,
+  attack?: number,
+  thwart?: number,
+) {
   return (
     x23.x23Assault(s, id) ||
     morlock.morlockAssault(s, id) ||
-    herc.herculesSchemeAssault(s, id)
+    herc.herculesSchemeAssault(s, id) ||
+    // Rubble Rescue: the character may use ATK instead of THW.
+    (attack !== undefined &&
+      thwart !== undefined &&
+      attack > thwart &&
+      smc.smCampaignRubbleRescue(s, id))
   );
 }
 function advanceVillain(
@@ -7011,6 +7045,8 @@ function thwart(
       );
     }
     add(s, ...fne.fneThreatRemoved(s, p, removed));
+    // Henchmen Heist (Forced Response): as much threat on the main scheme.
+    add(s, ...smc.smCampaignThreatRemoved(s, p, removed));
     // Show of Empathy: the removed threat goes on a non-Elite minion.
     add(s, ...bps.bpsThreatRemoved(s, p, removed));
     // Before the scheme's defeat: its attached Sense upgrades' interrupts.
@@ -7103,6 +7139,8 @@ function defeatScheme(
   add(s, ...jj.jessicaJonesSideSchemeDefeated(s, p));
   // Improved Thwart Upgrade (Response): after you defeat a side scheme.
   add(s, ...rors.rorsCampaignSideSchemeDefeated(s, silkDefeater(s, source)));
+  // Public Outcry (Response) and Wrist Navigator (Interrupt).
+  add(s, ...smc.smCampaignSideSchemeDefeated(s, p));
   add(
     s,
     ...iceman.icemanSchemeDefeated(s, p),
@@ -7258,6 +7296,7 @@ function defeatScheme(
       ...collector.COLLECTOR_VICTORY_SCHEMES,
       ...gmwc.GMW_CHALLENGE_CODES,
       ...mtsc.MTS_CAMPAIGN_VICTORY_SCHEMES,
+      ...smc.SM_CAMPAIGN_VICTORY_SCHEMES,
       ...thanos.THANOS_VICTORY_SCHEMES,
       ...hela.HELA_VICTORY_SCHEMES,
       ...gol.GOD_OF_LIES_VICTORY_SCHEMES,
@@ -7450,7 +7489,9 @@ function defeatScheme(
                     ? `Victory ${hela.HELA_VICTORY[p.code]}`
                     : mtsc.mtsCampaignVictoryValue(p.code) !== undefined
                       ? `Victory ${mtsc.mtsCampaignVictoryValue(p.code)}`
-                      : "Victory 1",
+                      : smc.smCampaignVictoryValue(p.code) !== undefined
+                        ? `Victory ${smc.smCampaignVictoryValue(p.code)}`
+                        : "Victory 1",
             effects: [E("encounterVictory", { id: p.id })],
           },
         ]
@@ -7465,6 +7506,26 @@ function defeatScheme(
     ...ws.winterSchemeDefeated(s, p, source),
   );
   if (s.villain.hp <= 0) advanceVillain(s);
+}
+/** Retinal Display: the hero's basic thwart can only remove threat from the
+ * scheme with the most threat. */
+function retinalTargets<T extends { id: string }>(
+  s: GameState,
+  basicHero: boolean,
+  list: T[],
+): T[] {
+  if (!basicHero || !smc.smCampaignBasicThwart(s).mostThreat) return list;
+  const threatOf = (id: string) =>
+    id === "main"
+      ? s.scheme.threat
+      : (s.sideSchemes.find((p) => p.id === id)?.counters ??
+        venomGoblin.vgTargetThreat(s, id));
+  const most = Math.max(
+    s.scheme.threat,
+    ...venomGoblin.vgSchemes(s).map((x) => x.threat),
+    ...s.sideSchemes.map((p) => p.counters),
+  );
+  return list.filter((t) => threatOf(t.id) === most);
 }
 export function targets(
   s: GameState,
@@ -7554,7 +7615,7 @@ export function targets(
         code: p.mariaControlled ? undefined : p.code,
       }));
     case "scheme":
-      return [
+      return retinalTargets(s, basic && attacker === "hero", [
         ...((!(
           deadpool.deadpoolPlayerIcons(s, "scheme_crisis") > 0 ||
           fne.fneCrisis(s) ||
@@ -7563,10 +7624,18 @@ export function targets(
           )
         ) ||
           nebula.nebulaIgnoresRestrictions(s).crisis ||
-          shadowcat.shadowcatIgnoresGuardPatrolCrisis(s, shadowcatPorts)) &&
+          shadowcat.shadowcatIgnoresGuardPatrolCrisis(s, shadowcatPorts) ||
+          (basic &&
+            attacker === "hero" &&
+            smc.smCampaignBasicThwart(s).crisis)) &&
         !(
           thwarting &&
           !nebula.nebulaIgnoresRestrictions(s).patrol &&
+          !(
+            basic &&
+            attacker === "hero" &&
+            smc.smCampaignBasicThwart(s).patrol
+          ) &&
           !psylocke.psylockeIgnoresGuardPatrol(s) &&
           !shadowcat.shadowcatIgnoresGuardPatrolCrisis(s, shadowcatPorts) &&
           engaged(s).some((p) => keyword(p, "Patrol", s))
@@ -7635,7 +7704,7 @@ export function targets(
                 )),
           )
           .map((p) => ({ id: p.id, label: card(p).name, code: p.code })),
-      ];
+      ]);
     case "ally":
       return [
         ...allInPlay(s),
@@ -8443,6 +8512,15 @@ function thwartAction(
     ignorePatrol = true;
     ignoreCrisis = true;
   }
+  // Retinal Display: the hero's basic thwarts ignore the crisis icon (and
+  // the patrol keyword) and remove threat only from the scheme with the
+  // most threat.
+  if (source === "hero" && basic) {
+    const retinal = smc.smCampaignBasicThwart(s);
+    if (retinal.crisis) ignoreCrisis = true;
+    if (retinal.patrol) ignorePatrol = true;
+    if (!retinalTargets(s, true, [{ id: target }]).length) return;
+  }
   // Fandral: his basic THW ignores crisis icons.
   if (source !== "hero" && mtsc.mtsCampaignIgnoresCrisis(s, p as Piece))
     ignoreCrisis = true;
@@ -8509,6 +8587,8 @@ function thwartAction(
           ),
           // T'Challa's Shadow: after you thwart.
           ...bps.bpsAfterThwart(s),
+          // Back Alley Burglary (Forced Response): after you thwart it.
+          ...smc.smCampaignAfterThwart(s, target, s.activePlayerId),
         ]
       : [];
   // Stakeout's evidence counters; Spider-Woman (Mattie Franklin).
@@ -10029,7 +10109,10 @@ export function newGame(config: {
   cwStageTwo?: string;
   /** An official campaign's setup for this scenario, built from its log. */
   campaign?:
-    rors.RorsCampaignSetup | gmwc.GmwCampaignSetup | mtsc.MtsCampaignSetup;
+    | rors.RorsCampaignSetup
+    | gmwc.GmwCampaignSetup
+    | mtsc.MtsCampaignSetup
+    | smc.SmCampaignSetup;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -10245,6 +10328,14 @@ export function newGame(config: {
       s,
       config.campaign?.campaign === "mts" ? config.campaign : undefined,
       players.indexOf(seat),
+    );
+    // Sinister Motives campaign: prohibited cards, Aspect Advantage, the
+    // S.H.I.E.L.D. Tech upgrade (Setup) and expert hit points.
+    smc.smCampaignSeatSetup(
+      s,
+      config.campaign?.campaign === "sm" ? config.campaign : undefined,
+      players.indexOf(seat),
+      makePiece,
     );
     s.player.deck = shuffle(s, s.player.deck);
     doctorStrangeSetup(s, dsPorts);
@@ -11451,6 +11542,11 @@ export function newGame(config: {
     config.campaign?.campaign === "mts" ? config.campaign : undefined,
     mtsCampaignPorts,
   );
+  smc.smCampaignEncounterSetup(
+    s,
+    config.campaign?.campaign === "sm" ? config.campaign : undefined,
+    smCampaignPorts,
+  );
   log(
     s,
     `${team.length} hero${team.length > 1 ? "es" : ""} vs. ${v.name} · ${difficulty}. Confirm each opening hand.`,
@@ -11587,6 +11683,8 @@ function initialSetup(s: GameState) {
   setup.push(...gmwc.gmwCampaignSetupEffects(s));
   // The Mad Titan's Shadow campaign's setup steps.
   setup.push(...mtsc.mtsCampaignSetupEffects(s));
+  // The Sinister Motives campaign's setup steps and reputation track.
+  setup.push(...smc.smCampaignSetupEffects(s));
   // Cameo's Setup ability.
   setup.push(...wm.wonderSetupEffects(s));
   // Queue stage setup after scenario setup and before the first turn.
@@ -14283,6 +14381,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...rors.rorsCampaignAbilityOptions(s, id, rorsCampaignPorts),
     ...gmwc.gmwCampaignAbilityOptions(s, id),
     ...mtsc.mtsCampaignAbilityOptions(s, id, mtsCampaignPorts),
+    ...smc.smCampaignAbilityOptions(s, id, smCampaignPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -15532,6 +15631,14 @@ function openMsDamageWindow(s: GameState, packet: Effect): boolean {
       [packet],
       !!(packet.attack || packet.damageFromAttack || packet.enemyAttack),
       gmwCampaignPorts,
+    ),
+    // Impact-Dampening Suit (Enhanced).
+    ...smc.smCampaignDamageOptions(
+      s,
+      packet,
+      amount,
+      [packet],
+      !!(packet.attack || packet.damageFromAttack || packet.enemyAttack),
     ),
   ].filter((o) => !used.includes(o.id));
   if (!options.length) return false;
@@ -17808,6 +17915,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...rors.rorsCampaignAbilityOptions(s, id, rorsCampaignPorts),
     ...gmwc.gmwCampaignAbilityOptions(s, id),
     ...mtsc.mtsCampaignAbilityOptions(s, id, mtsCampaignPorts),
+    ...smc.smCampaignAbilityOptions(s, id, smCampaignPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -26687,6 +26795,11 @@ const mtsCampaignPorts: mtsc.MtsCampaignPorts = {
     discardHand(s, id);
   },
 };
+const smCampaignPorts: smc.SmCampaignPorts = {
+  ...mtsCampaignPorts,
+  putEnvironment: (s, p) => visionPorts.putEnvironment(s, p),
+  enemies: (s) => targets(s, "enemy", false, false),
+};
 /** Ending a turn after a module's Forced Actions: Jessica Jones's nemesis
  * set's Suggestions resolve first. */
 function endTurnAfterForcedActions(s: GameState, discard?: string[]) {
@@ -28489,6 +28602,33 @@ function enemyAttack(
             m.code,
           ),
         ),
+      );
+      return;
+    }
+  }
+  // Snitches Get Stitches (Forced Interrupt): a villain attacks Venom (Eddie
+  // Brock), under whichever player's control.
+  if (!friendlySource) {
+    const snitched = smc.smCampaignAttackRedirect(
+      s,
+      id,
+      id === s.villain.id || card(p).type_code === "villain",
+      originalTarget,
+    );
+    if (snitched && snitched.playerId === s.activePlayerId)
+      originalTarget = snitched.venom.id;
+    else if (snitched) {
+      add(
+        s,
+        E("enemyAttack", {
+          id,
+          extra,
+          activation: activation
+            ? { ...activation, playerId: snitched.playerId }
+            : undefined,
+          originalTarget: snitched.venom.id,
+          actorId: snitched.playerId,
+        }),
       );
       return;
     }
@@ -31672,36 +31812,40 @@ function reveal(
   // Gained keywords: Making Green's surge for Creeping Willow, Cyttorak's
   // Exemplar's expert incite and Infinite Soldier's surge from Gene Pool.
   if (!repeat) horsemen.horsemenHoundRevealed(s, p);
-  const revealCard = horsemen.horsemenRevealCard(
+  const revealCard = smc.smCampaignRevealCard(
     s,
     p,
-    unus.unusRevealCard(
+    horsemen.horsemenRevealCard(
       s,
       p,
-      jug.jugRevealCard(
+      unus.unusRevealCard(
         s,
         p,
-        mdk.modokRevealCard(
+        jug.jugRevealCard(
           s,
           p,
-          btc.batrocRevealCard(
+          mdk.modokRevealCard(
             s,
             p,
-            ench.enchantressRevealCard(
+            btc.batrocRevealCard(
               s,
               p,
-              fne.fneRevealCard(
+              ench.enchantressRevealCard(
                 s,
                 p,
-                cw.cwRevealCard(
+                fne.fneRevealCard(
                   s,
                   p,
-                  gol.godOfLiesRevealCard(
+                  cw.cwRevealCard(
                     s,
                     p,
-                    knifeSurge || moduleSurge
-                      ? { ...c, text: `Surge.\n${c.text || ""}` }
-                      : c,
+                    gol.godOfLiesRevealCard(
+                      s,
+                      p,
+                      knifeSurge || moduleSurge
+                        ? { ...c, text: `Surge.\n${c.text || ""}` }
+                        : c,
+                    ),
                   ),
                 ),
               ),
@@ -31967,6 +32111,7 @@ function reveal(
         ...rors.RORS_EXPERT_OBLIGATIONS,
         ...gmwc.GMW_CAMPAIGN_ENCOUNTER_CODES,
         ...mtsc.MTS_CAMPAIGN_ENCOUNTER_CODES,
+        ...smc.SM_CAMPAIGN_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -32277,6 +32422,7 @@ function reveal(
       ...rors.RORS_EXPERT_OBLIGATIONS,
       ...gmwc.GMW_CAMPAIGN_ENCOUNTER_CODES,
       ...mtsc.MTS_CAMPAIGN_ENCOUNTER_CODES,
+      ...smc.SM_CAMPAIGN_ENCOUNTER_CODES,
       ...daredevil.DAREDEVIL_ENCOUNTER_CODES,
       ...zzzax.ZZZAX_SCRIPT_CODES,
       ...inheritors.INHERITORS_SCRIPT_CODES,
@@ -32298,22 +32444,26 @@ function reveal(
     const window = beginRevealWindow(
       s,
       p,
-      cw.cwRevealCard(
+      smc.smCampaignRevealCard(
         s,
         p,
-        fne.fneRevealCard(
+        cw.cwRevealCard(
           s,
           p,
-          unus.unusRevealCard(
+          fne.fneRevealCard(
             s,
             p,
-            jug.jugRevealCard(
+            unus.unusRevealCard(
               s,
               p,
-              venomGoblin.venomGoblinGainsSurge(s, p) &&
-                !printedKeyword(c, "Surge")
-                ? { ...c, text: `Surge.\n${c.text || ""}` }
-                : c,
+              jug.jugRevealCard(
+                s,
+                p,
+                venomGoblin.venomGoblinGainsSurge(s, p) &&
+                  !printedKeyword(c, "Surge")
+                  ? { ...c, text: `Surge.\n${c.text || ""}` }
+                  : c,
+              ),
             ),
           ),
         ),
@@ -32329,6 +32479,7 @@ function reveal(
       rors.rorsCampaignReveal(s, p) ??
       gmwc.gmwCampaignReveal(s, p) ??
       mtsc.mtsCampaignReveal(s, p) ??
+      smc.smCampaignReveal(s, p) ??
       escape.escapeReveal(s, p) ??
       nebulaVillain.nebulaReveal(s, p) ??
       ronan.ronanReveal(s, p) ??
@@ -33191,6 +33342,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     rors.rorsCampaignReveal(state, piece) ??
     gmwc.gmwCampaignReveal(state, piece) ??
     mtsc.mtsCampaignReveal(state, piece) ??
+    smc.smCampaignReveal(state, piece) ??
     escape.escapeReveal(state, piece) ??
     nebulaVillain.nebulaReveal(state, piece) ??
     ronan.ronanReveal(state, piece) ??
@@ -34274,6 +34426,7 @@ function resolve(s: GameState, e: Effect) {
   if (rors.resolveRorsCampaignEffect(s, e, rorsCampaignPorts)) return;
   if (gmwc.resolveGmwCampaignEffect(s, e, gmwCampaignPorts)) return;
   if (mtsc.resolveMtsCampaignEffect(s, e, mtsCampaignPorts)) return;
+  if (smc.resolveSmCampaignEffect(s, e, smCampaignPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -35922,8 +36075,11 @@ function resolve(s: GameState, e: Effect) {
               ...(power === "attack"
                 ? {
                     attack: true,
-                    overkill: !!e.overkill,
+                    overkill:
+                      !!e.overkill ||
+                      smc.smCampaignBasicAttackKeywords(s).overkill,
                     piercing:
+                      smc.smCampaignBasicAttackKeywords(s).piercing ||
                       magik.magikStats(s).piercing ||
                       x23.x23Stats(s).piercing ||
                       !!e.piercing ||
@@ -36424,6 +36580,15 @@ function resolve(s: GameState, e: Effect) {
         ...daredevil.daredevilAfterHeroAttack(s, e.target),
         // T'Challa's Shadow: after you attack.
         ...bps.bpsAfterHeroAttack(s),
+        // Compact Darts and Shock Knuckles (Hero Responses).
+        ...smc.smCampaignAfterHeroAttack(
+          s,
+          e.target,
+          !!e.draxBasicAttack,
+          e.target === s.villain.id ||
+            s.minions.some((m) => m.id === e.target) ||
+            targets(s, "enemy", false, false).some((t) => t.id === e.target),
+        ),
         ...wreckingCrew.wreckingCrewAfterHeroAttack(
           s,
           e.target,
@@ -38435,6 +38600,19 @@ function resolve(s: GameState, e: Effect) {
       // from it instead.
       const jam = fne.fneThwartTarget(s, e);
       if (jam) e.target = jam;
+      // Cat in a Tree: as an additional cost to thwart it, take 2 indirect
+      // damage.
+      if ((e.action || e.basic) && !e.smCatPaid && e.target) {
+        const cost = smc.smCampaignThwartCost(
+          s,
+          e.target,
+          e.thwartStatPlayerId || s.activePlayerId,
+        );
+        if (cost.length) {
+          add(s, ...cost, { ...e, smCatPaid: true });
+          break;
+        }
+      }
       const statView = e.thwartStatPlayerId
         ? seatView(s, e.thwartStatPlayerId)
         : s;
@@ -38506,7 +38684,16 @@ function resolve(s: GameState, e: Effect) {
         );
         break;
       }
-      if (e.basic && !e.redHouseAttack && !schemeAssault(s, e.target))
+      if (
+        e.basic &&
+        !e.redHouseAttack &&
+        !schemeAssault(
+          s,
+          e.target,
+          heroStats(s).attack,
+          e.basicStatAmount ?? heroStats(s).thwart,
+        )
+      )
         e.amount += jubilee.jubileeGenerationBonus(
           s,
           "hero",
@@ -38514,7 +38701,16 @@ function resolve(s: GameState, e: Effect) {
           jubileePorts,
         );
       if (e.additional) s.flags.additionalThwartPacket = true;
-      if (e.basic && !e.x23AssaultHandled && schemeAssault(s, e.target)) {
+      if (
+        e.basic &&
+        !e.x23AssaultHandled &&
+        schemeAssault(
+          s,
+          e.target,
+          heroStats(s).attack,
+          e.basicStatAmount ?? heroStats(s).thwart,
+        )
+      ) {
         e.amount =
           e.amount -
           (e.basicStatAmount ?? heroStats(s).thwart) +
@@ -39442,7 +39638,29 @@ function resolve(s: GameState, e: Effect) {
         ]);
         break;
       }
-      if (!attack && !e.x23AssaultHandled && schemeAssault(s, e.target)) {
+      // Cat in a Tree: as an additional cost to thwart it, take 2 indirect
+      // damage.
+      if (!attack && !e.smCatPaid) {
+        const cost = smc.smCampaignThwartCost(
+          s,
+          e.target,
+          controller(s, p.id)?.id || s.activePlayerId,
+        );
+        if (cost.length) {
+          add(s, ...cost, { ...e, smCatPaid: true });
+          break;
+        }
+      }
+      if (
+        !attack &&
+        !e.x23AssaultHandled &&
+        schemeAssault(
+          s,
+          e.target,
+          allyStat(s, p, "attack"),
+          allyStat(s, p, "thwart"),
+        )
+      ) {
         e.amount =
           (e.amount ?? allyStat(s, p, "thwart")) -
           allyStat(s, p, "thwart") +
@@ -42069,6 +42287,7 @@ function resolve(s: GameState, e: Effect) {
         const prevented = Math.min(
           nativeIncomingAttackDamage(s, a),
           nebula.nebulaAttackDamageReduction(s) +
+            smc.smCampaignAttackDamageReduction(s) +
             vision.visionAttackDamageReduction(s) +
             niPack.novaIronheartPackAttackDamageReduction(
               s,
@@ -42131,6 +42350,7 @@ function resolve(s: GameState, e: Effect) {
         const prevented = Math.min(
           excess,
           nebula.nebulaAttackDamageReduction(s) +
+            smc.smCampaignAttackDamageReduction(s) +
             vision.visionAttackDamageReduction(s) +
             niPack.novaIronheartPackAttackDamageReduction(
               s,
@@ -42479,6 +42699,18 @@ function resolve(s: GameState, e: Effect) {
             gmwCampaignPorts,
           ),
         );
+      // Impact-Dampening Suit (Enhanced): discard the top card of your deck
+      // to prevent 1 damage.
+      if (heroTarget && !s.player.tough)
+        opts.unshift(
+          ...smc.smCampaignDamageOptions(
+            s,
+            undefined,
+            nativeIncomingAttackDamage(s, a),
+            [E("damageWindow")],
+            true,
+          ),
+        );
       // Reluctant Flier: prevent all of the attack's damage; take 1.
       if (heroTarget && !s.player.tough)
         opts.unshift(
@@ -42733,6 +42965,16 @@ function resolve(s: GameState, e: Effect) {
                 [E("damageWindow")],
                 true,
                 gmwCampaignPorts,
+              )),
+          // Impact-Dampening Suit (Enhanced) for an overkill attack's excess.
+          ...(s.player.tough
+            ? []
+            : smc.smCampaignDamageOptions(
+                s,
+                { type: "damage", kind: "overkill", target: "hero" },
+                excess,
+                [E("damageWindow")],
+                true,
               )),
         );
         opts.unshift(
@@ -44053,6 +44295,7 @@ function resolve(s: GameState, e: Effect) {
             ...hood.hoodVillainPhaseInterrupts(s),
             ...kreeFanatic.kreeFanaticVillainPhaseInterrupts(s),
             ...fne.fneVillainPhaseBegins(s),
+            ...smc.smCampaignVillainPhaseInterrupts(s),
             ...(s.environments || [])
               .filter((p) => p.code === "29039" && !isTextBlank(s, p))
               .map((p) =>
@@ -44069,6 +44312,7 @@ function resolve(s: GameState, e: Effect) {
         ...ghostSpider.ghostSpiderVillainPhaseBegins(s, ghostSpiderPorts),
         ...gamora.gamoraVillainPhaseBegin(s, gamoraPorts),
         ...falcon.falconVillainPhaseBegins(s),
+        ...smc.smCampaignVillainPhaseBegins(s, smCampaignPorts),
         E("villainStepOne"),
         ...eachPlayer(s, E("villainActivate")),
         E("dealEncounters"),
@@ -44132,6 +44376,7 @@ function resolve(s: GameState, e: Effect) {
         fne.fneAcceleration(s) +
         rors.rorsCampaignAcceleration(s) +
         mtsc.mtsCampaignAcceleration(s) +
+        smc.smCampaignIcons(s, "acceleration") +
         s.sideSchemes.reduce(
           (n, p) =>
             n +
@@ -44281,6 +44526,7 @@ function resolve(s: GameState, e: Effect) {
         ronan.ronanHazard(s) +
         sinisterSix.sixEnemyIcons(s, "hazard") +
         unus.unusHazard(s) +
+        smc.smCampaignIcons(s, "hazard") +
         (jj.jessicaJonesMainSchemeIconsLost(s)
           ? 0
           : card(s.scheme.code).scheme_hazard || 0) +
@@ -44994,8 +45240,14 @@ export function dispatch(state: GameState, command: Command): GameState {
           ? `Mulligan: replaced ${discarded.length} cards.`
           : "Opening hand kept.",
       );
-      s.players.find((p) => p.id === s.activePlayerId)!.mulliganDone = true;
-      add(s, E("nextMulligan"));
+      // Reputation node 5 (Sinister Motives): each player may take 1
+      // additional mulligan.
+      if (smc.smCampaignExtraMulligan(s, s.activePlayerId, discarded.length))
+        log(s, "Reputation: you may take 1 additional mulligan.");
+      else {
+        s.players.find((p) => p.id === s.activePlayerId)!.mulliganDone = true;
+        add(s, E("nextMulligan"));
+      }
     } else if (command.type === "CHOOSE") {
       need(s.prompt?.kind === "choice", "No choice is pending.");
       const opt = s.prompt!.options.find((o) => o.id === command.id);
@@ -45256,6 +45508,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...rors.rorsCampaignAbilityOptions(s, p.id, rorsCampaignPorts),
               ...gmwc.gmwCampaignAbilityOptions(s, p.id),
               ...mtsc.mtsCampaignAbilityOptions(s, p.id, mtsCampaignPorts),
+              ...smc.smCampaignAbilityOptions(s, p.id, smCampaignPorts),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

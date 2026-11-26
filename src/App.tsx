@@ -4,6 +4,7 @@ import {
   addRorsDeckCard,
   campaignStage,
   chooseRorsRewards,
+  chooseSmReward,
   createCampaign,
   updateOfficialDecks,
   buyGmwMarketCard,
@@ -281,6 +282,11 @@ import {
   mtsCampaignCanChooseDiscard,
   mtsCampaignThwartLocked,
 } from "./game/mts-campaign";
+import {
+  OFF_THE_RAILS,
+  PUBLIC_OUTCRY,
+  PUBLIC_OUTCRY_EXPERT,
+} from "./game/sm-campaign";
 import {
   kangAreaOf,
   kangAreaView,
@@ -1822,7 +1828,7 @@ export default function App() {
   function addCampaign(
     name: string,
     stages: CampaignStage[],
-    official?: { id: "rors" | "gmw" | "mts"; expert: boolean },
+    official?: { id: "rors" | "gmw" | "mts" | "sm"; expert: boolean },
   ) {
     if (campaignLibrary.warning) throw Error(campaignLibrary.warning);
     if (campaignsRef.current.length >= CAMPAIGN_LIMIT)
@@ -2224,6 +2230,16 @@ export default function App() {
             const c = campaignsRef.current.find((entry) => entry.id === id);
             if (!c) return;
             const next = chooseRorsRewards(c, choices);
+            saveCampaignLibrary(
+              campaignsRef.current.map((entry) =>
+                entry.id === id ? next : entry,
+              ),
+            );
+          }}
+          onSmReward={(id, choice) => {
+            const c = campaignsRef.current.find((entry) => entry.id === id);
+            if (!c) return;
+            const next = chooseSmReward(c, choice);
             saveCampaignLibrary(
               campaignsRef.current.map((entry) =>
                 entry.id === id ? next : entry,
@@ -8682,6 +8698,8 @@ function Tabletop({
                             SANDMAN_CITY_STREETS,
                             VENOM_BELL_TOWER,
                             VENOM_RINGING_TOWER,
+                            PUBLIC_OUTCRY,
+                            PUBLIC_OUTCRY_EXPERT,
                           ].includes(p.code)) && (
                           <span className="environment-counter">
                             <PremiumToken kind="counter" />
@@ -8705,7 +8723,19 @@ function Tabletop({
                                         ? p.counters === 1
                                           ? "chime counter"
                                           : "chime counters"
-                                        : "Madness"}
+                                        : p.code === PUBLIC_OUTCRY ||
+                                            p.code === PUBLIC_OUTCRY_EXPERT
+                                          ? p.counters === 1
+                                            ? "notoriety counter"
+                                            : "notoriety counters"
+                                          : "Madness"}
+                          </span>
+                        )}
+                        {(p.code === PUBLIC_OUTCRY ||
+                          p.code === PUBLIC_OUTCRY_EXPERT) && (
+                          <span className="stat-caption">
+                            Each defeated minion or side scheme removes 1; the
+                            last one sends it to the victory display
                           </span>
                         )}
                         {p.code === SANDMAN_CITY_STREETS && (
@@ -8992,6 +9022,12 @@ function Tabletop({
                           {p.storedCards?.length || 0} facedown{" "}
                           {p.storedCards?.length === 1 ? "card" : "cards"} ·
                           back to their owners' hands when it is defeated
+                        </span>
+                      )}
+                      {p.code === OFF_THE_RAILS && (
+                        <span className="stat-caption">
+                          Speed counters: {s.smCampaign?.speed?.[p.id] || 0} of
+                          2 · each villain phase adds one
                         </span>
                       )}
                       {p.code === DEFENSIVE_PROTOCOLS && (
