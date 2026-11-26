@@ -66,6 +66,7 @@ import * as mtsc from "./mts-campaign.js";
 import * as smc from "./sm-campaign.js";
 import * as necc from "./next-evol-campaign.js";
 import * as mgc from "./mutgen-campaign.js";
+import * as aoa from "./aoa-campaign.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -1733,6 +1734,16 @@ function mystiqueNativeObserveHands(s: GameState): Effect[] {
     if (currentIds || before.length)
       s.mystiqueHandPresence![seat.id] = currentIds || [];
   }
+  // Age of Apocalypse campaign: Panicked Refugees and the campaign allies.
+  const aoaEntries = aoa.aoaObserveHands(s);
+  if (aoaEntries.length)
+    effects.push(
+      ...aoaEntries,
+      E("mystique-native:return-actor", {
+        playerId: returnActor,
+        actorId: returnActor,
+      }),
+    );
   return effects;
 }
 function mystiqueNativeQueueHandEntries(s: GameState, effects: Effect[]): void {
@@ -1897,7 +1908,10 @@ function mill(s: GameState, n: number) {
         draw(s, 1);
         continue;
       }
-      if (mystique.mystiqueDiscardFromPlayerZone(p, "deck"))
+      if (
+        mystique.mystiqueDiscardFromPlayerZone(p, "deck") ||
+        aoa.aoaEncounterDiscard(p)
+      )
         s.encounter.discard.push(p);
       else s.player.discard.push(p);
     }
@@ -1972,6 +1986,10 @@ function rulesDiscard(s: GameState, id: string) {
 }
 function discardPiece(s: GameState, id: string) {
   const p = find(s, id);
+  if (p && aoa.aoaCannotDiscard(p) && !removedByPlayerElimination(s, p)) {
+    log(s, `${card(p).name} cannot be discarded.`);
+    return;
+  }
   need(
     !p || !isPermanent(card(p)) || removedByPlayerElimination(s, p),
     "Permanent cards cannot be discarded from play.",
@@ -3036,6 +3054,7 @@ function check(s: GameState) {
   wideawake.projectWideawakeFirstPlayerChanged(s, wideawakePorts);
   masterMold.masterMoldFirstPlayerChanged(s, masterMoldPorts);
   mgc.mgcFirstPlayerChanged(s, mgcCampaignPorts);
+  aoa.aoaFirstPlayerChanged(s, aoaCampaignPorts);
   badoonFirstPlayerChanged(s);
   hela.helaFirstPlayerChanged(s, helaPorts);
   hela.helaSyncEngagement(s);
@@ -3287,6 +3306,7 @@ function check(s: GameState) {
       wideawake.projectWideawakeFirstPlayerChanged(s, wideawakePorts);
       masterMold.masterMoldFirstPlayerChanged(s, masterMoldPorts);
       mgc.mgcFirstPlayerChanged(s, mgcCampaignPorts);
+      aoa.aoaFirstPlayerChanged(s, aoaCampaignPorts);
       badoonFirstPlayerChanged(s);
       hela.helaFirstPlayerChanged(s, helaPorts);
     }
@@ -3516,6 +3536,7 @@ function playerHealingTarget(s: GameState, target: string): boolean {
   return (find(s, target)?.damage || 0) > 0;
 }
 function playerAttachmentTarget(s: GameState, source: Piece, target: string) {
+  if (!aoa.aoaCanAttach(s, source, target)) return false;
   if (!nightcrawlerEncounter.nightcrawlerEncounterCanAttach(s, target, source))
     return false;
   if (
@@ -3979,6 +4000,7 @@ function dealDamage(
       ench.enchantressImmune(s, target) ||
       apoc.apocalypseImmune(s, target) ||
       db.darkBeastImmune(s, target) ||
+      aoa.aoaImmune(s, target) ||
       sin.sinisterImmune(s, target, {
         aerial: damageSourceAerial(s, source),
         ranged:
@@ -7346,6 +7368,7 @@ function defeatScheme(
       ...mtsc.MTS_CAMPAIGN_VICTORY_SCHEMES,
       ...smc.SM_CAMPAIGN_VICTORY_SCHEMES,
       ...mgc.MGC_VICTORY_SCHEMES,
+      ...aoa.AOA_VICTORY_SCHEMES,
       ...thanos.THANOS_VICTORY_SCHEMES,
       ...hela.HELA_VICTORY_SCHEMES,
       ...gol.GOD_OF_LIES_VICTORY_SCHEMES,
@@ -7923,6 +7946,7 @@ export function cardCost(s: GameState, c: Card, physical?: Piece) {
       ) -
       gambit.gambitDiscount(s, c) -
       fne.fneCostReduction(s, physical || c) -
+      aoa.aoaCostReduction(s, physical) -
       captainAllyDiscount(s, c) -
       captainPackDiscount(s, c) -
       msMarvelDiscount(s) -
@@ -8165,6 +8189,10 @@ function targetPrompt(s: GameState, e: Effect) {
         !character ||
         gamoraPack.gamoraPackAllyCanAttack(s, character as Piece, t.id)),
   );
+  // Age of Apocalypse campaign: upgrades may attach to allies at the
+  // mission.
+  if (e.action.type === "attachPlayer" && e.group === "ally")
+    list.push(...aoa.aoaMissionAttachTargets(s, find(s, e.action.id)));
   if (list.length === 1) {
     add(s, { ...e.action, target: list[0].id });
     return;
@@ -10192,7 +10220,8 @@ export function newGame(config: {
     | mtsc.MtsCampaignSetup
     | smc.SmCampaignSetup
     | necc.NecCampaignSetup
-    | mgc.MgcCampaignSetup;
+    | mgc.MgcCampaignSetup
+    | aoa.AoaCampaignSetup;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -10431,6 +10460,15 @@ export function newGame(config: {
       config.campaign?.campaign === "mut_gen" ? config.campaign : undefined,
       players.indexOf(seat),
       makePiece,
+    );
+    // Age of Apocalypse campaign: this game's mission and Overseer, the
+    // cards the log adds to the deck and expert hit points.
+    aoa.aoaSeatSetup(
+      s,
+      config.campaign?.campaign === "aoa" ? config.campaign : undefined,
+      players.indexOf(seat),
+      makePiece,
+      random,
     );
     s.player.deck = shuffle(s, s.player.deck);
     doctorStrangeSetup(s, dsPorts);
@@ -11657,6 +11695,11 @@ export function newGame(config: {
     config.campaign?.campaign === "mut_gen" ? config.campaign : undefined,
     mgcCampaignPorts,
   );
+  aoa.aoaEncounterSetup(
+    s,
+    config.campaign?.campaign === "aoa" ? config.campaign : undefined,
+    aoaCampaignPorts,
+  );
   log(
     s,
     `${team.length} hero${team.length > 1 ? "es" : ""} vs. ${v.name} · ${difficulty}. Confirm each opening hand.`,
@@ -11676,6 +11719,17 @@ function openingHandsNow(s: GameState) {
   s.pacing = pacing;
 }
 function openingHands(s: GameState, startingHandled = false) {
+  // Age of Apocalypse campaign: each player searches their deck for an
+  // ally and adds it to their hand; it counts toward the hand size.
+  const aoaSearch = aoa.aoaAllySearch(s);
+  if (aoaSearch.length) {
+    add(
+      s,
+      ...aoaSearch,
+      E("openingHands", { startingHandled, actorId: s.firstPlayerId }),
+    );
+    return;
+  }
   // Starting (Fear No Evil): before drawing, a player may add the card with
   // Starting from their deck as the first card of their starting hand.
   if (!startingHandled) {
@@ -11706,7 +11760,7 @@ function openingHands(s: GameState, startingHandled = false) {
     activateSeat(s, seat.id);
     const starting = Number(s.flags.fnepStarting || 0);
     delete s.flags.fnepStarting;
-    draw(s, Math.max(0, handSize(s) - starting));
+    draw(s, Math.max(0, handSize(s) - starting - aoa.aoaStartingCards(s)));
   }
   activateSeat(s, s.firstPlayerId);
 }
@@ -11839,6 +11893,8 @@ const reactionCards = [
   "09038",
 ];
 export function playable(s: GameState, p: Piece): string | null {
+  if (aoa.aoaCannotEnterPlay(s, p.code))
+    return "Professor X cannot enter play during En Sabah Nur.";
   if (deadpool.deadpoolTriggeredBlocked(s))
     return "The Merc with the Mouth prevents another player’s triggered card abilities during this turn.";
   const nickRestriction = nickFury.nickFuryPlayRestriction(s, p, nickFuryPorts);
@@ -12180,6 +12236,17 @@ function requestPlay(s: GameState, p: Piece, discountHandled = false) {
 
   const npcRestriction = npcPlayerPlayRestriction(s, p);
   need(!npcRestriction, npcRestriction || "This card has no eligible target.");
+  // Age of Apocalypse campaign: while a MISSION side scheme is in play, the
+  // player chooses their play area or the mission for an ally.
+  if (
+    aoa.aoaPlayChoice(
+      s,
+      p,
+      aoaCampaignPorts,
+      E("playRequest", { piece: p, discountHandled }),
+    )
+  )
+    return;
   const strikeCost = mgPack.mutantGenesisPlayerPackBeforeEvent(s, p, [
     E("playRequest", { piece: p, discountHandled }),
   ]);
@@ -12885,6 +12952,11 @@ function play(
   } else if (isPlayerSideScheme(p)) {
     Object.assign(p, resetPiece(p, true));
     add(s, ...enterPlayerSideScheme(s, p));
+  } else if (
+    c.type_code === "ally" &&
+    aoa.aoaPlayToMission(s, p, aoaCampaignPorts)
+  ) {
+    // Age of Apocalypse campaign: the ally entered the mission area.
   } else {
     const healthBefore = maxHP(s);
     Object.assign(p, resetPiece(p, true));
@@ -13113,7 +13185,11 @@ function play(
       );
     if (!attachedTarget && ["23035", "40030"].includes(p.code))
       add(s, E("warmPackAttach", { id: p.id }));
-    if (!attachedTarget && ["01007", "01009", "01074"].includes(rulesCode(p)))
+    if (
+      !attachedTarget &&
+      (["01007", "01009", "01074"].includes(rulesCode(p)) ||
+        p.code === aoa.DESPERATE_MEASURES)
+    )
       add(
         s,
         E("target", {
@@ -14362,6 +14438,8 @@ function allyStat(s: GameState, p: Piece, kind: "attack" | "thwart") {
     allInPlay(s).filter(
       (x) => rulesCode(x) === "01074" && x.attachedTo === p.id,
     ).length +
+    // Desperate Measures.
+    aoa.aoaAllyBonus(s, p) +
     (kind === "attack"
       ? p.bonusAtk || 0
       : (p.bonusThw || 0) +
@@ -14507,6 +14585,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...smc.smCampaignAbilityOptions(s, id, smCampaignPorts),
     ...necc.necCampaignAbilityOptions(s, id, necCampaignPorts),
     ...mgc.mgcAbilityOptions(s, id, mgcCampaignPorts),
+    ...aoa.aoaAbilityOptions(s, id),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -16143,7 +16222,8 @@ function rawAllyUpgradeTargets(s: GameState, p: Piece) {
       : undefined;
   if (
     !["ally", "controlled-ally"].includes(attach || "") &&
-    rulesCode(p) !== "01074"
+    rulesCode(p) !== "01074" &&
+    p.code !== aoa.DESPERATE_MEASURES
   )
     return [];
   return targets(s, "ally").filter(
@@ -18043,6 +18123,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...smc.smCampaignAbilityOptions(s, id, smCampaignPorts),
     ...necc.necCampaignAbilityOptions(s, id, necCampaignPorts),
     ...mgc.mgcAbilityOptions(s, id, mgcCampaignPorts),
+    ...aoa.aoaAbilityOptions(s, id),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -24979,7 +25060,8 @@ export function nativeCanPutIntoPlay(s: GameState, p: Piece) {
     !["ally", "support", "upgrade", "player_side_scheme"].includes(
       c.type_code,
     ) ||
-    uniqueConflict(s, c)
+    uniqueConflict(s, c) ||
+    aoa.aoaCannotEnterPlay(s, c.code)
   )
     return false;
   if (
@@ -27015,6 +27097,23 @@ const mgcCampaignPorts: mgc.MgcCampaignPorts = {
       activateSeat(s, previous);
     }
   },
+};
+const aoaCampaignPorts: aoa.AoaCampaignPorts = {
+  ...mgcCampaignPorts,
+  endGame: (s, won, reason) => endGame(s, won, reason),
+  heroTraits: (s, playerId) =>
+    (heroCard(seatView(s, playerId)).traits || "")
+      .replace(/\.$/, "")
+      .split(/\.\s*/)
+      .map((t) => t.trim())
+      .filter(Boolean),
+  activateMinion: (s, id, playerId) =>
+    mutagenPorts.activate(s, {
+      enemyId: id,
+      playerId,
+      kind: seatView(s, playerId).player.form === "hero" ? "attack" : "scheme",
+      modifier: 0,
+    }),
 };
 /** Ending a turn after a module's Forced Actions: Jessica Jones's nemesis
  * set's Suggestions resolve first. */
@@ -29667,6 +29766,7 @@ function boostEffects(s: GameState, p: Piece) {
     gmwc.gmwCampaignBoost(s, p) ??
     necc.necCampaignBoost(s, p) ??
     mgc.mgcBoost(s, p) ??
+    aoa.aoaBoost(s, p) ??
     ebonyMaw.ebonyMawBoost(s, p) ??
     towerDefense.towerDefenseBoost(s, p) ??
     wreckingCrew.wreckingCrewBoost(s, p) ??
@@ -32332,6 +32432,7 @@ function reveal(
         ...smc.SM_CAMPAIGN_ENCOUNTER_CODES,
         ...necc.NEC_CAMPAIGN_ENCOUNTER_CODES,
         ...mgc.MGC_ENCOUNTER_CODES,
+        ...aoa.AOA_ENCOUNTER_CODES,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -32426,7 +32527,8 @@ function reveal(
         (jj.JESSICA_JONES_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
           p.code,
         ) ||
-        (rors.RORS_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
+        (rors.RORS_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code) ||
+        (aoa.AOA_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
       if (!s.player.inPlay.some((x) => x.id === p.id)) {
@@ -32645,6 +32747,7 @@ function reveal(
       ...smc.SM_CAMPAIGN_ENCOUNTER_CODES,
       ...necc.NEC_CAMPAIGN_ENCOUNTER_CODES,
       ...mgc.MGC_ENCOUNTER_CODES,
+      ...aoa.AOA_ENCOUNTER_CODES,
       ...daredevil.DAREDEVIL_ENCOUNTER_CODES,
       ...zzzax.ZZZAX_SCRIPT_CODES,
       ...inheritors.INHERITORS_SCRIPT_CODES,
@@ -32704,6 +32807,7 @@ function reveal(
       smc.smCampaignReveal(s, p) ??
       necc.necCampaignReveal(s, p) ??
       mgc.mgcReveal(s, p) ??
+      aoa.aoaReveal(s, p) ??
       escape.escapeReveal(s, p) ??
       nebulaVillain.nebulaReveal(s, p) ??
       ronan.ronanReveal(s, p) ??
@@ -33569,6 +33673,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     smc.smCampaignReveal(state, piece) ??
     necc.necCampaignReveal(state, piece) ??
     mgc.mgcReveal(state, piece) ??
+    aoa.aoaReveal(state, piece) ??
     escape.escapeReveal(state, piece) ??
     nebulaVillain.nebulaReveal(state, piece) ??
     ronan.ronanReveal(state, piece) ??
@@ -34655,6 +34760,7 @@ function resolve(s: GameState, e: Effect) {
   if (smc.resolveSmCampaignEffect(s, e, smCampaignPorts)) return;
   if (necc.resolveNecCampaignEffect(s, e, necCampaignPorts)) return;
   if (mgc.resolveMgcEffect(s, e, mgcCampaignPorts)) return;
+  if (aoa.resolveAoaEffect(s, e, aoaCampaignPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -39445,6 +39551,7 @@ function resolve(s: GameState, e: Effect) {
       break;
     case "attachPlayer": {
       const p = find(s, e.id);
+      if (p && aoa.aoaAttachAtMission(s, p, e.target, aoaCampaignPorts)) break;
       if (p) {
         need(
           playerAttachmentTarget(s, p, e.target),
@@ -44636,6 +44743,7 @@ function resolve(s: GameState, e: Effect) {
         bwv.blackWidowAcceleration(s) +
         fne.fneAcceleration(s) +
         rors.rorsCampaignAcceleration(s) +
+        aoa.aoaAcceleration(s) +
         mtsc.mtsCampaignAcceleration(s) +
         smc.smCampaignIcons(s, "acceleration") +
         s.sideSchemes.reduce(
@@ -45056,6 +45164,7 @@ function resolve(s: GameState, e: Effect) {
       sabretooth.sabretoothFirstPlayerChanged(s);
       wideawake.projectWideawakeFirstPlayerChanged(s, wideawakePorts);
       mgc.mgcFirstPlayerChanged(s, mgcCampaignPorts);
+      aoa.aoaFirstPlayerChanged(s, aoaCampaignPorts);
       badoonFirstPlayerChanged(s);
       hela.helaFirstPlayerChanged(s, helaPorts);
       s.round++;
@@ -45581,6 +45690,7 @@ export function dispatch(state: GameState, command: Command): GameState {
         need(p, "Card is not available to play.");
         const reason = playable(s, p!);
         need(!reason, reason || "");
+        aoa.aoaClearDestination(s, p!.id);
         add(s, E("playRequest", { piece: p }));
       } else {
         s.flags.basicAttack = false;
@@ -45773,6 +45883,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               ...smc.smCampaignAbilityOptions(s, p.id, smCampaignPorts),
               ...necc.necCampaignAbilityOptions(s, p.id, necCampaignPorts),
               ...mgc.mgcAbilityOptions(s, p.id, mgcCampaignPorts),
+              ...aoa.aoaAbilityOptions(s, p.id),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

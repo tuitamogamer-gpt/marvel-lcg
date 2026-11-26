@@ -49087,8 +49087,8 @@
     {
       "code": "aoa",
       "name": "Age of Apocalypse",
-      "status": "requires_campaign_rules_and_state",
-      "note": "Card import does not encode the campaign rulebook, log, transition rewards or loss consequences."
+      "status": "official_campaign_rules",
+      "note": "Age of Apocalypse's official campaign: the five scenarios in order, its campaign log, the side missions (a MISSION side scheme chosen at random among those not struck, Protect the Professor in En Sabah Nur) in the mission area with an OVERSEER minion at random (Mister Sinister, The Shadow King, Abyss, Sugar Man, Mikhail Rasputin) and their Mission Responses, Mission Team and its mission attempts, allies played to the mission, the MISSION side schemes' Finished sides, the Age of Apocalypse encounter set (Agent of Apocalypse, Worldwide Crisis), North American Sea Wall, Panicked Refugees, Desperate Measures and the campaign allies (Destiny, Blink, Morph, X-Man), each mission's rewards and penalties for the rest of the campaign, the setup ally search, Professor X's restriction in En Sabah Nur, and the expert campaign's persistent damage and healing by threat on the MISSION side scheme (src/campaigns.ts, src/game/aoa-campaign.ts)."
     },
     {
       "code": "aos",
@@ -168392,8 +168392,8 @@
       },
       "installedRegistry": {
         "code": "45164",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168433,8 +168433,8 @@
       },
       "installedRegistry": {
         "code": "45165",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168477,8 +168477,8 @@
       },
       "installedRegistry": {
         "code": "45166a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168517,8 +168517,8 @@
       },
       "installedRegistry": {
         "code": "45166b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168561,8 +168561,8 @@
       },
       "installedRegistry": {
         "code": "45167a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168600,8 +168600,8 @@
       },
       "installedRegistry": {
         "code": "45167b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168644,8 +168644,8 @@
       },
       "installedRegistry": {
         "code": "45168a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168685,8 +168685,8 @@
       },
       "installedRegistry": {
         "code": "45168b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168729,8 +168729,8 @@
       },
       "installedRegistry": {
         "code": "45169a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168768,8 +168768,8 @@
       },
       "installedRegistry": {
         "code": "45169b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168812,8 +168812,8 @@
       },
       "installedRegistry": {
         "code": "45170a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168851,8 +168851,8 @@
       },
       "installedRegistry": {
         "code": "45170b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168890,8 +168890,8 @@
       },
       "installedRegistry": {
         "code": "45171a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168929,8 +168929,8 @@
       },
       "installedRegistry": {
         "code": "45171b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168962,8 +168962,8 @@
       },
       "installedRegistry": {
         "code": "45172",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -168995,8 +168995,8 @@
       },
       "installedRegistry": {
         "code": "45173",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169028,8 +169028,8 @@
       },
       "installedRegistry": {
         "code": "45174",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169062,8 +169062,8 @@
       },
       "installedRegistry": {
         "code": "45175",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169096,8 +169096,8 @@
       },
       "installedRegistry": {
         "code": "45176",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169140,8 +169140,8 @@
       },
       "installedRegistry": {
         "code": "45177",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169181,8 +169181,8 @@
       },
       "installedRegistry": {
         "code": "45178",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169220,8 +169220,8 @@
       },
       "installedRegistry": {
         "code": "45179a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169306,8 +169306,8 @@
       },
       "installedRegistry": {
         "code": "45180a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169398,8 +169398,8 @@
       },
       "installedRegistry": {
         "code": "45181a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169490,8 +169490,8 @@
       },
       "installedRegistry": {
         "code": "45182a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -169582,8 +169582,8 @@
       },
       "installedRegistry": {
         "code": "45183a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -263074,15 +263074,15 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "dfe732d9f4d956daed4fcd975a56262d0764ec6a198cde67d631d7f799eaa4ef",
+    "src/game/engine.ts": "dc8723e470ea8f342276ba703e209d8adc93bab7e0d8bd5a4bbacf3f949051d0",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
     "src/game/scripts/types.ts": "7c911c5060b6d6945391256137de71ac00a4adb75b5765040b7a6f0a71dbe2fc",
     "src/game/script-registry.ts": "6914c40870648556608434bd91e7ba4570f9f7c522037b97b082cd9bac33aeb3",
     "src/game/keywords.ts": "23c0b1b3ec10b57906f5412b8f5dc29039600a03c15d14c538a9246dfac2c4dc",
-    "src/game/engine-support.ts": "3ce0aa690c1f2e0edd5468ebc191849a44f7a1b21833b7fec1a88163a9337706",
-    "src/game/cards.ts": "faa2aef225a8d8286e04ac8c5ee5b2a8631418057db2ab40bb56251a964f038d",
+    "src/game/engine-support.ts": "ba0e007bf3618edd322631f250ce9a25e983bac970d88e35718b37ded60c9f32",
+    "src/game/cards.ts": "db926ad567419466785f73be3ededbb9f03cfed8823e359b5f3353f2076a2f16",
     "src/game/catalog.ts": "9d827d4680c8d61f3007e186d34b5c5ff783487ff8454d48404bff976e58f171",
     "src/game/combat.ts": "bb9c574ac2821ce2a7e0f111c03351d6557eed8e6e73b640a5a9e2b6227ad3e0",
     "src/game/presentation.ts": "3c07649cd1a30fe3983bfb6259bc5e906b601ed991ea01b4930a8a80b8f65f33",
@@ -263174,7 +263174,8 @@
     "src/game/sm-campaign.ts": "fd5904803c79456a40cbb3db949b2dc410ad281450fb88d036f58694e569452b",
     "src/game/next-evol-campaign.ts": "b1f91ee9f2c40d9774e679ef743ee7138b63748a78ce9945e80bc4601530b0c9",
     "src/game/mutgen-campaign.ts": "3c7861c75730d207e0bb98830710e65fbfe05dacd89790b7caa438126bf83595",
-    "src/campaigns.ts": "5610f49275f3909d15136f98e13539d726fde65078710bc007e17ec937d673b1",
+    "src/game/aoa-campaign.ts": "fe8ee3c8a94d81fc06f74d3eefa68cd4bb5f0e9bf915084e139bbb9aa8013ece",
+    "src/campaigns.ts": "f53e01d9b80aa02d9f617f26e374405c0e73f5cf6b8202085c3491b75afc20a2",
     "src/game/reveal-window.ts": "3f6287b16e21a94d4d4b724e954ed34b88839cc1a4a721b2962e94098b92b13c",
     "src/game/black-widow.ts": "11d34de1c86d66177ad85dad833c53d1939a8306deed1b6e47bf41fd3ccb4e11",
     "src/game/doctor-strange.ts": "ff1f05c0b4ae868929445b9a813ac56caadb60db3d8f4ea0d03213903bbb0f4a",
@@ -263259,7 +263260,7 @@
     "src/game/printed-card-metadata.ts": "150323cee9681ed05a9fbb2d4838b9bf23d1df54b75e6cf160dda6d8d4cd7ce0",
     "src/game/card-text.ts": "e67209aff81133171a330411584c2759fe9ee0e5d5e9d218362bcd65e7b1d38c",
     "src/game/expansion-errata.ts": "d124735cd27d82fd1419ffd4ba3ff47e131f4783bc77a2c01ffe799db2109c80",
-    "src/game/types.ts": "c83ea9eb48486894653ea86f61ae04f0baedb0a5e130e245472f95a51a52cb8f",
+    "src/game/types.ts": "4cf591f16f6b00942d8003ef1190ddf6004462b47688c6a60f342ab5485f8c28",
     "src/game/payment.ts": "484720f4ccb9c392fd0970566ee710f27ca535b47cf4431c0a0ee945feead4b0",
     "src/game/team.ts": "6ed0567804b8600747c51e33a902daad748f1cdc2f7969fa151f8ec4201e039a",
     "src/game/review.ts": "78e478f9f89cc932948305878352b92064320075ea2dce41efe460362ec34b76",
@@ -287911,9 +287912,9 @@
   },
   "installedRegistryCoverage": {
     "total": 4551,
-    "executableFaces": 4469,
-    "unsupportedFaces": 82,
-    "dedicatedFaces": 4034,
+    "executableFaces": 4495,
+    "unsupportedFaces": 56,
+    "dedicatedFaces": 4060,
     "dedicatedCodes": [
       "02001a",
       "02001b",
@@ -290677,10 +290678,36 @@
       "45161",
       "45162",
       "45163",
+      "45164",
+      "45165",
+      "45166a",
+      "45166b",
+      "45167a",
+      "45167b",
+      "45168a",
+      "45168b",
+      "45169a",
+      "45169b",
+      "45170a",
+      "45170b",
+      "45171a",
+      "45171b",
+      "45172",
+      "45173",
+      "45174",
+      "45175",
+      "45176",
+      "45177",
+      "45178",
+      "45179a",
       "45179b",
+      "45180a",
       "45180b",
+      "45181a",
       "45181b",
+      "45182a",
       "45182b",
+      "45183a",
       "45183b",
       "45184a",
       "45184b",
@@ -295836,6 +295863,7 @@
       }
     ],
     "campaignSupport": [
+      "aoa",
       "gmw",
       "mts",
       "mut_gen",
@@ -296253,36 +296281,9 @@
         "code": "aoa",
         "name": "Age of Apocalypse",
         "faceCount": 220,
-        "executableFaces": 194,
-        "unsupportedFaceCodes": [
-          "45164",
-          "45165",
-          "45166a",
-          "45166b",
-          "45167a",
-          "45167b",
-          "45168a",
-          "45168b",
-          "45169a",
-          "45169b",
-          "45170a",
-          "45170b",
-          "45171a",
-          "45171b",
-          "45172",
-          "45173",
-          "45174",
-          "45175",
-          "45176",
-          "45177",
-          "45178",
-          "45179a",
-          "45180a",
-          "45181a",
-          "45182a",
-          "45183a"
-        ],
-        "installedCardClosure": false,
+        "executableFaces": 220,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
       },
       {
@@ -315474,134 +315475,134 @@
       },
       {
         "code": "45164",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45165",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45166a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45166b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45167a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45167b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45168a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45168b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45169a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45169b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45170a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45170b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45171a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45171b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45172",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45173",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45174",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45175",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45176",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45177",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45178",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "45179a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
@@ -315612,8 +315613,8 @@
       },
       {
         "code": "45180a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
@@ -315624,8 +315625,8 @@
       },
       {
         "code": "45181a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
@@ -315636,8 +315637,8 @@
       },
       {
         "code": "45182a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
@@ -315648,8 +315649,8 @@
       },
       {
         "code": "45183a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {

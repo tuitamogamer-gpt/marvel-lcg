@@ -14,6 +14,7 @@ const OFFICIAL_CAMPAIGNS = {
     "NeXt Evolution's official campaign: the five scenarios in order, its campaign log, the campaign player side schemes chosen by the group (one per scenario, the same one again when a lost scenario is replayed) and the campaign environments on their other sides (Team Assembled, Safehouse Established and Safehouse, Geared Up and Pouches, Mission Prepped, Practiced Maneuvers, Prepared Defenses), the encounter card each chosen scheme adds (Lady Mastermind, Malice, Scrambler, Vanisher, Under Pressure, Overburdened), Marauders Defeated, Morlocks Saved, Hope Summers's damage, each scenario's campaign setup, and the expert campaign's persistent damage and healing by acceleration tokens and facedown encounter cards; Hope Summers (40204) is a playable basic ally (src/campaigns.ts, src/game/next-evol-campaign.ts).",
   mut_gen:
     "Mutant Genesis's official campaign: the five scenarios in order, its campaign log, the campaign roles (Brawler, Commander, Defender, Peacekeeper) with their twenty role upgrades, one drawn at random into play while earned, role-building with an event and an upgrade from the role's aspects, the Future Past deck and its set (Nimrod, Bastion, Nimrod's Portal, Bastion's Machinations, Nano-Sentinel Tech), the campaign side schemes and their other sides (Metro P.D., Magneto, Rescue Captives, Reactive Defense, Magneto's Power), Jubilee and the Captive allies across scenarios, the allies lost under Find the Prisoners, and the expert campaign's persistent damage and healing by acceleration tokens (src/campaigns.ts, src/game/mutgen-campaign.ts).",
+  aoa: "Age of Apocalypse's official campaign: the five scenarios in order, its campaign log, the side missions (a MISSION side scheme chosen at random among those not struck, Protect the Professor in En Sabah Nur) in the mission area with an OVERSEER minion at random (Mister Sinister, The Shadow King, Abyss, Sugar Man, Mikhail Rasputin) and their Mission Responses, Mission Team and its mission attempts, allies played to the mission, the MISSION side schemes' Finished sides, the Age of Apocalypse encounter set (Agent of Apocalypse, Worldwide Crisis), North American Sea Wall, Panicked Refugees, Desperate Measures and the campaign allies (Destiny, Blink, Morph, X-Man), each mission's rewards and penalties for the rest of the campaign, the setup ally search, Professor X's restriction in En Sabah Nur, and the expert campaign's persistent damage and healing by threat on the MISSION side scheme (src/campaigns.ts, src/game/aoa-campaign.ts).",
 };
 
 /** This is a triage inventory, never a natural-language rules interpreter. */
@@ -1206,6 +1207,7 @@ export async function generateAudit(
     "src/game/sm-campaign.ts",
     "src/game/next-evol-campaign.ts",
     "src/game/mutgen-campaign.ts",
+    "src/game/aoa-campaign.ts",
     "src/campaigns.ts",
     "src/game/reveal-window.ts",
     "src/game/black-widow.ts",

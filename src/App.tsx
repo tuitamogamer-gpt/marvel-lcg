@@ -18,6 +18,7 @@ import {
   type CampaignStage,
   type CampaignLibrary,
   type MgcLaunchChoices,
+  type AoaLaunchChoices,
 } from "./campaigns";
 import {
   magikRevealedTop,
@@ -222,6 +223,7 @@ import {
   playmatForHero,
 } from "./tabletop-assets";
 import type { PlaymatPreference } from "./tabletop-assets";
+import { aoaMissionView } from "./game/aoa-campaign";
 import {
   ASPECTS,
   HEROES,
@@ -1836,7 +1838,7 @@ export default function App() {
     name: string,
     stages: CampaignStage[],
     official?: {
-      id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen";
+      id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa";
       expert: boolean;
     },
   ) {
@@ -1894,6 +1896,7 @@ export default function App() {
     kreeSupremacy = false,
     scheme?: string,
     mgc?: MgcLaunchChoices,
+    aoa?: AoaLaunchChoices,
   ) {
     const c = campaignsRef.current.find((c) => c.id === id);
     if (!c || campaignLibrary.warning) return;
@@ -1946,6 +1949,7 @@ export default function App() {
               kreeSupremacy,
               scheme,
               mgc,
+              aoa,
             });
       saveCampaignLibrary(
         campaignsRef.current.map((entry) => (entry.id === id ? next : entry)),
@@ -7006,6 +7010,109 @@ function VenomGoblinMainSchemes({
     </>
   );
 }
+/** Age of Apocalypse campaign: the mission area (the MISSION side scheme,
+ * the minions and the allies at the mission). */
+function AoaMissionArea({
+  game,
+  inspect,
+}: {
+  game: GameState;
+  inspect: (target: { code: string; piece?: Piece }) => void;
+}) {
+  const view = aoaMissionView(game);
+  if (!view) return null;
+  const owner = (id?: string) => {
+    const seat = game.players.find((p) => p.id === id);
+    return seat ? HEROES.find((h) => h.id === seat.heroId)?.name : undefined;
+  };
+  return (
+    <section className="aoa-mission-area" aria-label="Mission area">
+      <span className="table-group-label">MISSION AREA</span>
+      {view.scheme ? (
+        <div className="aoa-mission-scheme" data-piece-id={view.scheme.id}>
+          <button
+            className="scheme-card"
+            onClick={() =>
+              inspect({ code: view.scheme!.code, piece: view.scheme })
+            }
+            aria-label={`Inspect ${card(view.scheme.code).name}`}
+          >
+            <CardImage code={view.scheme.code} />
+          </button>
+          <div className="side-scheme-counter">
+            <span className="threat-chip">
+              <PremiumToken kind="threat" />
+              <b>{view.scheme.counters}</b>
+            </span>
+            <span>
+              Attempts {view.attempts}/{view.limit}
+            </span>
+            {view.reduction > 0 && (
+              <span>Next ally to the mission −{view.reduction}</span>
+            )}
+          </div>
+        </div>
+      ) : (
+        <p className="aoa-mission-result" role="status">
+          {view.mission ? card(view.mission).name : "Mission"}:{" "}
+          {view.defeated ? "defeated" : "not defeated"}
+          {view.finished ? " · finished" : ""}
+        </p>
+      )}
+      {view.minions.map(({ piece, hp, immune }) => (
+        <div
+          key={piece.id}
+          className="aoa-mission-card"
+          data-piece-id={piece.id}
+        >
+          <button
+            className="scheme-card"
+            onClick={() => inspect({ code: piece.code, piece })}
+            aria-label={`Inspect ${card(piece.code).name}`}
+          >
+            <CardImage code={piece.code} />
+          </button>
+          <span>
+            {card(piece.code).name} · {Math.max(0, hp - piece.damage)}/{hp} hit
+            points
+          </span>
+          {immune && (
+            <small>
+              Cannot take damage while another minion is at the mission
+            </small>
+          )}
+        </div>
+      ))}
+      {view.allies.map(({ piece, attack, thwart, hp, icons, upgrades }) => (
+        <div
+          key={piece.id}
+          className="aoa-mission-card"
+          data-piece-id={piece.id}
+        >
+          <button
+            className="scheme-card"
+            onClick={() => inspect({ code: piece.code, piece })}
+            aria-label={`Inspect ${card(piece.code).name} at the mission`}
+          >
+            <CardImage code={piece.code} />
+          </button>
+          <span>
+            {card(piece.code).name}
+            {owner(piece.ownerId) ? ` (${owner(piece.ownerId)})` : ""} · THW{" "}
+            {thwart} · ATK {attack} · {Math.max(0, hp - piece.damage)}/{hp} hit
+            points
+          </span>
+          <small>
+            {icons.length ? icons.join(", ") : "no resource icon"}
+            {upgrades.length
+              ? ` · ${upgrades.map((u) => card(u.code).name).join(", ")}`
+              : ""}
+          </small>
+        </div>
+      ))}
+    </section>
+  );
+}
 function AttachedCards({
   game,
   host,
@@ -9146,6 +9253,7 @@ function Tabletop({
                   </div>
                 ))}
               </div>
+              {s.aoaCampaign && <AoaMissionArea game={s} inspect={inspect} />}
               <div className="encounter-zone">
                 <span className="table-group-label">
                   ENCOUNTER DECK

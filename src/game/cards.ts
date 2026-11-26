@@ -80,6 +80,7 @@ import { mtsCampaignHeroStats } from "./mts-campaign.js";
 import { smCampaignHeroStats, smCampaignMaxHP } from "./sm-campaign.js";
 import { necCampaignHeroStats } from "./next-evol-campaign.js";
 import { mgcHealth } from "./mutgen-campaign.js";
+import { aoaAllyHealth } from "./aoa-campaign.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -3183,6 +3184,8 @@ export function pieceHP(s: GameState, p: Piece) {
     // Innate Inspiration.
     jessicaJonesHealth(s, p) +
     // Nano-Sentinel Tech.
-    mgcHealth(s, p)
+    mgcHealth(s, p) +
+    // Desperate Measures.
+    aoaAllyHealth(s, p)
   );
 }

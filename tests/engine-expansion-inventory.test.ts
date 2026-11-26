@@ -127,6 +127,7 @@ import { MTS_CAMPAIGN_SCRIPT_CODES } from "../src/game/mts-campaign";
 import { SM_CAMPAIGN_SCRIPT_CODES } from "../src/game/sm-campaign";
 import { NEC_CAMPAIGN_SCRIPT_CODES } from "../src/game/next-evol-campaign";
 import { MGC_SCRIPT_CODES } from "../src/game/mutgen-campaign";
+import { AOA_SCRIPT_CODES } from "../src/game/aoa-campaign";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -278,6 +279,8 @@ const badoonCodes = new Set<string>([
   ...NEC_CAMPAIGN_SCRIPT_CODES,
   // The Mutant Genesis campaign's cards and the Future Past set.
   ...MGC_SCRIPT_CODES,
+  // The Age of Apocalypse campaign's cards.
+  ...AOA_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -480,6 +483,7 @@ describe("complete expansion rules inventory", () => {
         .sort(),
     );
     expect(coverage.campaignSupport).toEqual([
+      "aoa",
       "gmw",
       "mts",
       "mut_gen",
@@ -695,9 +699,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4469);
-    expect(coverage.unsupportedFaces).toBe(82);
-    expect(coverage.dedicatedFaces).toBe(4034);
+    expect(coverage.executableFaces).toBe(4495);
+    expect(coverage.unsupportedFaces).toBe(56);
+    expect(coverage.dedicatedFaces).toBe(4060);
     expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -1167,8 +1171,8 @@ describe("complete expansion rules inventory", () => {
     );
     expect(apocalypse).toMatchObject({
       faceCount: 220,
-      executableFaces: 194,
-      installedCardClosure: false,
+      executableFaces: 220,
+      installedCardClosure: true,
     });
     // Unus with the Infinites and Dystopian Nightmare sets fills positions
     // 59 to 74; Standard III and the other scenarios remain.
@@ -1289,21 +1293,20 @@ describe("complete expansion rules inventory", () => {
         .map((entry: { code: string }) => entry.code)
         .sort(),
     ).toEqual([...prelates].sort());
-    expect(apocalypse.unsupportedFaceCodes).toEqual(
-      cards
-        .filter(
-          (entry: { pack_code: string; position: number; code: string }) =>
-            entry.pack_code === "aoa" &&
-            entry.position > 163 &&
-            !(entry.position >= 184 && entry.position <= 186) &&
-            !prelates.has(entry.code),
-        )
-        .map((entry: { code: string }) => entry.code)
-        .sort(),
-    );
-    expect(apocalypse.unsupportedFaceCodes).toEqual(
-      expect.arrayContaining(["45164", "45166a", "45179a"]),
-    );
+    // The campaign's 26 faces (positions 164 to 183 but the Prelates) have
+    // the campaign's rules.
+    const campaignFaces = cards
+      .filter(
+        (entry: { pack_code: string; position: number; code: string }) =>
+          entry.pack_code === "aoa" &&
+          entry.position > 163 &&
+          !(entry.position >= 184 && entry.position <= 186) &&
+          !prelates.has(entry.code),
+      )
+      .map((entry: { code: string }) => entry.code)
+      .sort();
+    expect(campaignFaces).toEqual([...AOA_SCRIPT_CODES].sort());
+    expect(apocalypse.unsupportedFaceCodes).toEqual([]);
     for (const code of [
       "45075a",
       "45080",
@@ -1723,6 +1726,8 @@ describe("complete expansion rules inventory", () => {
         20 -
         // The Mutant Genesis campaign's cards and the Future Past set.
         34 -
+        // The Age of Apocalypse campaign's cards.
+        26 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1742,6 +1747,7 @@ describe("complete expansion rules inventory", () => {
     ])
       expect(audited.get(code)?.installedRegistry.executable, code).toBe(true);
     expect(coverage.campaignSupport).toEqual([
+      "aoa",
       "gmw",
       "mts",
       "mut_gen",
@@ -2048,6 +2054,7 @@ describe("complete expansion rules inventory", () => {
         entry.code,
       ).toBe(true);
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
+      "aoa",
       "gmw",
       "mts",
       "mut_gen",
@@ -2210,6 +2217,7 @@ describe("complete expansion rules inventory", () => {
       /^[a-f0-9]{64}$/,
     );
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
+      "aoa",
       "gmw",
       "mts",
       "mut_gen",
@@ -2295,6 +2303,7 @@ describe("complete expansion rules inventory", () => {
       /^[a-f0-9]{64}$/,
     );
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
+      "aoa",
       "gmw",
       "mts",
       "mut_gen",
@@ -2348,7 +2357,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(202);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(203);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))
@@ -2594,11 +2603,11 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.summary.types.leader).toBe(24);
     expect(inventory.campaignProducts).toHaveLength(9);
     // The Rise of Red Skull's, The Galaxy's Most Wanted's, The Mad Titan's
-    // Shadow's, Sinister Motives's, NeXt Evolution's and Mutant Genesis's
-    // official campaign rules are implemented.
+    // Shadow's, Sinister Motives's, NeXt Evolution's, Mutant Genesis's and
+    // Age of Apocalypse's official campaign rules are implemented.
     for (const product of inventory.campaignProducts)
       expect(product.status, product.code).toBe(
-        ["trors", "gmw", "mts", "sm", "next_evol", "mut_gen"].includes(
+        ["trors", "gmw", "mts", "sm", "next_evol", "mut_gen", "aoa"].includes(
           product.code,
         )
           ? "official_campaign_rules"

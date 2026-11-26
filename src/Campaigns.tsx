@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { HEROES, VILLAINS, card, scenarioModules } from "./game/cards";
 import {
+  AOA_CAMPAIGN_VILLAINS,
   CAMPAIGNS_KEY,
   CAMPAIGN_LIMIT,
   CAMPAIGN_BACKUP_BYTES,
@@ -12,6 +13,8 @@ import {
   SM_CAMPAIGN_VILLAINS,
   SM_PROHIBITED_SETS,
   campaignStage,
+  aoaHealing,
+  aoaRewardOptions,
   defaultCampaignStage,
   gmwHealing,
   gmwMarketOptions,
@@ -49,6 +52,8 @@ import {
   type MgcRole,
 } from "./game/mutgen-campaign";
 import type {
+  AoaLaunchChoices,
+  AoaOfficialCampaign,
   Campaign,
   CampaignStage,
   GmwOfficialCampaign,
@@ -60,6 +65,12 @@ import type {
   SmOfficialCampaign,
 } from "./campaigns";
 import type { MtsCampaignRecord } from "./game/mts-campaign";
+import {
+  AOA_MISSIONS,
+  AOA_OVERSEERS,
+  PROFESSOR,
+  SEATTLE,
+} from "./game/aoa-campaign";
 import { readStorage } from "./browser-storage";
 import "./campaigns.css";
 
@@ -84,7 +95,7 @@ const CONDITION_HINTS: Record<string, string> = {
 };
 type RewardChoices = Record<number, string | boolean | null>;
 type CampaignRules =
-  "custom" | "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen";
+  "custom" | "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa";
 const OFFICIAL_NAMES = {
   rors: "The Rise of Red Skull",
   gmw: "The Galaxy's Most Wanted",
@@ -92,6 +103,7 @@ const OFFICIAL_NAMES = {
   sm: "Sinister Motives",
   next_evol: "NeXt Evolution",
   mut_gen: "Mutant Genesis",
+  aoa: "Age of Apocalypse",
 } as const;
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 /** A Mutant Genesis campaign role and its aspects. */
@@ -546,6 +558,155 @@ function NecCampaignLog({ c }: { c: Campaign }) {
 }
 
 /** Mutant Genesis's campaign log. */
+const AOA_REWARDS = [
+  ["upgrade", "Evacuate Survivors reward: an upgrade from any aspect"],
+  ["support", "Sabotage the Sea Wall reward: a support from any aspect"],
+  ["ally", "Find Lost Mutants reward: a campaign ally"],
+] as const;
+function AoaCampaignLog({ c }: { c: Campaign }) {
+  const o = c.official as AoaOfficialCampaign;
+  const log = o.log;
+  const result = (code: string) =>
+    log.missions[code] === "defeated"
+      ? "struck · defeated"
+      : log.missions[code] === "failed"
+        ? "struck · not defeated"
+        : "available";
+  return (
+    <details className="campaign-log" open>
+      <summary>Campaign log</summary>
+      <ul className="campaign-log-players">
+        {c.heroes.map((seat, i) => {
+          const p = log.players[i];
+          const cards = [p.upgrade, p.support, p.ally].filter(
+            (code): code is string => !!code,
+          );
+          return (
+            <li key={i}>
+              <strong>{heroName(seat.heroId)}</strong>
+              {o.expert && (
+                <span className="campaign-log-hp">
+                  {p.defeated
+                    ? "Defeated · rejoins by healing to full"
+                    : p.hp !== undefined
+                      ? `${p.hp} hit points`
+                      : "Full hit points"}
+                </span>
+              )}
+              <span className="campaign-log-hp">Rewards: {list(cards)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <dl className="campaign-log-facts campaign-log-boxes">
+        <dt>Mission side schemes</dt>
+        {AOA_MISSIONS.map((code) => (
+          <dd key={code}>
+            {log.missions[code] ? "☑" : "☐"} {cardName(code)} · {result(code)}
+          </dd>
+        ))}
+        <dd>☐ {cardName(PROFESSOR)} · En Sabah Nur</dd>
+      </dl>
+      <dl className="campaign-log-facts">
+        <dt>Available Overseers</dt>
+        <dd>
+          {list(AOA_OVERSEERS.filter((code) => !log.overseers.includes(code)))}
+        </dd>
+        <dt>Struck Overseers</dt>
+        <dd>{list(log.overseers)}</dd>
+      </dl>
+    </details>
+  );
+}
+/** Age of Apocalypse: the mission rewards' cards and Desperate Measures. */
+function AoaSetup({
+  c,
+  choices,
+  onChange,
+}: {
+  c: Campaign;
+  choices: AoaLaunchChoices;
+  onChange: (next: AoaLaunchChoices) => void;
+}) {
+  const o = c.official as AoaOfficialCampaign;
+  const seattle = o.log.missions[SEATTLE] === "defeated";
+  const rows = c.heroes.map((seat, i) => ({
+    seat,
+    i,
+    open: AOA_REWARDS.filter(
+      ([kind]) =>
+        !o.log.players[i][kind] && aoaRewardOptions(c, i, kind).length,
+    ),
+  }));
+  if (!seattle && rows.every((r) => !r.open.length)) return null;
+  const setReward = (
+    i: number,
+    kind: "upgrade" | "support" | "ally",
+    code: string,
+  ) => {
+    const rewards = c.heroes.map((_, j) => ({ ...choices.rewards?.[j] }));
+    if (code) rewards[i][kind] = code;
+    else delete rewards[i][kind];
+    onChange({ ...choices, rewards });
+  };
+  return (
+    <fieldset className="campaign-heal aoa-setup">
+      <legend>Campaign setup</legend>
+      {rows.map(({ seat, i, open }) => (
+        <div key={i} className="mgc-seat">
+          <strong>{heroName(seat.heroId)}</strong>
+          {open.map(([kind, label]) => (
+            <label key={kind} className="campaign-field">
+              {label}
+              <select
+                aria-label={`${heroName(seat.heroId)}: ${label}`}
+                value={choices.rewards?.[i]?.[kind] || ""}
+                onChange={(e) => setReward(i, kind, e.target.value)}
+              >
+                <option value="">Not chosen yet</option>
+                {aoaRewardOptions(c, i, kind)
+                  .filter(
+                    (x) =>
+                      kind !== "ally" ||
+                      !choices.rewards?.some(
+                        (r, j) => j !== i && r?.ally === x.code,
+                      ),
+                  )
+                  .map((x) => (
+                    <option key={x.code} value={x.code}>
+                      {x.name}
+                      {"aspect" in x && x.aspect
+                        ? ` · ${capital(x.aspect)}`
+                        : ""}
+                    </option>
+                  ))}
+              </select>
+              <small>
+                Included for the rest of the campaign, outside the deck size.
+              </small>
+            </label>
+          ))}
+          {seattle && (
+            <label className="campaign-import-choice">
+              <input
+                type="checkbox"
+                checked={choices.desperate?.[i] !== false}
+                onChange={(e) => {
+                  const desperate = c.heroes.map(
+                    (_, j) => choices.desperate?.[j] !== false,
+                  );
+                  desperate[i] = e.target.checked;
+                  onChange({ ...choices, desperate });
+                }}
+              />
+              Shuffle a copy of {cardName("45176")} into the deck
+            </label>
+          )}
+        </div>
+      ))}
+    </fieldset>
+  );
+}
 function MgcCampaignLog({ c }: { c: Campaign }) {
   const o = c.official as MgcOfficialCampaign;
   const log = o.log;
@@ -1007,7 +1168,7 @@ export function Campaigns({
     name: string,
     stages: CampaignStage[],
     official?: {
-      id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen";
+      id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa";
       expert: boolean;
     },
   ) => boolean;
@@ -1017,6 +1178,7 @@ export function Campaigns({
     kreeSupremacy?: boolean,
     scheme?: string,
     mgc?: MgcLaunchChoices,
+    aoa?: AoaLaunchChoices,
   ) => Promise<void>;
   onBuyMarket: (id: string, seat: number, code: string) => void;
   onSmReward: (id: string, choice: string | null) => void;
@@ -1043,6 +1205,9 @@ export function Campaigns({
   const [schemes, setSchemes] = useState<Record<string, string>>({});
   const [mgcChoices, setMgcChoices] = useState<
     Record<string, MgcLaunchChoices>
+  >({});
+  const [aoaChoices, setAoaChoices] = useState<
+    Record<string, AoaLaunchChoices>
   >({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1149,6 +1314,8 @@ export function Campaigns({
                     setStages(
                       MUT_GEN_CAMPAIGN_VILLAINS.map(defaultCampaignStage),
                     );
+                  if (value === "aoa")
+                    setStages(AOA_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                 }}
               >
                 <option value="custom">Standalone mission sequence</option>
@@ -1167,6 +1334,9 @@ export function Campaigns({
                 </option>
                 <option value="mut_gen">
                   Mutant Genesis · official campaign
+                </option>
+                <option value="aoa">
+                  Age of Apocalypse · official campaign
                 </option>
               </select>
             </label>
@@ -1234,6 +1404,18 @@ export function Campaigns({
                 />
                 Expert campaign: hit points carry over, and healing places an
                 acceleration token on the main scheme
+              </label>
+            )}
+            {rules === "aoa" && (
+              <label className="campaign-import-choice">
+                <input
+                  type="checkbox"
+                  checked={expertCampaign}
+                  onChange={(e) => setExpertCampaign(e.target.checked)}
+                />
+                Expert campaign: hit points carry over, healing places 3 threat
+                on the mission side scheme, and the ally searched during setup
+                shares a trait with your hero
               </label>
             )}
             <label className="campaign-field" hidden={rules !== "custom"}>
@@ -1545,6 +1727,9 @@ export function Campaigns({
             const sm = official?.id === "sm";
             const nec = official?.id === "next_evol";
             const mgcc = official?.id === "mut_gen";
+            const aoac = official?.id === "aoa";
+            const aoaHeal = c.heroes.map((_, i) => aoaHealing(c, i));
+            const aoaChoice = aoaChoices[c.id] || {};
             const mgcHeal = c.heroes.map((_, i) => mgcHealing(c, i));
             const mgcChoice = mgcChoices[c.id] || {};
             const mgcRoles = c.heroes.map(
@@ -1598,32 +1783,36 @@ export function Campaigns({
                 )}
                 {official?.status === "won" && (
                   <p role="status">
-                    {mgcc
-                      ? "Magneto is defeated: the heroes win the campaign!"
-                      : nec
-                        ? "Stryfe is defeated: the heroes win the campaign!"
-                        : sm
-                          ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
-                          : mts
-                            ? "Loki is defeated: the heroes win the campaign!"
-                            : gmw
-                              ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
-                              : "Hydra is defeated: the heroes win the campaign!"}
+                    {aoac
+                      ? "Protect the Professor is defeated: the heroes save Professor X and win the campaign!"
+                      : mgcc
+                        ? "Magneto is defeated: the heroes win the campaign!"
+                        : nec
+                          ? "Stryfe is defeated: the heroes win the campaign!"
+                          : sm
+                            ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
+                            : mts
+                              ? "Loki is defeated: the heroes win the campaign!"
+                              : gmw
+                                ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
+                                : "Hydra is defeated: the heroes win the campaign!"}
                   </p>
                 )}
                 {lost && (
                   <p role="status">
-                    {mgcc
-                      ? "Magneto rules the world with an iron fist: the campaign is lost."
-                      : nec
-                        ? "Stryfe escapes into the past: the expert campaign is lost."
-                        : sm
-                          ? "Venom Goblin takes control of New York City: the expert campaign is lost."
-                          : mts
-                            ? "Loki exerts his rule over all the universe: the expert campaign is lost."
-                            : gmw
-                              ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
-                              : "Red Skull conquers the world: the expert campaign is lost."}
+                    {aoac
+                      ? "The heroes failed to save Professor X: the campaign is lost."
+                      : mgcc
+                        ? "Magneto rules the world with an iron fist: the campaign is lost."
+                        : nec
+                          ? "Stryfe escapes into the past: the expert campaign is lost."
+                          : sm
+                            ? "Venom Goblin takes control of New York City: the expert campaign is lost."
+                            : mts
+                              ? "Loki exerts his rule over all the universe: the expert campaign is lost."
+                              : gmw
+                                ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
+                                : "Red Skull conquers the world: the expert campaign is lost."}
                   </p>
                 )}
                 <p>
@@ -1680,6 +1869,7 @@ export function Campaigns({
                 {sm && <SmCampaignLog c={c} />}
                 {nec && <NecCampaignLog c={c} />}
                 {mgcc && <MgcCampaignLog c={c} />}
+                {aoac && <AoaCampaignLog c={c} />}
                 {gmw && !active && !complete && (
                   <GmwMarket
                     key={`${c.id}:market:${c.attempts.length}`}
@@ -1908,6 +2098,46 @@ export function Campaigns({
                       )}
                     </fieldset>
                   )}
+                {!active &&
+                  !complete &&
+                  !waiting &&
+                  aoaHeal.some((h) => h !== "none") && (
+                    <fieldset className="campaign-heal">
+                      <legend>Before the next scenario</legend>
+                      {aoaHeal.map((h, i) =>
+                        h === "none" ? null : (
+                          <label key={i} className="campaign-import-choice">
+                            <input
+                              type="checkbox"
+                              checked={h === "required" || !!chosen[i]}
+                              disabled={h === "required"}
+                              onChange={(e) =>
+                                setHeal((all) => {
+                                  const next = [...(all[c.id] || [])];
+                                  next[i] = e.target.checked;
+                                  return { ...all, [c.id]: next };
+                                })
+                              }
+                            />
+                            {heroName(c.heroes[i].heroId)}: place 3 threat on
+                            the mission side scheme to heal to full hit points
+                            {h === "required"
+                              ? " (defeated in the last scenario)"
+                              : ""}
+                          </label>
+                        ),
+                      )}
+                    </fieldset>
+                  )}
+                {aoac && !active && !complete && (
+                  <AoaSetup
+                    c={c}
+                    choices={aoaChoice}
+                    onChange={(next) =>
+                      setAoaChoices((all) => ({ ...all, [c.id]: next }))
+                    }
+                  />
+                )}
                 {mgcc && !active && !complete && (
                   <MgcSetup
                     c={c}
@@ -1996,6 +2226,7 @@ export function Campaigns({
                                     : {}),
                                 }
                               : undefined,
+                            aoac ? aoaChoice : undefined,
                           );
                         } finally {
                           setBusy(false);

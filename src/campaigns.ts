@@ -59,6 +59,18 @@ import {
   type MgcCampaignSetup,
   type MgcRole,
 } from "./game/mutgen-campaign";
+import {
+  AOA_CAMPAIGN_ALLIES,
+  AOA_MISSIONS,
+  AOA_OVERSEERS,
+  EVACUATE,
+  LOST_MUTANTS,
+  PROFESSOR,
+  SABOTAGE,
+  SEATTLE,
+  aoaOutcome,
+  type AoaCampaignSetup,
+} from "./game/aoa-campaign";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -371,13 +383,61 @@ export interface MgcLaunchChoices {
    * (left out: not used). */
   captives?: Record<string, number>;
 }
+/** Age of Apocalypse's campaign: its five scenarios, in order. */
+export const AOA_CAMPAIGN_VILLAINS = [
+  "unus",
+  "four_horsemen",
+  "apocalypse",
+  "dark_beast",
+  "en_sabah_nur",
+] as const;
+export interface AoaCampaignPlayer {
+  /** Expert campaign: the remaining hit points recorded after the last win. */
+  hp?: number;
+  /** Expert campaign: defeated in the last win; this player rejoins the next
+   * scenario by placing 3 threat on the MISSION side scheme. */
+  defeated?: boolean;
+  /** Evacuate Survivors defeated: an upgrade from any aspect, included for
+   * the rest of the campaign. */
+  upgrade?: string;
+  /** Sabotage the Sea Wall defeated: a support from any aspect. */
+  support?: string;
+  /** Find Lost Mutants defeated: a campaign ally. */
+  ally?: string;
+}
+/** The campaign log of the Age of Apocalypse rulebook. */
+export interface AoaCampaignLog {
+  players: AoaCampaignPlayer[];
+  /** The MISSION side schemes struck from the log: defeated, or not. */
+  missions: Record<string, "defeated" | "failed">;
+  /** The OVERSEER minions struck from the log (defeated). */
+  overseers: string[];
+}
+export interface AoaOfficialCampaign {
+  id: "aoa";
+  /** The expert campaign's persistent damage. */
+  expert: boolean;
+  log: AoaCampaignLog;
+  /** Protect the Professor defeated in a won En Sabah Nur, or not. */
+  status?: "won" | "lost";
+}
+/** The players' choices when setting up an Age of Apocalypse scenario. */
+export interface AoaLaunchChoices {
+  /** The cards each player chooses once a mission's reward is earned (an
+   * upgrade, a support, a campaign ally); left out: not chosen yet. */
+  rewards?: { upgrade?: string; support?: string; ally?: string }[];
+  /** Liberate the Seattle Core defeated: whether each player shuffles a
+   * copy of Desperate Measures into their deck (default: yes). */
+  desperate?: boolean[];
+}
 export type OfficialCampaign =
   | RorsOfficialCampaign
   | GmwOfficialCampaign
   | MtsOfficialCampaign
   | SmOfficialCampaign
   | NecOfficialCampaign
-  | MgcOfficialCampaign;
+  | MgcOfficialCampaign
+  | AoaOfficialCampaign;
 export interface RorsOfficialCampaign {
   id: "rors";
   /** The expert campaign's persistent damage and obligations. */
@@ -601,7 +661,7 @@ export function createCampaign(input: {
   /** Play The Rise of Red Skull's, The Galaxy's Most Wanted's or The Mad
    * Titan's Shadow's official campaign rules. */
   official?: {
-    id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen";
+    id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa";
     expert: boolean;
   };
 }): Campaign {
@@ -625,90 +685,102 @@ export function createCampaign(input: {
     attempts: [],
     notes: "",
     game: null,
-    ...(input.official?.id === "mut_gen"
+    ...(input.official?.id === "aoa"
       ? {
           official: {
-            id: "mut_gen" as const,
+            id: "aoa" as const,
             expert: !!input.official.expert,
             log: {
-              players: input.heroes.map(() => ({
-                usedUpgrades: [],
-                lostAllies: [],
-              })),
-              defeated: [],
-              futurePast: [],
-              removedFuturePast: [],
-              captives: [],
+              players: input.heroes.map(() => ({})),
+              missions: {},
+              overseers: [],
             },
           },
         }
-      : input.official?.id === "next_evol"
+      : input.official?.id === "mut_gen"
         ? {
             official: {
-              id: "next_evol" as const,
+              id: "mut_gen" as const,
               expert: !!input.official.expert,
               log: {
-                players: input.heroes.map(() => ({})),
-                marauders: [],
-                schemes: {},
+                players: input.heroes.map(() => ({
+                  usedUpgrades: [],
+                  lostAllies: [],
+                })),
+                defeated: [],
+                futurePast: [],
+                removedFuturePast: [],
+                captives: [],
               },
             },
           }
-        : input.official?.id === "sm"
+        : input.official?.id === "next_evol"
           ? {
               official: {
-                id: "sm" as const,
+                id: "next_evol" as const,
                 expert: !!input.official.expert,
                 log: {
                   players: input.heroes.map(() => ({})),
-                  reputation: 0,
-                  communityService: [],
-                  osbornTech: [],
+                  marauders: [],
+                  schemes: {},
                 },
               },
             }
-          : input.official?.id === "mts"
+          : input.official?.id === "sm"
             ? {
                 official: {
-                  id: "mts" as const,
+                  id: "sm" as const,
                   expert: !!input.official.expert,
-                  log: { players: input.heroes.map(() => ({})), records: [] },
+                  log: {
+                    players: input.heroes.map(() => ({})),
+                    reputation: 0,
+                    communityService: [],
+                    osbornTech: [],
+                  },
                 },
               }
-            : input.official?.id === "gmw"
+            : input.official?.id === "mts"
               ? {
                   official: {
-                    id: "gmw" as const,
+                    id: "mts" as const,
                     expert: !!input.official.expert,
-                    log: {
-                      players: input.heroes.map(() => ({
-                        units: 0,
-                        market: [],
-                      })),
-                      collection: [],
-                      artifacts: [],
-                      headhunter: [],
-                    },
+                    log: { players: input.heroes.map(() => ({})), records: [] },
                   },
                 }
-              : input.official
+              : input.official?.id === "gmw"
                 ? {
                     official: {
-                      id: "rors" as const,
+                      id: "gmw" as const,
                       expert: !!input.official.expert,
                       log: {
                         players: input.heroes.map(() => ({
-                          obligations: [],
-                          rescued: [],
+                          units: 0,
+                          market: [],
                         })),
-                        experimental: [],
-                        engaged: [],
-                        removedAllies: [],
-                        removed: [],
+                        collection: [],
+                        artifacts: [],
+                        headhunter: [],
                       },
                     },
                   }
-                : {}),
+                : input.official
+                  ? {
+                      official: {
+                        id: "rors" as const,
+                        expert: !!input.official.expert,
+                        log: {
+                          players: input.heroes.map(() => ({
+                            obligations: [],
+                            rescued: [],
+                          })),
+                          experimental: [],
+                          engaged: [],
+                          removedAllies: [],
+                          removed: [],
+                        },
+                      },
+                    }
+                  : {}),
   };
   validateCampaign(result);
   return result;
@@ -894,6 +966,9 @@ export function launchCampaign(
     scheme?: string;
     /** Mutant Genesis: roles, role-building cards and Captive allies. */
     mgc?: MgcLaunchChoices;
+    /** Age of Apocalypse: the mission rewards' cards and Desperate
+     * Measures. */
+    aoa?: AoaLaunchChoices;
     random?: () => number;
   } = {},
 ): Campaign {
@@ -966,41 +1041,47 @@ export function launchCampaign(
       },
     };
   }
+  // Age of Apocalypse: the reward cards chosen now are recorded for the
+  // rest of the campaign.
+  if (c.official?.id === "aoa" && options.aoa?.rewards)
+    c = aoaRecordRewards(c, options.aoa.rewards);
   const campaign =
-    c.official?.id === "mut_gen"
-      ? mgcCampaignSetup(
-          c,
-          stage,
-          options.heal || [],
-          options.mgc || {},
-          options.random || Math.random,
-        )
-      : c.official?.id === "next_evol"
-        ? necCampaignSetup(c, stage, options.heal || [])
-        : c.official?.id === "sm"
-          ? smCampaignSetup(
-              c,
-              stage,
-              options.heal || [],
-              options.random || Math.random,
-            )
-          : c.official?.id === "mts"
-            ? mtsCampaignSetup(c, stage, options.heal || [])
-            : c.official?.id === "gmw"
-              ? gmwCampaignSetup(
-                  c,
-                  stage,
-                  options.heal || [],
-                  !!options.kreeSupremacy,
-                )
-              : c.official
-                ? rorsCampaignSetup(
+    c.official?.id === "aoa"
+      ? aoaCampaignSetup(c, stage, options.heal || [], options.aoa || {})
+      : c.official?.id === "mut_gen"
+        ? mgcCampaignSetup(
+            c,
+            stage,
+            options.heal || [],
+            options.mgc || {},
+            options.random || Math.random,
+          )
+        : c.official?.id === "next_evol"
+          ? necCampaignSetup(c, stage, options.heal || [])
+          : c.official?.id === "sm"
+            ? smCampaignSetup(
+                c,
+                stage,
+                options.heal || [],
+                options.random || Math.random,
+              )
+            : c.official?.id === "mts"
+              ? mtsCampaignSetup(c, stage, options.heal || [])
+              : c.official?.id === "gmw"
+                ? gmwCampaignSetup(
                     c,
                     stage,
                     options.heal || [],
-                    options.random || Math.random,
+                    !!options.kreeSupremacy,
                   )
-                : undefined;
+                : c.official
+                  ? rorsCampaignSetup(
+                      c,
+                      stage,
+                      options.heal || [],
+                      options.random || Math.random,
+                    )
+                  : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -1051,17 +1132,19 @@ export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
   };
   const result =
     finished && next.official
-      ? next.official.id === "mut_gen"
-        ? applyMgcResult(next, game)
-        : next.official.id === "next_evol"
-          ? applyNecResult(next, game)
-          : next.official.id === "sm"
-            ? applySmResult(next, game)
-            : next.official.id === "mts"
-              ? applyMtsResult(next, game)
-              : next.official.id === "gmw"
-                ? applyGmwResult(next, game)
-                : applyRorsResult(next, game)
+      ? next.official.id === "aoa"
+        ? applyAoaResult(next, game)
+        : next.official.id === "mut_gen"
+          ? applyMgcResult(next, game)
+          : next.official.id === "next_evol"
+            ? applyNecResult(next, game)
+            : next.official.id === "sm"
+              ? applySmResult(next, game)
+              : next.official.id === "mts"
+                ? applyMtsResult(next, game)
+                : next.official.id === "gmw"
+                  ? applyGmwResult(next, game)
+                  : applyRorsResult(next, game)
       : next;
   validateCampaign(result);
   return result;
@@ -1571,22 +1654,25 @@ function validateOfficialCampaign(c: Campaign) {
         o.id === "mts" ||
         o.id === "sm" ||
         o.id === "next_evol" ||
-        o.id === "mut_gen") &&
+        o.id === "mut_gen" ||
+        o.id === "aoa") &&
       typeof o.expert === "boolean",
     "Unsupported official campaign.",
   );
   const villains =
-    o.id === "mut_gen"
-      ? MUT_GEN_CAMPAIGN_VILLAINS
-      : o.id === "next_evol"
-        ? NEXT_EVOL_CAMPAIGN_VILLAINS
-        : o.id === "sm"
-          ? SM_CAMPAIGN_VILLAINS
-          : o.id === "mts"
-            ? MTS_CAMPAIGN_VILLAINS
-            : o.id === "gmw"
-              ? GMW_CAMPAIGN_VILLAINS
-              : RORS_CAMPAIGN_VILLAINS;
+    o.id === "aoa"
+      ? AOA_CAMPAIGN_VILLAINS
+      : o.id === "mut_gen"
+        ? MUT_GEN_CAMPAIGN_VILLAINS
+        : o.id === "next_evol"
+          ? NEXT_EVOL_CAMPAIGN_VILLAINS
+          : o.id === "sm"
+            ? SM_CAMPAIGN_VILLAINS
+            : o.id === "mts"
+              ? MTS_CAMPAIGN_VILLAINS
+              : o.id === "gmw"
+                ? GMW_CAMPAIGN_VILLAINS
+                : RORS_CAMPAIGN_VILLAINS;
   requireValue(
     c.stages.length === villains.length &&
       c.stages.every((s, i) => s.villainId === villains[i]),
@@ -1622,6 +1708,10 @@ function validateOfficialCampaign(c: Campaign) {
   }
   if (o.id === "mut_gen") {
     validateMgcLog(c, o, codes);
+    return;
+  }
+  if (o.id === "aoa") {
+    validateAoaLog(c, o, codes);
     return;
   }
   const log = o.log;
@@ -2592,6 +2682,221 @@ function validateMgcLog(
       log.futurePast.every((code) => !log.removedFuturePast.includes(code)) &&
       (log.jubilee === undefined || typeof log.jubilee === "boolean") &&
       codes(log.captives, CAPTIVE_ALLIES),
+    "Invalid campaign log.",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Age of Apocalypse's official campaign
+// ---------------------------------------------------------------------------
+
+/** Expert campaign, before scenarios 2–5: a wounded player may place 3
+ * threat on the MISSION side scheme to heal to full ("optional"); a player
+ * defeated in the last win rejoins that way ("required"). */
+export function aoaHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "required" {
+  const o = c.official;
+  if (o?.id !== "aoa" || !o.expert || campaignStage(c) === 0) return "none";
+  const p = o.log.players[seat];
+  if (p.defeated || p.hp === undefined) return "required";
+  return p.hp < baseHP(c.heroes[seat].heroId) ? "optional" : "none";
+}
+const AOA_ASPECTS: Aspect[] = [
+  "aggression",
+  "justice",
+  "leadership",
+  "protection",
+];
+/** The cards a player may choose once a mission's reward is earned:
+ * Evacuate Survivors, an upgrade from any aspect; Sabotage the Sea Wall, a
+ * support from any aspect; Find Lost Mutants, a campaign ally no other
+ * player chose. Empty until that mission is defeated. */
+export function aoaRewardOptions(
+  c: Campaign,
+  seat: number,
+  kind: "upgrade" | "support" | "ally",
+): { code: string; name: string; aspect?: string }[] {
+  const o = c.official;
+  if (o?.id !== "aoa") return [];
+  const mission =
+    kind === "upgrade"
+      ? EVACUATE
+      : kind === "support"
+        ? SABOTAGE
+        : LOST_MUTANTS;
+  if (o.log.missions[mission] !== "defeated") return [];
+  if (kind === "ally")
+    return AOA_CAMPAIGN_ALLIES.filter(
+      (code) => !o.log.players.some((p, i) => i !== seat && p.ally === code),
+    ).map((code) => ({ code, name: card(code)!.name }));
+  const heroId = c.heroes[seat].heroId;
+  const seen = new Set<string>();
+  return AOA_ASPECTS.flatMap((aspect) =>
+    deckOptions(heroId, aspect, [aspect])
+      .filter((x) => x.faction_code === aspect && x.type_code === kind)
+      .map((x) => ({ code: x.code, name: x.name, aspect })),
+  )
+    .filter((x) => !seen.has(x.code) && (seen.add(x.code), true))
+    .sort(
+      (a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code),
+    );
+}
+/** Record the reward cards chosen now (each player chooses each reward
+ * once). */
+function aoaRecordRewards(
+  c: Campaign,
+  rewards: NonNullable<AoaLaunchChoices["rewards"]>,
+): Campaign {
+  const o = c.official as AoaOfficialCampaign;
+  const players = structuredClone(o.log.players);
+  rewards.forEach((choice, i) => {
+    const p = players[i];
+    if (!p || !choice) return;
+    for (const kind of ["upgrade", "support", "ally"] as const) {
+      const code = choice[kind];
+      if (!code || p[kind]) continue;
+      requireValue(
+        aoaRewardOptions(
+          { ...c, official: { ...o, log: { ...o.log, players } } },
+          i,
+          kind,
+        ).some((x) => x.code === code),
+        "Choose a reward card the campaign log allows.",
+      );
+      p[kind] = code;
+    }
+  });
+  return { ...c, official: { ...o, log: { ...o.log, players } } };
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * choices. */
+export function aoaCampaignSetup(
+  c: Campaign,
+  stage: number,
+  heal: boolean[],
+  choices: AoaLaunchChoices,
+): AoaCampaignSetup {
+  const o = c.official as AoaOfficialCampaign;
+  const log = o.log;
+  return {
+    campaign: "aoa",
+    expert: o.expert,
+    stage,
+    missions: AOA_MISSIONS.filter((code) => !log.missions[code]),
+    overseers: AOA_OVERSEERS.filter((code) => !log.overseers.includes(code)),
+    ...(log.missions[SABOTAGE] === "failed" ? { seaWall: true } : {}),
+    seats: c.heroes.map((_, i) => {
+      const p = log.players[i];
+      const healing = aoaHealing(c, i);
+      const healed =
+        healing === "required" || (healing === "optional" && !!heal[i]);
+      const hp = o.expert && stage > 0 && !healed ? p.hp : undefined;
+      const cards = [p.upgrade, p.support, p.ally].filter(
+        (code): code is string => !!code,
+      );
+      return {
+        ...(hp !== undefined ? { hp } : {}),
+        ...(healed ? { heal: true } : {}),
+        ...(log.missions[SEATTLE] === "defeated" &&
+        choices.desperate?.[i] !== false
+          ? { desperate: true }
+          : {}),
+        ...(log.missions[EVACUATE] === "failed" ? { refugees: true } : {}),
+        ...(cards.length ? { cards } : {}),
+      };
+    }),
+  };
+}
+/** A finished game of the campaign: a win follows the scenario's victory
+ * instructions; a loss can be retried with no penalty. */
+function applyAoaResult(c: Campaign, game: GameState): Campaign {
+  const o = c.official as AoaOfficialCampaign;
+  const stage = game.campaign!.stage;
+  if (game.phase === "lost") return c;
+  const outcome = aoaOutcome(game);
+  const log = structuredClone(o.log);
+  // Strike the MISSION side scheme; Protect the Professor decides the
+  // campaign.
+  if (outcome.mission && outcome.mission !== PROFESSOR)
+    log.missions[outcome.mission] = outcome.missionDefeated
+      ? "defeated"
+      : "failed";
+  if (
+    outcome.overseer &&
+    outcome.overseerDefeated &&
+    !log.overseers.includes(outcome.overseer)
+  )
+    log.overseers.push(outcome.overseer);
+  if (o.expert)
+    log.players.forEach((p, i) => {
+      // A defeated player skips the victory instructions.
+      if (outcome.defeatedPlayers[i]) {
+        delete p.hp;
+        p.defeated = true;
+        return;
+      }
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    });
+  return {
+    ...c,
+    official: {
+      id: "aoa",
+      expert: o.expert,
+      log,
+      ...(stage === 4
+        ? {
+            status: outcome.missionDefeated
+              ? ("won" as const)
+              : ("lost" as const),
+          }
+        : {}),
+    },
+  };
+}
+function validateAoaLog(
+  c: Campaign,
+  o: AoaOfficialCampaign,
+  codes: (list: unknown, allowed: readonly string[]) => boolean,
+) {
+  const log = o.log;
+  const stage = campaignStage(c);
+  const missions =
+    log && log.missions && typeof log.missions === "object"
+      ? Object.entries(log.missions)
+      : [];
+  const allies = (log?.players || []).map((p) => p?.ally).filter(Boolean);
+  requireValue(
+    log &&
+      Array.isArray(log.players) &&
+      log.players.length === c.heroes.length &&
+      log.players.every(
+        (p) =>
+          p &&
+          (p.hp === undefined ||
+            (Number.isInteger(p.hp) && p.hp >= 1 && p.hp <= 99)) &&
+          (p.defeated === undefined || typeof p.defeated === "boolean") &&
+          (p.upgrade === undefined ||
+            card(p.upgrade)?.type_code === "upgrade") &&
+          (p.support === undefined ||
+            card(p.support)?.type_code === "support") &&
+          (p.ally === undefined || includes(AOA_CAMPAIGN_ALLIES, p.ally)),
+      ) &&
+      new Set(allies).size === allies.length &&
+      !Array.isArray(log.missions) &&
+      missions.length <= Math.min(stage, 4) &&
+      missions.every(
+        ([code, result]) =>
+          includes(AOA_MISSIONS, code) &&
+          (result === "defeated" || result === "failed"),
+      ) &&
+      codes(log.overseers, AOA_OVERSEERS) &&
+      log.overseers.length <= stage,
     "Invalid campaign log.",
   );
 }

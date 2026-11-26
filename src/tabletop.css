@@ -1850,3 +1850,30 @@ button.table-pile:hover .pile-face {
     font-size: 18px;
   }
 }
+/* Age of Apocalypse campaign: the mission area on the table. */
+.aoa-mission-area {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.5rem;
+  border: 1px dashed var(--line, rgba(255, 255, 255, 0.25));
+  border-radius: 10px;
+}
+.aoa-mission-area .table-group-label {
+  flex-basis: 100%;
+}
+.aoa-mission-scheme,
+.aoa-mission-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 11rem;
+  font-size: 0.8rem;
+}
+.aoa-mission-card .scheme-card {
+  max-width: 8rem;
+}
+.aoa-mission-result {
+  margin: 0;
+}

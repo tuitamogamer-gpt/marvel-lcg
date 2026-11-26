@@ -350,6 +350,9 @@ export interface GameState {
   necCampaign?: import("./next-evol-campaign.js").NecCampaignState;
   /** The Mutant Genesis campaign's state for this game. */
   mutgenCampaign?: import("./mutgen-campaign.js").MgcCampaignState;
+  /** The Age of Apocalypse campaign: the mission area and this game's
+   * campaign setup. */
+  aoaCampaign?: import("./aoa-campaign.js").AoaCampaignState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */
