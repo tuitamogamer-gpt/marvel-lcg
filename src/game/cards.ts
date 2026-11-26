@@ -70,6 +70,12 @@ import {
   lukeCageMaxHP,
 } from "./luke-cage.js";
 import { jessicaJonesHealth, jessicaJonesHeroStats } from "./jessica-jones.js";
+import {
+  rorsCampaignHandSize,
+  rorsCampaignHeroStats,
+  rorsCampaignMaxHP,
+  rorsCampaignRecover,
+} from "./rors-campaign.js";
 import { extremeRiskHandSize } from "./extreme-risk.js";
 import { growingStrongHealth } from "./growing-strong.js";
 import { warlockStats } from "./warlock.js";
@@ -2755,6 +2761,8 @@ export function maxHP(s: GameState) {
     winterMaxHP(s) +
     // Heroic Conditioning.
     wonderMaxHP(s) +
+    // The Rise of Red Skull campaign's Condition upgrades.
+    rorsCampaignMaxHP(s) +
     // Nemean Lion Skin, Shield of Perseus and Sword of Peleus.
     herculesMaxHP(s) +
     // Black Belt.
@@ -2811,20 +2819,23 @@ const silkCwhStats = <
   s: GameState,
   stats: T,
 ): T =>
-  jessicaJonesHeroStats(
+  rorsCampaignHeroStats(
     s,
-    lukeCageHeroStats(
+    jessicaJonesHeroStats(
       s,
-      herculesHeroStats(
+      lukeCageHeroStats(
         s,
-        wonderHeroStats(
+        herculesHeroStats(
           s,
-          falconHeroStats(
+          wonderHeroStats(
             s,
-            bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
-            () =>
-              aerial(s) ||
-              (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+            falconHeroStats(
+              s,
+              bpsHeroStats(s, silkHeroStats(s, cwhHeroStats(s, stats))),
+              () =>
+                aerial(s) ||
+                (heroCard(s).traits || "").split(/\.\s*/).includes("Aerial"),
+            ),
           ),
         ),
       ),
@@ -3013,7 +3024,9 @@ export function heroStats(s: GameState) {
         visionAlterStats(s).recover +
         sinisterPlayerPackIdentityModifiers(s, { isTextBlank }).recover +
         // Jarvis: +2 REC until the end of the phase.
-        wonderRecover(s),
+        wonderRecover(s) +
+        // Recovery Upgrade (The Rise of Red Skull campaign).
+        rorsCampaignRecover(s),
     }),
   );
 }
@@ -3052,9 +3065,15 @@ export function handSize(s: GameState) {
         mojoGenreHandSize(s) +
         stryfeHandSize(s);
   // Playing for Keeps: each identity gets +1 hand size.
-  return novaHandSize(s, base + deadpoolHandBonus(s) + extremeRiskHandSize(s), {
-    isTextBlank,
-  });
+  // Martial Law (The Rise of Red Skull's expert campaign).
+  return novaHandSize(
+    s,
+    base +
+      deadpoolHandBonus(s) +
+      extremeRiskHandSize(s) +
+      rorsCampaignHandSize(s),
+    { isTextBlank },
+  );
 }
 /** Printed encounter attachment modifiers apply to their attached enemy.
  * Player cards attached as resources retain their physical printed values,

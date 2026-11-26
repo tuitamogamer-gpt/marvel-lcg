@@ -165,3 +165,88 @@
     align-items: flex-start;
   }
 }
+/* The Rise of Red Skull's official campaign. */
+.campaign-official {
+  margin: -6px 0 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #2f6d3a;
+}
+.campaign-log {
+  border: 1px solid #ccd1d9;
+  border-radius: 6px;
+  padding: 4px 16px 12px;
+  margin: 16px 0;
+  background: #f7f3e8;
+}
+.campaign-log-players {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.campaign-log-players li {
+  border-left: 3px solid #2f6d3a;
+  padding-left: 12px;
+  min-width: 0;
+}
+.campaign-log-hp {
+  display: block;
+  font-size: 13px;
+  color: #48566b;
+}
+.campaign-log dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.campaign-log dt {
+  color: #48566b;
+}
+.campaign-log dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.campaign-log-facts {
+  border-top: 1px solid #ccd1d9;
+  padding-top: 10px;
+  margin-top: 12px !important;
+}
+.campaign-rewards,
+.campaign-heal {
+  border: 2px solid #2f6d3a;
+  border-radius: 6px;
+  padding: 12px 16px;
+  margin: 16px 0;
+  background: #f1f8f1;
+  min-width: 0;
+}
+.campaign-rewards h4 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+.campaign-heal legend {
+  font-weight: 700;
+  padding: 0 4px;
+}
+@media (max-width: 480px) {
+  .campaign-log dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .campaign-log dt {
+    margin-top: 6px;
+  }
+}
+.campaign-deck-update {
+  margin: 16px 0;
+  font-size: 14px;
+}
+.campaign-deck-update p {
+  margin: 0 0 8px;
+}

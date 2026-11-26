@@ -6,8 +6,18 @@ import {
   deckCodes,
   scenarioModules,
 } from "./game/cards";
-import { deckErrors } from "./game/decks";
+import { deckErrors, deckOptions, deckSizeFor } from "./game/decks";
 import { newGame } from "./game/engine";
+import {
+  RORS_BASIC_UPGRADES,
+  RORS_CAPTIVE_ALLIES,
+  RORS_EXPERIMENTAL_WEAPONS,
+  RORS_EXPERT_OBLIGATIONS,
+  RORS_IMPROVED_UPGRADES,
+  RORS_TECH_UPGRADES,
+  rorsCampaignOutcome,
+  type RorsCampaignSetup,
+} from "./game/rors-campaign";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -38,6 +48,57 @@ export interface CampaignAttempt {
   finishedAt: string;
   delayCounters?: number;
 }
+/** The Rise of Red Skull campaign's five scenarios, in order. */
+export const RORS_CAMPAIGN_VILLAINS = [
+  "crossbones",
+  "absorbing_man",
+  "taskmaster",
+  "zola",
+  "red_skull",
+] as const;
+/** A deck's minimum size; a deck that loses an ally below it gains a card. */
+const MIN_DECK_SIZE = 40;
+export interface RorsCampaignPlayer {
+  /** Expert campaign: the remaining hit points recorded after the last win. */
+  hp?: number;
+  /** Expert campaign: defeated in the last win; this player rejoins at full
+   * hit points by adding an obligation. */
+  defeated?: boolean;
+  /** Expert campaign: the obligations from this player's Expert Campaign Set
+   * in their deck. */
+  obligations: string[];
+  /** The Tech upgrade chosen after Crossbones. */
+  tech?: string;
+  /** The Basic (or, after Zola, Improved) Condition upgrade. */
+  condition?: string;
+  /** Allies rescued from Taskmaster's encounter set. */
+  rescued: string[];
+}
+/** The campaign log on the rulebook's back cover. */
+export interface RorsCampaignLog {
+  players: RorsCampaignPlayer[];
+  /** Crossbones: Experimental Weapons added to the encounter deck. */
+  experimental: string[];
+  /** Absorbing Man: delay counters on the main scheme. */
+  delay?: number;
+  /** Zola: the seats engaged with an enemy. */
+  engaged: number[];
+  /** Zola: allies removed from the campaign by Hydra Prison. */
+  removedAllies: { seat: number; code: string }[];
+  /** Campaign cards removed from the campaign log. */
+  removed: string[];
+}
+export type RorsCampaignReward = "tech" | "basic" | "improved";
+export interface OfficialCampaign {
+  id: "rors";
+  /** The expert campaign's persistent damage and obligations. */
+  expert: boolean;
+  log: RorsCampaignLog;
+  /** Victory instructions waiting for the players' choices. */
+  pending?: { kind: RorsCampaignReward; seats: number[] };
+  /** Every scenario won, or the expert campaign lost to Red Skull. */
+  status?: "won" | "lost";
+}
 export interface Campaign {
   version: 1;
   id: string;
@@ -51,6 +112,8 @@ export interface Campaign {
   notes: string;
   /** The only active table, saved atomically with its campaign journal. */
   game: GameState | null;
+  /** An official campaign's rules and log. */
+  official?: OfficialCampaign;
 }
 function requireValue(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
@@ -242,6 +305,8 @@ export function createCampaign(input: {
   stages: CampaignStage[];
   difficulty: "standard" | "expert";
   heroic?: number;
+  /** Play The Rise of Red Skull's official campaign rules. */
+  official?: { id: "rors"; expert: boolean };
 }): Campaign {
   const result: Campaign = {
     version: 1,
@@ -263,6 +328,24 @@ export function createCampaign(input: {
     attempts: [],
     notes: "",
     game: null,
+    ...(input.official
+      ? {
+          official: {
+            id: "rors" as const,
+            expert: !!input.official.expert,
+            log: {
+              players: input.heroes.map(() => ({
+                obligations: [],
+                rescued: [],
+              })),
+              experimental: [],
+              engaged: [],
+              removedAllies: [],
+              removed: [],
+            },
+          },
+        }
+      : {}),
   };
   validateCampaign(result);
   return result;
@@ -302,7 +385,7 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
     new Set(c.heroes.map((s) => s?.heroId)).size === c.heroes.length,
     "Each hero may join once.",
   );
-  for (const seat of c.heroes) {
+  for (const [index, seat] of c.heroes.entries()) {
     requireValue(
       seat &&
         HEROES.some((h) => h.id === seat.heroId) &&
@@ -320,14 +403,17 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
           seat.deckAspects.every((a) => ASPECTS.some((x) => x.id === a))),
       "Invalid deck aspects.",
     );
+    // An ally removed from the campaign no longer counts against its deck's
+    // composition; only the minimum size can require a replacement card.
     const errors = deckErrors(
       seat.heroId,
       seat.aspect,
-      seat.deckCards,
+      [...seat.deckCards, ...rorsRemovedAllies(c, index)],
       seat.deckAspects,
     );
     requireValue(!errors.length, errors[0]);
   }
+  validateOfficialCampaign(c);
   requireValue(
     Array.isArray(c.stages) && c.stages.length >= 1 && c.stages.length <= 12,
     "Choose 1–12 campaign missions.",
@@ -416,9 +502,13 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
         g.players.every(
           (s, i) =>
             s.heroId === c.heroes[i].heroId &&
-            s.aspect === c.heroes[i].aspect &&
-            JSON.stringify(s.deckCards) ===
-              JSON.stringify(c.heroes[i].deckCards),
+            // Between an official campaign's scenarios, decks and aspects can
+            // change after the finished table (deck customization, an ally
+            // removed from the campaign).
+            ((!!c.official && ["won", "lost"].includes(g.phase)) ||
+              (s.aspect === c.heroes[i].aspect &&
+                JSON.stringify(s.deckCards) ===
+                  JSON.stringify(c.heroes[i].deckCards))),
         ),
       "The campaign team changed.",
     );
@@ -426,10 +516,26 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
   }
 }
 /** Starting another attempt is only legal after the previous one has finished. */
-export function launchCampaign(c: Campaign, pacing: Pacing): Campaign {
+export function launchCampaign(
+  c: Campaign,
+  pacing: Pacing,
+  options: {
+    /** Expert campaign: each player heals to full by adding an obligation. */
+    heal?: boolean[];
+    random?: () => number;
+  } = {},
+): Campaign {
   validateCampaign(c);
   const stage = campaignStage(c);
   requireValue(stage < c.stages.length, "This campaign is complete.");
+  if (c.official) {
+    requireValue(!c.official.status, "This campaign is over.");
+    requireValue(!c.official.pending, "Choose the campaign rewards first.");
+    requireValue(
+      c.heroes.every((_, i) => !rorsDeckNeedsCard(c, i)),
+      "Add a card to each deck that lost an ally.",
+    );
+  }
   requireValue(
     !c.game || ["won", "lost"].includes(c.game.phase),
     "Resume the current campaign mission first.",
@@ -439,6 +545,14 @@ export function launchCampaign(c: Campaign, pacing: Pacing): Campaign {
     "This campaign's attempt limit has been reached.",
   );
   const setup = c.stages[stage];
+  const campaign = c.official
+    ? rorsCampaignSetup(
+        c,
+        stage,
+        options.heal || [],
+        options.random || Math.random,
+      )
+    : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -448,6 +562,7 @@ export function launchCampaign(c: Campaign, pacing: Pacing): Campaign {
     heroic: c.heroic,
     guided: true,
     pacing,
+    ...(campaign ? { campaign } : {}),
   });
   game.accountMission = {
     id: crypto.randomUUID(),
@@ -486,8 +601,407 @@ export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
         ]
       : c.attempts,
   };
+  const result = finished && next.official ? applyRorsResult(next, game) : next;
+  validateCampaign(result);
+  return result;
+}
+// ---------------------------------------------------------------------------
+// The Rise of Red Skull's official campaign
+// ---------------------------------------------------------------------------
+
+const baseHP = (heroId: string) =>
+  card(HEROES.find((h) => h.id === heroId)!.code).health!;
+const includes = (list: readonly string[], code: unknown) =>
+  typeof code === "string" && list.includes(code);
+/** The allies Hydra Prison removed from this seat's deck. */
+export function rorsRemovedAllies(c: Campaign, seat: number): string[] {
+  return (c.official?.log.removedAllies || [])
+    .filter((a) => a.seat === seat)
+    .map((a) => a.code);
+}
+/** A deck that lost an ally below the minimum size must gain a card. */
+export function rorsDeckNeedsCard(c: Campaign, seat: number): boolean {
+  return (
+    rorsRemovedAllies(c, seat).length > 0 &&
+    deckSizeFor(c.heroes[seat].deckCards) < MIN_DECK_SIZE
+  );
+}
+/** The cards that can replace an ally removed from the campaign. */
+export function rorsDeckCardOptions(c: Campaign, seat: number): string[] {
+  const s = c.heroes[seat];
+  const removed = rorsRemovedAllies(c, seat);
+  return [...new Set(deckOptions(s.heroId, s.aspect).map((x) => x.code))]
+    .filter(
+      (code) =>
+        !removed.includes(code) &&
+        !deckErrors(
+          s.heroId,
+          s.aspect,
+          [...s.deckCards, code, ...removed],
+          s.deckAspects,
+        ).length,
+    )
+    .slice(0, 200);
+}
+/** Between scenarios each player may change aspects and deck contents
+ * (deck customization rules); their identity stays the same. Each seat whose
+ * hero is in the given team takes that team's deck, without the allies
+ * removed from the campaign. */
+export function updateRorsDecks(
+  c: Campaign,
+  team: {
+    heroId: string;
+    aspect: Aspect;
+    deckCards?: string[];
+    deckAspects?: Aspect[];
+  }[],
+): Campaign {
+  requireValue(c.official, "Only an official campaign changes decks.");
+  requireValue(!c.official.status, "This campaign is over.");
+  requireValue(
+    !c.game || ["won", "lost"].includes(c.game.phase),
+    "Finish the current mission first.",
+  );
+  let changed = 0;
+  const heroes = c.heroes.map((seat, i) => {
+    const next = team.find((t) => t.heroId === seat.heroId);
+    if (!next) return seat;
+    changed++;
+    const removed = [...rorsRemovedAllies(c, i)];
+    const deckCards = [
+      ...(next.deckCards ||
+        deckCodes(next.heroId, next.aspect, next.deckAspects)),
+    ].filter((code) => {
+      const k = removed.indexOf(code);
+      if (k < 0) return true;
+      removed.splice(k, 1);
+      return false;
+    });
+    return {
+      heroId: seat.heroId,
+      aspect: next.aspect,
+      deckCards,
+      ...(next.deckAspects ? { deckAspects: [...next.deckAspects] } : {}),
+    };
+  });
+  requireValue(changed > 0, "Select one of this campaign's heroes in Play.");
+  const next = { ...c, heroes };
   validateCampaign(next);
   return next;
+}
+/** Add a card to a deck that lost an ally below the minimum size. */
+export function addRorsDeckCard(
+  c: Campaign,
+  seat: number,
+  code: string,
+): Campaign {
+  requireValue(
+    rorsDeckNeedsCard(c, seat),
+    "This deck does not need another card.",
+  );
+  const heroes = structuredClone(c.heroes);
+  heroes[seat].deckCards.push(code);
+  const next = { ...c, heroes };
+  validateCampaign(next);
+  return next;
+}
+/** The extra hit points of each Condition upgrade. */
+const CONDITION_HP: Record<string, number> = {
+  "04159": 2,
+  "04160": 1,
+  "04161": 3,
+  "04162": 4,
+};
+/** An identity's full hit points, its Condition upgrade included. */
+export function rorsFullHP(c: Campaign, seat: number): number {
+  const condition = c.official?.log.players[seat]?.condition;
+  return (
+    baseHP(c.heroes[seat].heroId) +
+    (condition ? CONDITION_HP[condition.slice(0, 5)] || 0 : 0)
+  );
+}
+/** Expert campaign: whether this player may (or, after being defeated, must)
+ * heal to full by adding a random obligation before the next scenario. */
+export function rorsHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "required" {
+  const o = c.official;
+  if (!o?.expert || campaignStage(c) === 0) return "none";
+  const p = o.log.players[seat];
+  if (p.obligations.length >= RORS_EXPERT_OBLIGATIONS.length) return "none";
+  if (p.defeated || p.hp === undefined) return "required";
+  return p.hp < rorsFullHP(c, seat) ? "optional" : "none";
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * setup choices. */
+export function rorsCampaignSetup(
+  c: Campaign,
+  stage: number,
+  heal: boolean[],
+  random: () => number,
+): RorsCampaignSetup {
+  const o = c.official!;
+  const log = o.log;
+  return {
+    campaign: "rors",
+    expert: o.expert,
+    seats: c.heroes.map((_, i) => {
+      const p = log.players[i];
+      const obligations = [...p.obligations];
+      const healing = rorsHealing(c, i);
+      let hp = o.expert && stage > 0 ? p.hp : undefined;
+      if (healing === "required" || (healing === "optional" && heal[i])) {
+        const left = RORS_EXPERT_OBLIGATIONS.filter(
+          (code) => !obligations.includes(code),
+        );
+        obligations.push(left[Math.floor(random() * left.length)]);
+        hp = undefined;
+      }
+      return {
+        cards: [
+          ...(p.tech ? [p.tech] : []),
+          ...(p.condition ? [p.condition] : []),
+          ...p.rescued,
+        ],
+        obligations,
+        ...(hp !== undefined ? { hp } : {}),
+        ...(rorsRemovedAllies(c, i).length
+          ? { removedCards: rorsRemovedAllies(c, i) }
+          : {}),
+      };
+    }),
+    experimental: stage > 0 ? [...log.experimental] : [],
+    mainSchemeThreat:
+      stage === 4 ? (log.delay || 0) * (o.expert ? c.heroes.length : 1) : 0,
+    dealEncounter: stage === 4 && o.expert ? [...log.engaged] : [],
+  };
+}
+/** A finished official game: a win follows the scenario's victory
+ * instructions; a loss can be retried, except Red Skull in an expert
+ * campaign. */
+function applyRorsResult(c: Campaign, game: GameState): Campaign {
+  const o = c.official!;
+  const stage = game.campaign!.stage;
+  if (game.phase === "lost")
+    return o.expert && stage === 4
+      ? { ...c, official: { ...o, status: "lost" } }
+      : c;
+  const outcome = rorsCampaignOutcome(game);
+  const setup = game.rorsCampaign?.setup;
+  const log = structuredClone(o.log);
+  const heroes = structuredClone(c.heroes);
+  const active = (i: number) => !outcome.defeated[i];
+  log.players.forEach((p, i) => {
+    // Obligations added during setup stay in the deck.
+    if (setup?.seats[i]) p.obligations = [...setup.seats[i].obligations];
+    // A Tech upgrade used this game left the campaign log.
+    for (const code of outcome.removed[i] || []) {
+      if (p.tech === code) delete p.tech;
+      if (!log.removed.includes(code)) log.removed.push(code);
+    }
+    if (!o.expert) return;
+    if (active(i)) {
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    } else {
+      delete p.hp;
+      p.defeated = true;
+    }
+  });
+  // A player defeated in a win takes no part in its victory instructions.
+  const seats = c.heroes.map((_, i) => i).filter(active);
+  let pending: OfficialCampaign["pending"];
+  let status: OfficialCampaign["status"];
+  switch (stage) {
+    case 0:
+      log.experimental = [...outcome.experimental];
+      if (seats.length) pending = { kind: "tech", seats };
+      break;
+    case 1: {
+      log.delay = outcome.delay;
+      const choosing = seats.filter((i) => !log.players[i].condition);
+      if (choosing.length) pending = { kind: "basic", seats: choosing };
+      break;
+    }
+    case 2:
+      for (const i of seats)
+        for (const code of outcome.rescued[i] || [])
+          if (!log.players[i].rescued.includes(code))
+            log.players[i].rescued.push(code);
+      break;
+    case 3:
+      log.engaged = seats.filter((i) => outcome.engaged[i]);
+      if (outcome.prisonInPlay)
+        for (const prisoner of outcome.prisoners) {
+          log.removedAllies.push({ seat: prisoner.seat, code: prisoner.code });
+          const deck = heroes[prisoner.seat]?.deckCards;
+          const k = deck ? deck.indexOf(prisoner.code) : -1;
+          if (k >= 0) deck.splice(k, 1);
+        }
+      else {
+        const flipping = seats.filter(
+          (i) =>
+            outcome.heroForm[i] &&
+            includes(RORS_BASIC_UPGRADES, log.players[i].condition),
+        );
+        if (flipping.length) pending = { kind: "improved", seats: flipping };
+      }
+      break;
+    case 4:
+      status = "won";
+      break;
+  }
+  return {
+    ...c,
+    heroes,
+    official: {
+      id: o.id,
+      expert: o.expert,
+      log,
+      ...(pending ? { pending } : {}),
+      ...(status ? { status } : {}),
+    },
+  };
+}
+/** The players' choices for the waiting victory instructions, by seat: a
+ * Tech or Basic upgrade code, null to decline a Basic upgrade, or whether
+ * to flip a Basic upgrade to its Improved side. */
+export function chooseRorsRewards(
+  c: Campaign,
+  choices: Record<number, string | boolean | null | undefined>,
+): Campaign {
+  const o = c.official;
+  requireValue(o?.pending, "No campaign rewards are waiting.");
+  const log = structuredClone(o.log);
+  const picked: string[] = [];
+  for (const seat of o.pending.seats) {
+    const choice = choices[seat];
+    const p = log.players[seat];
+    if (o.pending.kind === "tech") {
+      requireValue(
+        includes(RORS_TECH_UPGRADES, choice) &&
+          !picked.includes(choice as string) &&
+          !log.removed.includes(choice as string) &&
+          !log.players.some((q) => q.tech === choice),
+        "Each player chooses a different Tech upgrade.",
+      );
+      picked.push(choice as string);
+      p.tech = choice as string;
+    } else if (o.pending.kind === "basic") {
+      if (!choice) continue;
+      const base = String(choice).slice(0, 5);
+      requireValue(
+        includes(RORS_BASIC_UPGRADES, choice) &&
+          !picked.includes(base) &&
+          !log.players.some((q) => q.condition?.slice(0, 5) === base),
+        "Each player may choose a different Basic Condition upgrade.",
+      );
+      picked.push(base);
+      p.condition = choice as string;
+    } else if (choice === true) {
+      requireValue(
+        includes(RORS_BASIC_UPGRADES, p.condition),
+        "Only a Basic Condition upgrade can be improved.",
+      );
+      p.condition = `${p.condition!.slice(0, 5)}b`;
+    }
+  }
+  const next: Campaign = {
+    ...c,
+    official: {
+      id: o.id,
+      expert: o.expert,
+      log,
+      ...(o.status ? { status: o.status } : {}),
+    },
+  };
+  validateCampaign(next);
+  return next;
+}
+function validateOfficialCampaign(c: Campaign) {
+  const o = c.official;
+  if (o === undefined) return;
+  requireValue(
+    o && o.id === "rors" && typeof o.expert === "boolean",
+    "Unsupported official campaign.",
+  );
+  requireValue(
+    c.stages.length === RORS_CAMPAIGN_VILLAINS.length &&
+      c.stages.every((s, i) => s.villainId === RORS_CAMPAIGN_VILLAINS[i]),
+    "The official campaign's scenarios cannot change.",
+  );
+  const log = o.log;
+  const seat = (i: unknown) =>
+    Number.isInteger(i) &&
+    (i as number) >= 0 &&
+    (i as number) < c.heroes.length;
+  const codes = (list: unknown, allowed: readonly string[]) =>
+    Array.isArray(list) &&
+    list.every((code) => includes(allowed, code)) &&
+    new Set(list).size === list.length;
+  requireValue(
+    log && Array.isArray(log.players) && log.players.length === c.heroes.length,
+    "Invalid campaign log.",
+  );
+  for (const p of log.players)
+    requireValue(
+      p &&
+        codes(p.obligations, RORS_EXPERT_OBLIGATIONS) &&
+        codes(p.rescued, RORS_CAPTIVE_ALLIES) &&
+        (p.tech === undefined || includes(RORS_TECH_UPGRADES, p.tech)) &&
+        (p.condition === undefined ||
+          includes(
+            [...RORS_BASIC_UPGRADES, ...RORS_IMPROVED_UPGRADES],
+            p.condition,
+          )) &&
+        (p.hp === undefined ||
+          (Number.isInteger(p.hp) && p.hp >= 1 && p.hp <= 99)) &&
+        (p.defeated === undefined || typeof p.defeated === "boolean"),
+      "Invalid campaign log.",
+    );
+  const unique = (list: (string | undefined)[]) => {
+    const present = list.filter((x): x is string => !!x);
+    return new Set(present).size === present.length;
+  };
+  requireValue(
+    unique(log.players.map((p) => p.tech)) &&
+      unique(log.players.map((p) => p.condition?.slice(0, 5))) &&
+      unique(log.players.flatMap((p) => p.rescued)),
+    "Each campaign card belongs to one deck.",
+  );
+  requireValue(
+    codes(log.experimental, RORS_EXPERIMENTAL_WEAPONS) &&
+      (log.delay === undefined ||
+        (Number.isInteger(log.delay) && log.delay >= 0 && log.delay <= 99)) &&
+      Array.isArray(log.engaged) &&
+      log.engaged.every(seat) &&
+      new Set(log.engaged).size === log.engaged.length &&
+      Array.isArray(log.removedAllies) &&
+      log.removedAllies.length <= 12 &&
+      log.removedAllies.every(
+        (a) =>
+          a && seat(a.seat) && typeof a.code === "string" && !!card(a.code),
+      ) &&
+      codes(log.removed, RORS_TECH_UPGRADES),
+    "Invalid campaign log.",
+  );
+  requireValue(
+    o.pending === undefined ||
+      (o.pending &&
+        ["tech", "basic", "improved"].includes(o.pending.kind) &&
+        Array.isArray(o.pending.seats) &&
+        o.pending.seats.length > 0 &&
+        o.pending.seats.every(seat)),
+    "Invalid campaign rewards.",
+  );
+  requireValue(
+    o.status === undefined || ["won", "lost"].includes(o.status),
+    "Invalid campaign status.",
+  );
 }
 /** Validate the entire file before changing any local campaign. */
 export function parseCampaignBackup(raw: string): Campaign[] {

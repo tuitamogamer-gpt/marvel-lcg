@@ -60,6 +60,7 @@ import * as herc from "./hercules.js";
 import * as ava from "./all-versus-all.js";
 import * as lc from "./luke-cage.js";
 import * as jj from "./jessica-jones.js";
+import * as rors from "./rors-campaign.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -1794,6 +1795,9 @@ function draw(s: GameState, n: number): boolean {
   for (let i = 0; i < n; i++) {
     const queuedBefore = s.queue.length;
     const p = takePlayer(s);
+    // The Rise of Red Skull's expert campaign obligations enter play when
+    // drawn; the draw is used and no card replaces it.
+    if (p && rors.rorsCampaignDrawn(s, p, log)) continue;
     // Maze of Mirrors: an encounter card is dealt facedown instead, and
     // the player draws 1 card.
     if (p && mazeDealt < 40 && mysterio.mysterioIntercepts(s, p)) {
@@ -2488,6 +2492,8 @@ function endPlayerTurn(s: GameState, discard?: string[]) {
     );
   }
   add(s, ...deadpool.deadpoolTurnEnded(s));
+  // Medical Emergency (Forced Response): the end of your turn.
+  add(s, ...rors.rorsCampaignTurnEnded(s, s.activePlayerId));
   add(s, ...hulkTurnEnds(s));
   add(s, ...mojoVillain.mojoTurnEnded(s, s.activePlayerId));
   if (s.player.inPlay.some((p) => p.code === "32099"))
@@ -5358,6 +5364,9 @@ function defeatCharacter(
   add(s, ...ava.avaCharacterDefeated(s));
   // Circumstantial Evidence: after an enemy is defeated.
   if (minion) add(s, ...jj.jessicaJonesEnemyDefeated(s));
+  // Improved Attack Upgrade (Hero Response): after you defeat a minion.
+  if (minion && source)
+    add(s, ...rors.rorsCampaignMinionDefeated(s, silkDefeater(s, source)));
   if (!minion && enemyAttack && sabretoothDefeat?.attackerId === source) {
     delete (m as SabretoothAttackDefeatPiece).sabretoothAttackDefeatReceipt;
     add(
@@ -7050,6 +7059,8 @@ function defeatScheme(
   add(s, ...silk.silkSideSchemeDefeated(s, p, silkDefeater(s, source) || ""));
   // Alias Investigations (Response); its Stakeouts leave with it.
   add(s, ...jj.jessicaJonesSideSchemeDefeated(s, p));
+  // Improved Thwart Upgrade (Response): after you defeat a side scheme.
+  add(s, ...rors.rorsCampaignSideSchemeDefeated(s, silkDefeater(s, source)));
   add(
     s,
     ...iceman.icemanSchemeDefeated(s, p),
@@ -9942,6 +9953,8 @@ export function newGame(config: {
   /** Civil War: the stage 1B and 2B main schemes; otherwise random. */
   cwStageOne?: string;
   cwStageTwo?: string;
+  /** An official campaign's setup for this scenario, built from its log. */
+  campaign?: rors.RorsCampaignSetup;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -9968,12 +9981,17 @@ export function newGame(config: {
     [0, 1, 2, 3].includes(config.heroic ?? 0),
     "Heroic mode adds 0 to 3 encounter cards per player.",
   );
-  for (const seat of team) {
+  for (const [seatIndex, seat] of team.entries()) {
     if (seat.deckCards) {
+      // An ally removed from an official campaign no longer counts against
+      // its deck's composition.
       const errors = deckErrors(
         seat.heroId,
         seat.aspect,
-        seat.deckCards,
+        [
+          ...seat.deckCards,
+          ...(config.campaign?.seats[seatIndex]?.removedCards || []),
+        ],
         seat.deckAspects,
       );
       need(!errors.length, errors[0]);
@@ -10129,6 +10147,14 @@ export function newGame(config: {
     jubilee.jubileeInitialize(s, makePiece);
     nickFury.nickFuryInitialize(s, makePiece);
     magnetoHero.magnetoHeroInitialize(s, makePiece);
+    // The Rise of Red Skull campaign: the log's cards; Setup cards begin in
+    // play; expert hit points.
+    rors.rorsCampaignSeatSetup(
+      s,
+      config.campaign,
+      players.indexOf(seat),
+      makePiece,
+    );
     s.player.deck = shuffle(s, s.player.deck);
     doctorStrangeSetup(s, dsPorts);
     daredevil.daredevilSetup(s, ddPorts);
@@ -11308,6 +11334,14 @@ export function newGame(config: {
     add(s, ...riskySetup(), E("openingHands", { actorId: s.firstPlayerId }));
     run(s);
   } else openingHandsNow(s);
+  rors.rorsCampaignEncounterSetup(
+    s,
+    config.campaign,
+    makePiece,
+    shuffle,
+    (state, playerId) => mutagenPorts.dealEncounter(state, playerId),
+    log,
+  );
   log(
     s,
     `${team.length} hero${team.length > 1 ? "es" : ""} vs. ${v.name} · ${difficulty}. Confirm each opening hand.`,
@@ -14129,6 +14163,7 @@ function ability(s: GameState, id: string, action = "special") {
     ...herc.herculesAbilityOptions(s, id, herculesPorts),
     ...lc.lukeCageAbilityOptions(s, id, lukeCagePorts),
     ...jj.jessicaJonesAbilityOptions(s, id, jessicaJonesPorts),
+    ...rors.rorsCampaignAbilityOptions(s, id, rorsCampaignPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
   ];
   const fearNoEvilSelected =
@@ -17642,6 +17677,7 @@ export function nativeHeroAbilityOptions(s: GameState, id = "identity") {
     ...herc.herculesAbilityOptions(s, id, herculesPorts),
     ...lc.lukeCageAbilityOptions(s, id, lukeCagePorts),
     ...jj.jessicaJonesAbilityOptions(s, id, jessicaJonesPorts),
+    ...rors.rorsCampaignAbilityOptions(s, id, rorsCampaignPorts),
     ...fnePack.fnePackAbilityOptions(s, id, fnePackPorts),
     ...bishop.bishopAbilityOptions(s, id, bishopPorts),
     ...magnetoHero.magnetoHeroAbilityOptions(s, id, magnetoHeroPorts),
@@ -26450,6 +26486,7 @@ const jessicaJonesPorts: jj.JessicaJonesPorts = {
     endPlayerTurn(s, discard);
   },
 };
+const rorsCampaignPorts: rors.RorsCampaignPorts = { ...jessicaJonesPorts };
 /** Ending a turn after a module's Forced Actions: Jessica Jones's nemesis
  * set's Suggestions resolve first. */
 function endTurnAfterForcedActions(s: GameState, discard?: string[]) {
@@ -31716,6 +31753,7 @@ function reveal(
         ...ava.ALL_VERSUS_ALL_CODES,
         ...lc.LUKE_CAGE_ENCOUNTER_CODES,
         ...jj.JESSICA_JONES_ENCOUNTER_CODES,
+        ...rors.RORS_EXPERT_OBLIGATIONS,
       ].some((code) => code === p.code) &&
         c.type_code !== "attachment") ||
       (zola.ZOLA_SCRIPT_CODES.some((code) => code === p.code) &&
@@ -31809,7 +31847,8 @@ function reveal(
         ) ||
         (jj.JESSICA_JONES_IN_PLAY_OBLIGATIONS as readonly string[]).includes(
           p.code,
-        ))
+        ) ||
+        (rors.RORS_IN_PLAY_OBLIGATIONS as readonly string[]).includes(p.code))
     ) {
       s.resolving = s.resolving.filter((x) => x.id !== p.id);
       if (!s.player.inPlay.some((x) => x.id === p.id)) {
@@ -32022,6 +32061,7 @@ function reveal(
       ...gol.GOD_OF_LIES_SCRIPT_CODES,
       ...fne.FNE_SCRIPT_CODES,
       ...cw.CIVIL_WAR_SCRIPT_CODES,
+      ...rors.RORS_EXPERT_OBLIGATIONS,
       ...daredevil.DAREDEVIL_ENCOUNTER_CODES,
       ...zzzax.ZZZAX_SCRIPT_CODES,
       ...inheritors.INHERITORS_SCRIPT_CODES,
@@ -32071,6 +32111,7 @@ function reveal(
       mutagenEncounterReveal(s, p) ??
       armadillo.armadilloReveal(s, p) ??
       experimentalWeapons.experimentalWeaponsReveal(s, p) ??
+      rors.rorsCampaignReveal(s, p) ??
       escape.escapeReveal(s, p) ??
       nebulaVillain.nebulaReveal(s, p) ??
       ronan.ronanReveal(s, p) ??
@@ -32930,6 +32971,7 @@ function moduleRevealText(state: GameState, piece: Piece): Effect[] | null {
     ironspider.ironspiderSinisterReveal(state, piece) ??
     armadillo.armadilloReveal(state, piece) ??
     experimentalWeapons.experimentalWeaponsReveal(state, piece) ??
+    rors.rorsCampaignReveal(state, piece) ??
     escape.escapeReveal(state, piece) ??
     nebulaVillain.nebulaReveal(state, piece) ??
     ronan.ronanReveal(state, piece) ??
@@ -34010,6 +34052,7 @@ function resolve(s: GameState, e: Effect) {
   if (ava.resolveAllVersusAllEffect(s, e, avaPorts)) return;
   if (lc.resolveLukeCageEffect(s, e, lukeCagePorts)) return;
   if (jj.resolveJessicaJonesEffect(s, e, jessicaJonesPorts)) return;
+  if (rors.resolveRorsCampaignEffect(s, e, rorsCampaignPorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -42772,6 +42815,17 @@ function resolve(s: GameState, e: Effect) {
           );
         if (ally) break;
       }
+      // Improved Defense Upgrade (Hero Response): after you defend.
+      if (e.snapshot?.heroDefended && !e.rorsDefendedHandled) {
+        const draw = rors.rorsCampaignDefended(
+          s,
+          e.snapshot.playerId || s.activePlayerId,
+        );
+        if (draw.length) {
+          add(s, ...draw, { ...e, rorsDefendedHandled: true });
+          break;
+        }
+      }
       // Gather Evidence (a basic defense) and Leather Jacket.
       if (e.snapshot?.heroDefended && !e.jjDefendedHandled) {
         const evidence = jj.jessicaJonesDefended(
@@ -43813,6 +43867,7 @@ function resolve(s: GameState, e: Effect) {
         mojoGenres.mojoGenreAcceleration(s) +
         bwv.blackWidowAcceleration(s) +
         fne.fneAcceleration(s) +
+        rors.rorsCampaignAcceleration(s) +
         s.sideSchemes.reduce(
           (n, p) =>
             n +
@@ -44790,6 +44845,8 @@ export function dispatch(state: GameState, command: Command): GameState {
             s.player.exhausted = true;
             // Mind Alteration's Response after you recover.
             add(s, ...sty.stryfeRecovered(s, s.activePlayerId));
+            // Improved Recovery Upgrade (Response): after you use your REC.
+            add(s, ...rors.rorsCampaignRecovered(s, s.activePlayerId));
             const after = E("basicRecoverResponses", {
               receipt: {
                 token: `recover:${s.nextId++}`,
@@ -44932,6 +44989,7 @@ export function dispatch(state: GameState, command: Command): GameState {
               // Augmented Jaws: spend 2 mental resources to discard it.
               ...lc.lukeCageAbilityOptions(s, p.id, lukeCagePorts),
               ...jj.jessicaJonesAbilityOptions(s, p.id, jessicaJonesPorts),
+              ...rors.rorsCampaignAbilityOptions(s, p.id, rorsCampaignPorts),
               // Stolen Sai: spend 2 physical resources for Elektra.
               ...daredevil.daredevilAbilityOptions(s, p.id, ddPorts),
               ...taskmaster.taskmasterActions(s, p),

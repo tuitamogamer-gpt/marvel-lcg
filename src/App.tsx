@@ -1,8 +1,11 @@
 import { Campaigns } from "./Campaigns";
 import {
   CAMPAIGN_LIMIT,
+  addRorsDeckCard,
   campaignStage,
+  chooseRorsRewards,
   createCampaign,
+  updateRorsDecks,
   launchCampaign,
   mergeCampaignBackup,
   readCampaigns,
@@ -1808,7 +1811,11 @@ export default function App() {
     setScreen("game");
     setRestart(false);
   }
-  function addCampaign(name: string, stages: CampaignStage[]) {
+  function addCampaign(
+    name: string,
+    stages: CampaignStage[],
+    official?: { id: "rors"; expert: boolean },
+  ) {
     if (campaignLibrary.warning) throw Error(campaignLibrary.warning);
     if (campaignsRef.current.length >= CAMPAIGN_LIMIT)
       throw Error("Ten campaigns are already saved.");
@@ -1818,6 +1825,7 @@ export default function App() {
       stages,
       difficulty,
       heroic,
+      ...(official ? { official } : {}),
     });
     const saved = saveCampaignLibrary([c, ...campaignsRef.current]);
     setToast(
@@ -1856,7 +1864,7 @@ export default function App() {
       clearHistory();
     }
   }
-  async function openCampaign(id: string) {
+  async function openCampaign(id: string, heal: boolean[] = []) {
     const c = campaignsRef.current.find((c) => c.id === id);
     if (!c || campaignLibrary.warning) return;
     await missionSync.flush();
@@ -1903,7 +1911,7 @@ export default function App() {
       const next =
         latest.game && !["won", "lost"].includes(latest.game.phase)
           ? latest
-          : launchCampaign(latest, pacing);
+          : launchCampaign(latest, pacing, { heal });
       saveCampaignLibrary(
         campaignsRef.current.map((entry) => (entry.id === id ? next : entry)),
       );
@@ -2200,6 +2208,37 @@ export default function App() {
           onCreate={addCampaign}
           onImport={importCampaigns}
           onOpen={openCampaign}
+          onRewards={(id, choices) => {
+            const c = campaignsRef.current.find((entry) => entry.id === id);
+            if (!c) return;
+            const next = chooseRorsRewards(c, choices);
+            saveCampaignLibrary(
+              campaignsRef.current.map((entry) =>
+                entry.id === id ? next : entry,
+              ),
+            );
+          }}
+          onUpdateDecks={(id) => {
+            const c = campaignsRef.current.find((entry) => entry.id === id);
+            if (!c) return;
+            const next = updateRorsDecks(c, team);
+            saveCampaignLibrary(
+              campaignsRef.current.map((entry) =>
+                entry.id === id ? next : entry,
+              ),
+            );
+            setToast("The campaign now uses the decks selected in Play.");
+          }}
+          onDeckCard={(id, seat, code) => {
+            const c = campaignsRef.current.find((entry) => entry.id === id);
+            if (!c) return;
+            const next = addRorsDeckCard(c, seat, code);
+            saveCampaignLibrary(
+              campaignsRef.current.map((entry) =>
+                entry.id === id ? next : entry,
+              ),
+            );
+          }}
           onBack={() => setScreen("lobby")}
           onNotes={(id, notes) =>
             saveCampaignLibrary(

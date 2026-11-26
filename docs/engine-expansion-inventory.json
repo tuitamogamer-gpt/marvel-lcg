@@ -49053,8 +49053,8 @@
     {
       "code": "trors",
       "name": "The Rise of Red Skull",
-      "status": "requires_campaign_rules_and_state",
-      "note": "Card import does not encode the campaign rulebook, log, transition rewards or loss consequences."
+      "status": "official_campaign_rules",
+      "note": "The Rise of Red Skull's official campaign: the five scenarios in order, its campaign log, each victory's rewards (Tech and Condition upgrades, Experimental Weapons, delay counters, rescued and removed allies) and the expert campaign's persistent damage and obligations (src/campaigns.ts, src/game/rors-campaign.ts)."
     },
     {
       "code": "gmw",
@@ -66663,8 +66663,8 @@
       },
       "installedRegistry": {
         "code": "04155",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -66702,8 +66702,8 @@
       },
       "installedRegistry": {
         "code": "04156",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -66744,8 +66744,8 @@
       },
       "installedRegistry": {
         "code": "04157",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -66785,8 +66785,8 @@
       },
       "installedRegistry": {
         "code": "04158",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -66823,8 +66823,8 @@
       },
       "installedRegistry": {
         "code": "04159a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -66868,8 +66868,8 @@
       },
       "installedRegistry": {
         "code": "04159b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -66906,8 +66906,8 @@
       },
       "installedRegistry": {
         "code": "04160a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -66951,8 +66951,8 @@
       },
       "installedRegistry": {
         "code": "04160b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -66989,8 +66989,8 @@
       },
       "installedRegistry": {
         "code": "04161a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -67034,8 +67034,8 @@
       },
       "installedRegistry": {
         "code": "04161b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -67072,8 +67072,8 @@
       },
       "installedRegistry": {
         "code": "04162a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -67116,8 +67116,8 @@
       },
       "installedRegistry": {
         "code": "04162b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -67149,8 +67149,8 @@
       },
       "installedRegistry": {
         "code": "04163",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -67191,8 +67191,8 @@
       },
       "installedRegistry": {
         "code": "04164",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -67225,8 +67225,8 @@
       },
       "installedRegistry": {
         "code": "04165",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -67261,8 +67261,8 @@
       },
       "installedRegistry": {
         "code": "04166",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       }
     },
@@ -263076,15 +263076,15 @@
     "src/data/catalog-decks.json": "6d75a9c883223b59a9b9d950696de7b6876f8921ffe025d40e352495c1a2b886",
     "src/data/core-player.json": "451c26f5ca50fd7b9c4bfc167675a23031b411c291bc546ad011c608603bbfa2",
     "src/data/core-encounter.json": "db9ec82bf2b9aa6b00bc813bc6b64aac3d0237996e3393f47d8dbd3645ddd2da",
-    "src/game/engine.ts": "7415ae1c0d657b349a646e7ae1f243141ecc302d83de558f14732c9f9c050689",
+    "src/game/engine.ts": "9845f721ef5168eb30c94c7605b7ae28035c9949b02f57f875f3a912a0433787",
     "src/data/catalog-provenance.json": "8dddd4de54508b44039d4cf196a98550503486efdaf2ac9771de55992a77b7e4",
     "src/game/scripts/compiler.ts": "33feb608b78cc98fa23bfca85926b8213dd82b4a056d419fa459e6bef5363e87",
     "src/game/scripts/runtime.ts": "60ed7040b44d97589d6eb3e0583e6153680757c1de50fe8788c5dd48d1c355ac",
     "src/game/scripts/types.ts": "7c911c5060b6d6945391256137de71ac00a4adb75b5765040b7a6f0a71dbe2fc",
     "src/game/script-registry.ts": "6914c40870648556608434bd91e7ba4570f9f7c522037b97b082cd9bac33aeb3",
     "src/game/keywords.ts": "23c0b1b3ec10b57906f5412b8f5dc29039600a03c15d14c538a9246dfac2c4dc",
-    "src/game/engine-support.ts": "c999c91e3c5ad949c31068ef2a388dff2aa4a07bb8cef0a970c92816f5444755",
-    "src/game/cards.ts": "9cb5f35dcac2acd792a18a62d789083418bd26ae41c4ebede0072c6a6f13cdfe",
+    "src/game/engine-support.ts": "cdaaf36e73e721485f95ed544c0fd84e596816331df81a4a662644f3e831ddde",
+    "src/game/cards.ts": "1d41c07c6c1187e1c7f790418dec8d5ae20413fb857af2fbe141e93a65883551",
     "src/game/catalog.ts": "9d827d4680c8d61f3007e186d34b5c5ff783487ff8454d48404bff976e58f171",
     "src/game/combat.ts": "bb9c574ac2821ce2a7e0f111c03351d6557eed8e6e73b640a5a9e2b6227ad3e0",
     "src/game/presentation.ts": "3c07649cd1a30fe3983bfb6259bc5e906b601ed991ea01b4930a8a80b8f65f33",
@@ -263170,6 +263170,8 @@
     "src/game/all-versus-all.ts": "57915a3abac0797469b9360ff60dbc89773feed4d5b254d02be15fd7d2cdbab3",
     "src/game/luke-cage.ts": "40564f5e9f82e311e898d11d438a966e742764472a1a978fa88dc758ea7af697",
     "src/game/jessica-jones.ts": "0efe54a90f3b3e2b24009efc4a50158e64133f53b98a1cb37e0a8f60f834e4c3",
+    "src/game/rors-campaign.ts": "30b3fb0a14bd6a1c4d2b97afc3badd8750ab6ce2c53eb3ae6c6d05672c40be43",
+    "src/campaigns.ts": "10915224ef9e4ca1c8da12caae9869651328b623da4b906bb6856790cf0fe0e9",
     "src/game/reveal-window.ts": "3f6287b16e21a94d4d4b724e954ed34b88839cc1a4a721b2962e94098b92b13c",
     "src/game/black-widow.ts": "11d34de1c86d66177ad85dad833c53d1939a8306deed1b6e47bf41fd3ccb4e11",
     "src/game/doctor-strange.ts": "ff1f05c0b4ae868929445b9a813ac56caadb60db3d8f4ea0d03213903bbb0f4a",
@@ -263254,7 +263256,7 @@
     "src/game/printed-card-metadata.ts": "150323cee9681ed05a9fbb2d4838b9bf23d1df54b75e6cf160dda6d8d4cd7ce0",
     "src/game/card-text.ts": "e67209aff81133171a330411584c2759fe9ee0e5d5e9d218362bcd65e7b1d38c",
     "src/game/expansion-errata.ts": "d124735cd27d82fd1419ffd4ba3ff47e131f4783bc77a2c01ffe799db2109c80",
-    "src/game/types.ts": "7a7c6ef96aa85c14fdb0994aa92a280f41455f246b53fab8fbaef19215e20c30",
+    "src/game/types.ts": "3473296a00dae2b0c12611cfe8e1eedbd460d0cb8e535599c3c21992ae86deb8",
     "src/game/payment.ts": "232afdd3d97bf64307527b3e212c00893edf121711ed1391a9596099a02d6ded",
     "src/game/team.ts": "6ed0567804b8600747c51e33a902daad748f1cdc2f7969fa151f8ec4201e039a",
     "src/game/review.ts": "78e478f9f89cc932948305878352b92064320075ea2dce41efe460362ec34b76",
@@ -287906,9 +287908,9 @@
   },
   "installedRegistryCoverage": {
     "total": 4551,
-    "executableFaces": 4311,
-    "unsupportedFaces": 240,
-    "dedicatedFaces": 3876,
+    "executableFaces": 4327,
+    "unsupportedFaces": 224,
+    "dedicatedFaces": 3892,
     "dedicatedCodes": [
       "02001a",
       "02001b",
@@ -288144,6 +288146,22 @@
       "04152",
       "04153",
       "04154",
+      "04155",
+      "04156",
+      "04157",
+      "04158",
+      "04159a",
+      "04159b",
+      "04160a",
+      "04160b",
+      "04161a",
+      "04161b",
+      "04162a",
+      "04162b",
+      "04163",
+      "04164",
+      "04165",
+      "04166",
       "05001a",
       "05001b",
       "05002",
@@ -295672,7 +295690,9 @@
         "reservedSets": []
       }
     ],
-    "campaignSupport": [],
+    "campaignSupport": [
+      "trors"
+    ],
     "products": [
       {
         "code": "core",
@@ -295768,26 +295788,9 @@
         "code": "trors",
         "name": "The Rise of Red Skull",
         "faceCount": 181,
-        "executableFaces": 165,
-        "unsupportedFaceCodes": [
-          "04155",
-          "04156",
-          "04157",
-          "04158",
-          "04159a",
-          "04159b",
-          "04160a",
-          "04160b",
-          "04161a",
-          "04161b",
-          "04162a",
-          "04162b",
-          "04163",
-          "04164",
-          "04165",
-          "04166"
-        ],
-        "installedCardClosure": false,
+        "executableFaces": 181,
+        "unsupportedFaceCodes": [],
+        "installedCardClosure": true,
         "automationCertification": "registration_closure_only_requires_rules_and_native_integration_evidence"
       },
       {
@@ -299292,98 +299295,98 @@
       },
       {
         "code": "04155",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04156",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04157",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04158",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04159a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04159b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04160a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04160b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04161a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04161b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04162a",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04162b",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04163",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04164",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04165",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {
         "code": "04166",
-        "executable": false,
-        "mechanism": "unsupported",
+        "executable": true,
+        "mechanism": "dedicated-module",
         "compilerStatus": "unsupported"
       },
       {

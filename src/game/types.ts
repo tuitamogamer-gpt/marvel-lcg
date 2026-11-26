@@ -329,6 +329,8 @@ export interface Attack {
 export interface GameState {
   /** Local standalone campaign link; the journal is stored outside the engine. */
   campaign?: { id: string; stage: number };
+  /** The Rise of Red Skull campaign's state for this game. */
+  rorsCampaign?: import("./rors-campaign.js").RorsCampaignState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */

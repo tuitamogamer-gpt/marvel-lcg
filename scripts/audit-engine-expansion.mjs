@@ -2,6 +2,12 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+/** Story products whose official campaign rules are implemented: the
+ * campaign log, its victory rewards and its expert campaign. */
+const OFFICIAL_CAMPAIGNS = {
+  trors:
+    "The Rise of Red Skull's official campaign: the five scenarios in order, its campaign log, each victory's rewards (Tech and Condition upgrades, Experimental Weapons, delay counters, rescued and removed allies) and the expert campaign's persistent damage and obligations (src/campaigns.ts, src/game/rors-campaign.ts).",
+};
 
 /** This is a triage inventory, never a natural-language rules interpreter. */
 export const AUDIT_SCHEMA_VERSION = 1;
@@ -792,12 +798,21 @@ export function auditCatalog({
       }),
     campaignProducts: packs
       .filter((pack) => pack.pack_type_code === "story" && pack.code !== "cw")
-      .map((pack) => ({
-        code: pack.code,
-        name: pack.name,
-        status: "requires_campaign_rules_and_state",
-        note: "Card import does not encode the campaign rulebook, log, transition rewards or loss consequences.",
-      })),
+      .map((pack) =>
+        OFFICIAL_CAMPAIGNS[pack.code]
+          ? {
+              code: pack.code,
+              name: pack.name,
+              status: "official_campaign_rules",
+              note: OFFICIAL_CAMPAIGNS[pack.code],
+            }
+          : {
+              code: pack.code,
+              name: pack.name,
+              status: "requires_campaign_rules_and_state",
+              note: "Card import does not encode the campaign rulebook, log, transition rewards or loss consequences.",
+            },
+      ),
     cards: records,
     abilityBlocks: [...abilityMap.values()]
       .map((block) => ({ ...block, codes: unique(block.codes) }))
@@ -1014,7 +1029,7 @@ export async function generateAudit(
         reservedSets: reservedSets || [],
       }),
     ),
-    campaignSupport: [],
+    campaignSupport: Object.keys(OFFICIAL_CAMPAIGNS).sort(),
     products: packs.map((pack) => {
       const productCards = cards.filter((card) => card.pack_code === pack.code);
       const unsupportedFaceCodes = productCards
@@ -1178,6 +1193,8 @@ export async function generateAudit(
     "src/game/all-versus-all.ts",
     "src/game/luke-cage.ts",
     "src/game/jessica-jones.ts",
+    "src/game/rors-campaign.ts",
+    "src/campaigns.ts",
     "src/game/reveal-window.ts",
     "src/game/black-widow.ts",
     "src/game/doctor-strange.ts",

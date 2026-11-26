@@ -146,6 +146,8 @@ jobs:
             scripts: test:experimental-weapons
           - group: campaigns
             scripts: test:campaigns
+          - group: rors-campaign
+            scripts: test:rors-campaign
           - group: zola
             scripts: test:zola
           - group: red-skull

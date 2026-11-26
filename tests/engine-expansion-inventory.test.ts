@@ -121,6 +121,7 @@ import { HERCULES_ALL_SCRIPT_CODES } from "../src/game/hercules";
 import { ALL_VERSUS_ALL_CODES } from "../src/game/all-versus-all";
 import { LUKE_CAGE_ALL_SCRIPT_CODES } from "../src/game/luke-cage";
 import { JESSICA_JONES_ALL_SCRIPT_CODES } from "../src/game/jessica-jones";
+import { RORS_CAMPAIGN_SCRIPT_CODES } from "../src/game/rors-campaign";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -259,6 +260,8 @@ const badoonCodes = new Set<string>([
   // Jessica Jones, her starter deck's justice and basic cards, the pack's
   // other cards and four reprints.
   ...JESSICA_JONES_ALL_SCRIPT_CODES,
+  // The Rise of Red Skull campaign's cards.
+  ...RORS_CAMPAIGN_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -460,7 +463,7 @@ describe("complete expansion rules inventory", () => {
         .map((hero) => hero.code)
         .sort(),
     );
-    expect(coverage.campaignSupport).toEqual([]);
+    expect(coverage.campaignSupport).toEqual(["trors"]);
     expect(coverage.products).toHaveLength(63);
     expect(
       coverage.products.reduce(
@@ -681,9 +684,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4311);
-    expect(coverage.unsupportedFaces).toBe(240);
-    expect(coverage.dedicatedFaces).toBe(3876);
+    expect(coverage.executableFaces).toBe(4327);
+    expect(coverage.unsupportedFaces).toBe(224);
+    expect(coverage.dedicatedFaces).toBe(3892);
     expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -1705,6 +1708,9 @@ describe("complete expansion rules inventory", () => {
         // Jessica Jones, her nemesis set, her starter deck's justice and
         // basic cards and the pack's other cards, with four reprints.
         43 -
+        // The Rise of Red Skull campaign's Hydra Campaign and Expert
+        // Campaign Set cards.
+        16 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1723,7 +1729,7 @@ describe("complete expansion rules inventory", () => {
       "50035b",
     ])
       expect(audited.get(code)?.installedRegistry.executable, code).toBe(true);
-    expect(coverage.campaignSupport).toEqual([]);
+    expect(coverage.campaignSupport).toEqual(["trors"]);
   });
   it("closes both NeXt Evolution hero sections and all five scenarios while retaining the campaign gaps", () => {
     const next = inventory.installedRegistryCoverage.products.find(
@@ -2013,22 +2019,24 @@ describe("complete expansion rules inventory", () => {
     const product = inventory.installedRegistryCoverage.products.find(
       (entry: { code: string }) => entry.code === "trors",
     );
+    // The campaign's sixteen cards (04155–04166) joined with its official
+    // campaign rules.
     expect(product).toMatchObject({
       faceCount: 181,
-      executableFaces: 165,
-      installedCardClosure: false,
+      executableFaces: 181,
     });
-    expect(product.unsupportedFaceCodes).toHaveLength(16);
-    expect(product.unsupportedFaceCodes).toEqual(
-      cards
-        .filter(
-          (entry: { pack_code: string; code: string }) =>
-            entry.pack_code === "trors" && entry.code >= "04155",
-        )
-        .map((entry: { code: string }) => entry.code)
-        .sort(),
-    );
-    expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([]);
+    expect(product.unsupportedFaceCodes).toEqual([]);
+    for (const entry of cards.filter(
+      (entry: { pack_code: string; code: string }) =>
+        entry.pack_code === "trors" && entry.code >= "04155",
+    ))
+      expect(
+        audited.get(entry.code)?.installedRegistry.executable,
+        entry.code,
+      ).toBe(true);
+    expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
+      "trors",
+    ]);
   });
   it("registers exactly the Crossbones scenario while preserving every prior executable face", () => {
     const source = cards.filter(
@@ -2183,7 +2191,9 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.sourceHashes["src/game/crossbones.ts"]).toMatch(
       /^[a-f0-9]{64}$/,
     );
-    expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([]);
+    expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
+      "trors",
+    ]);
   });
   it("registers the complete Red Skull scenario while preserving the previous 2,355 executable faces", () => {
     const codes = [
@@ -2261,7 +2271,9 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.sourceHashes["src/game/red-skull.ts"]).toMatch(
       /^[a-f0-9]{64}$/,
     );
-    expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([]);
+    expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
+      "trors",
+    ]);
   });
   it("records live compiler outcomes separately from inventory and whole-game certification", () => {
     const coverage = inventory.compilerCoverage;
@@ -2308,7 +2320,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(195);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(197);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))
@@ -2553,11 +2565,12 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.summary.types.player_side_scheme).toBe(39);
     expect(inventory.summary.types.leader).toBe(24);
     expect(inventory.campaignProducts).toHaveLength(9);
-    expect(
-      inventory.campaignProducts.every(
-        (product: { status: string }) =>
-          product.status === "requires_campaign_rules_and_state",
-      ),
-    ).toBe(true);
+    // The Rise of Red Skull's official campaign rules are implemented.
+    for (const product of inventory.campaignProducts)
+      expect(product.status, product.code).toBe(
+        product.code === "trors"
+          ? "official_campaign_rules"
+          : "requires_campaign_rules_and_state",
+      );
   });
 });
