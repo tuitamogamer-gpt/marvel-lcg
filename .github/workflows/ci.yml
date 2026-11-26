@@ -29,18 +29,60 @@ jobs:
   missions:
     name: Source missions (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Each of the twenty shards now runs 53,145 or 53,146 configurations; the slowest
-    # took about 119 minutes at 34,450.
+    # Each of the forty shards runs 26,572 or 26,573 configurations. At twenty
+    # shards of 53,145 or 53,146, runners took from 111 minutes to over 180, and
+    # eight of them reached this limit.
     timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: 20
       matrix:
         shard:
-          [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+          [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+          ]
     env:
       MISSION_SHARD_INDEX: ${{ matrix.shard }}
-      MISSION_SHARD_COUNT: "20"
+      MISSION_SHARD_COUNT: "40"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
