@@ -1238,9 +1238,12 @@ export function Campaigns({
       </p>
       <p className="campaign-help">
         Saved on this device, including when signed in. A standalone sequence
-        starts each mission fresh. The Rise of Red Skull and The Galaxy's Most
-        Wanted can also be played with their official campaign rules: the
-        campaign log, its rewards and the expert campaign's carry-over.
+        starts each mission fresh: official campaign rewards, obligations and
+        carry-over rules are not applied. The Rise of Red Skull, The Galaxy's
+        Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution,
+        Mutant Genesis and Age of Apocalypse can also be played with their
+        official campaign rules: the campaign log, its rewards and the expert
+        campaign's carry-over.
       </p>
       {warning && (
         <p role="alert" className="campaign-error">
