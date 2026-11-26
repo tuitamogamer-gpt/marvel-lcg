@@ -128,6 +128,7 @@ import { SM_CAMPAIGN_SCRIPT_CODES } from "../src/game/sm-campaign";
 import { NEC_CAMPAIGN_SCRIPT_CODES } from "../src/game/next-evol-campaign";
 import { MGC_SCRIPT_CODES } from "../src/game/mutgen-campaign";
 import { AOA_SCRIPT_CODES } from "../src/game/aoa-campaign";
+import { FNE_CAMPAIGN_SCRIPT_CODES } from "../src/game/fne-campaign";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -281,6 +282,8 @@ const badoonCodes = new Set<string>([
   ...MGC_SCRIPT_CODES,
   // The Age of Apocalypse campaign's cards.
   ...AOA_SCRIPT_CODES,
+  // The Fear No Evil campaign's cards.
+  ...FNE_CAMPAIGN_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -484,6 +487,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(coverage.campaignSupport).toEqual([
       "aoa",
+      "fne",
       "gmw",
       "mts",
       "mut_gen",
@@ -699,9 +703,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4495);
-    expect(coverage.unsupportedFaces).toBe(56);
-    expect(coverage.dedicatedFaces).toBe(4060);
+    expect(coverage.executableFaces).toBe(4507);
+    expect(coverage.unsupportedFaces).toBe(44);
+    expect(coverage.dedicatedFaces).toBe(4072);
     expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -1728,6 +1732,8 @@ describe("complete expansion rules inventory", () => {
         34 -
         // The Age of Apocalypse campaign's cards.
         26 -
+        // The Fear No Evil campaign's cards.
+        12 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1748,6 +1754,7 @@ describe("complete expansion rules inventory", () => {
       expect(audited.get(code)?.installedRegistry.executable, code).toBe(true);
     expect(coverage.campaignSupport).toEqual([
       "aoa",
+      "fne",
       "gmw",
       "mts",
       "mut_gen",
@@ -2055,6 +2062,7 @@ describe("complete expansion rules inventory", () => {
       ).toBe(true);
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "aoa",
+      "fne",
       "gmw",
       "mts",
       "mut_gen",
@@ -2218,6 +2226,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "aoa",
+      "fne",
       "gmw",
       "mts",
       "mut_gen",
@@ -2304,6 +2313,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "aoa",
+      "fne",
       "gmw",
       "mts",
       "mut_gen",
@@ -2357,7 +2367,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(203);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(204);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))
@@ -2603,13 +2613,21 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.summary.types.leader).toBe(24);
     expect(inventory.campaignProducts).toHaveLength(9);
     // The Rise of Red Skull's, The Galaxy's Most Wanted's, The Mad Titan's
-    // Shadow's, Sinister Motives's, NeXt Evolution's, Mutant Genesis's and
-    // Age of Apocalypse's official campaign rules are implemented.
+    // Shadow's, Sinister Motives's, NeXt Evolution's, Mutant Genesis's, Age of
+    // Apocalypse's and Fear No Evil's official campaign rules are
+    // implemented.
     for (const product of inventory.campaignProducts)
       expect(product.status, product.code).toBe(
-        ["trors", "gmw", "mts", "sm", "next_evol", "mut_gen", "aoa"].includes(
-          product.code,
-        )
+        [
+          "trors",
+          "gmw",
+          "mts",
+          "sm",
+          "next_evol",
+          "mut_gen",
+          "aoa",
+          "fne",
+        ].includes(product.code)
           ? "official_campaign_rules"
           : "requires_campaign_rules_and_state",
       );

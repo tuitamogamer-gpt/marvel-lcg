@@ -5776,6 +5776,15 @@ export function fneRacketNote(s: GameState) {
     ),
   ].join(" · ");
 }
+/** Threat on a player's main scheme (Protection Racket: their own; the
+ * focused one through the native threat effect). */
+export function fneMainSchemeThreat(
+  s: GameState,
+  playerId: string,
+  n: number,
+): Effect[] {
+  return racketThreat(s, playerId, n);
+}
 /** Threat on a player's main scheme; the focused one through the native
  * threat effect. */
 function racketThreat(s: GameState, playerId: string, n: number): Effect[] {

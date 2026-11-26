@@ -160,6 +160,8 @@ jobs:
             scripts: test:mutgen-campaign
           - group: aoa-campaign
             scripts: test:aoa-campaign
+          - group: fne-campaign
+            scripts: test:fne-campaign
           - group: zola
             scripts: test:zola
           - group: red-skull

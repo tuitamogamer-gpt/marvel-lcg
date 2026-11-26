@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   RORS_CAMPAIGN_VILLAINS,
-  addRorsDeckCard,
+  addCampaignDeckCard,
   campaignStage,
   chooseRorsRewards,
   createCampaign,
@@ -9,8 +9,8 @@ import {
   launchCampaign,
   parseCampaignBackup,
   recordCampaignGame,
-  rorsDeckCardOptions,
-  rorsDeckNeedsCard,
+  campaignDeckCardOptions,
+  campaignDeckNeedsCard,
   rorsHealing,
   updateOfficialDecks,
   validateCampaign,
@@ -255,12 +255,12 @@ describe("The Rise of Red Skull official campaign log", () => {
     expect(rors(c)?.log.removedAllies).toEqual([{ seat: 0, code: BLACK_CAT }]);
     expect(rors(c)?.pending).toBeUndefined();
     expect(c.heroes[0].deckCards).not.toContain(BLACK_CAT);
-    expect(rorsDeckNeedsCard(c, 0)).toBe(true);
+    expect(campaignDeckNeedsCard(c, 0)).toBe(true);
     expect(() => launchCampaign(c, "expert")).toThrow(/Add a card/);
-    const options = rorsDeckCardOptions(c, 0);
+    const options = campaignDeckCardOptions(c, 0);
     expect(options).not.toContain(BLACK_CAT);
-    c = addRorsDeckCard(c, 0, options[0]);
-    expect(rorsDeckNeedsCard(c, 0)).toBe(false);
+    c = addCampaignDeckCard(c, 0, options[0]);
+    expect(campaignDeckNeedsCard(c, 0)).toBe(false);
     c = launchCampaign(c, "expert");
     expect(c.game?.villainId).toBe("red_skull");
     const codes = [

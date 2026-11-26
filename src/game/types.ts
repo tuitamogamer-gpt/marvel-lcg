@@ -353,6 +353,8 @@ export interface GameState {
   /** The Age of Apocalypse campaign: the mission area and this game's
    * campaign setup. */
   aoaCampaign?: import("./aoa-campaign.js").AoaCampaignState;
+  /** The Fear No Evil campaign: this game's campaign setup. */
+  fneCampaign?: import("./fne-campaign.js").FneCampaignState;
   redSkull?: import("./red-skull.js").RedSkullState;
   zola?: import("./zola.js").ZolaState;
   /** Original Drang stages and Brotherhood of Badoon main schemes. */

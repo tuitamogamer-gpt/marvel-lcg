@@ -71,6 +71,16 @@ import {
   aoaOutcome,
   type AoaCampaignSetup,
 } from "./game/aoa-campaign";
+import {
+  FNE_CAMPAIGN_SCENARIOS,
+  FNE_CAMPAIGN_VILLAINS as FNE_VILLAINS,
+  FNE_ENVIRONMENTS,
+  FNE_KINGPIN,
+  FNE_MARY_ALLIES,
+  FNE_UNDERLING_ORDER,
+  fneOutcome,
+  type FneCampaignSetup,
+} from "./game/fne-campaign";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -430,6 +440,66 @@ export interface AoaLaunchChoices {
    * copy of Desperate Measures into their deck (default: yes). */
   desperate?: boolean[];
 }
+/** Fear No Evil's campaign: the five interchangeable scenarios in the
+ * campaign log's order, then Kingpin. */
+export const FNE_CAMPAIGN_VILLAINS = FNE_VILLAINS;
+export interface FneCampaignPlayer {
+  /** Expert campaign: the remaining hit points recorded after the last game
+   * (0 after being defeated). */
+  hp?: number;
+  /** Expert campaign: defeated in the last game; this player rejoins by
+   * healing during setup. */
+  defeated?: boolean;
+  /** The cards taken out of this deck because their titles were removed
+   * from the campaign. */
+  removedCards?: string[];
+}
+/** A scenario's row in the campaign log. */
+export interface FneScenarioRecord {
+  /** The Underling villain recorded next to it. */
+  villain?: string;
+  /** The progress boxes marked to its right; three fail the scenario. */
+  marks?: number;
+  status?: "completed" | "failed";
+}
+/** The campaign log of the Fear No Evil rulebook. */
+export interface FneCampaignLog {
+  players: FneCampaignPlayer[];
+  /** The five interchangeable scenarios' rows. */
+  scenarios: Record<string, FneScenarioRecord>;
+  /** Trust Established? */
+  trust?: boolean;
+  /** Mary Defeated? */
+  maryDefeated?: boolean;
+  /** Allies/Supports Removed from the Campaign: their titles. */
+  removed: string[];
+  /** The scenarios whose environments the latest campaign setup drew. */
+  drawn: string[];
+}
+export interface FneOfficialCampaign {
+  id: "fne";
+  /** The expert campaign's persistent damage. */
+  expert: boolean;
+  log: FneCampaignLog;
+  /** Kingpin defeated an expert campaign: a Completed environment flips to
+   * its Failed side before the replay. */
+  flip?: boolean;
+  /** Kingpin is defeated, or the expert campaign is lost to him. */
+  status?: "won" | "lost";
+}
+/** The players' choices when setting up a Fear No Evil scenario. */
+export interface FneLaunchChoices {
+  /** The scenario the group chooses. */
+  scenario?: string;
+  /** First playthrough: the next Underling in the rulebook's list; left
+   * out, an Underling not yet recorded is chosen at random. */
+  villain?: string;
+  /** The seat whose player controls the Typhoid Mary campaign ally. */
+  mary?: number;
+  /** Kingpin defeated an expert campaign: the Completed scenario whose
+   * environment flips to its Failed side. */
+  flip?: string;
+}
 export type OfficialCampaign =
   | RorsOfficialCampaign
   | GmwOfficialCampaign
@@ -437,7 +507,8 @@ export type OfficialCampaign =
   | SmOfficialCampaign
   | NecOfficialCampaign
   | MgcOfficialCampaign
-  | AoaOfficialCampaign;
+  | AoaOfficialCampaign
+  | FneOfficialCampaign;
 export interface RorsOfficialCampaign {
   id: "rors";
   /** The expert campaign's persistent damage and obligations. */
@@ -633,6 +704,14 @@ function validateCampaignTable(g: GameState) {
   );
 }
 export function campaignStage(c: Campaign): number {
+  const o = c.official;
+  // Fear No Evil: the scenarios resolved (completed or failed), and Kingpin
+  // once he is defeated.
+  if (o?.id === "fne")
+    return (
+      FNE_CAMPAIGN_SCENARIOS.filter((id) => !!o.log.scenarios[id]?.status)
+        .length + (o.status === "won" ? 1 : 0)
+    );
   return c.attempts.filter((a) => a.outcome === "won").length;
 }
 export function defaultCampaignStage(villainId: string): CampaignStage {
@@ -661,9 +740,11 @@ export function createCampaign(input: {
   /** Play The Rise of Red Skull's, The Galaxy's Most Wanted's or The Mad
    * Titan's Shadow's official campaign rules. */
   official?: {
-    id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa";
+    id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa" | "fne";
     expert: boolean;
   };
+  /** Fear No Evil: the first campaign setup's random draw. */
+  random?: () => number;
 }): Campaign {
   const result: Campaign = {
     version: 1,
@@ -685,102 +766,113 @@ export function createCampaign(input: {
     attempts: [],
     notes: "",
     game: null,
-    ...(input.official?.id === "aoa"
+    ...(input.official?.id === "fne"
       ? {
-          official: {
-            id: "aoa" as const,
-            expert: !!input.official.expert,
-            log: {
-              players: input.heroes.map(() => ({})),
-              missions: {},
-              overseers: [],
-            },
-          },
+          official: fneNewCampaign(
+            input.heroes.length,
+            !!input.official.expert,
+            input.random || Math.random,
+          ),
         }
-      : input.official?.id === "mut_gen"
+      : input.official?.id === "aoa"
         ? {
             official: {
-              id: "mut_gen" as const,
+              id: "aoa" as const,
               expert: !!input.official.expert,
               log: {
-                players: input.heroes.map(() => ({
-                  usedUpgrades: [],
-                  lostAllies: [],
-                })),
-                defeated: [],
-                futurePast: [],
-                removedFuturePast: [],
-                captives: [],
+                players: input.heroes.map(() => ({})),
+                missions: {},
+                overseers: [],
               },
             },
           }
-        : input.official?.id === "next_evol"
+        : input.official?.id === "mut_gen"
           ? {
               official: {
-                id: "next_evol" as const,
+                id: "mut_gen" as const,
                 expert: !!input.official.expert,
                 log: {
-                  players: input.heroes.map(() => ({})),
-                  marauders: [],
-                  schemes: {},
+                  players: input.heroes.map(() => ({
+                    usedUpgrades: [],
+                    lostAllies: [],
+                  })),
+                  defeated: [],
+                  futurePast: [],
+                  removedFuturePast: [],
+                  captives: [],
                 },
               },
             }
-          : input.official?.id === "sm"
+          : input.official?.id === "next_evol"
             ? {
                 official: {
-                  id: "sm" as const,
+                  id: "next_evol" as const,
                   expert: !!input.official.expert,
                   log: {
                     players: input.heroes.map(() => ({})),
-                    reputation: 0,
-                    communityService: [],
-                    osbornTech: [],
+                    marauders: [],
+                    schemes: {},
                   },
                 },
               }
-            : input.official?.id === "mts"
+            : input.official?.id === "sm"
               ? {
                   official: {
-                    id: "mts" as const,
+                    id: "sm" as const,
                     expert: !!input.official.expert,
-                    log: { players: input.heroes.map(() => ({})), records: [] },
+                    log: {
+                      players: input.heroes.map(() => ({})),
+                      reputation: 0,
+                      communityService: [],
+                      osbornTech: [],
+                    },
                   },
                 }
-              : input.official?.id === "gmw"
+              : input.official?.id === "mts"
                 ? {
                     official: {
-                      id: "gmw" as const,
+                      id: "mts" as const,
                       expert: !!input.official.expert,
                       log: {
-                        players: input.heroes.map(() => ({
-                          units: 0,
-                          market: [],
-                        })),
-                        collection: [],
-                        artifacts: [],
-                        headhunter: [],
+                        players: input.heroes.map(() => ({})),
+                        records: [],
                       },
                     },
                   }
-                : input.official
+                : input.official?.id === "gmw"
                   ? {
                       official: {
-                        id: "rors" as const,
+                        id: "gmw" as const,
                         expert: !!input.official.expert,
                         log: {
                           players: input.heroes.map(() => ({
-                            obligations: [],
-                            rescued: [],
+                            units: 0,
+                            market: [],
                           })),
-                          experimental: [],
-                          engaged: [],
-                          removedAllies: [],
-                          removed: [],
+                          collection: [],
+                          artifacts: [],
+                          headhunter: [],
                         },
                       },
                     }
-                  : {}),
+                  : input.official
+                    ? {
+                        official: {
+                          id: "rors" as const,
+                          expert: !!input.official.expert,
+                          log: {
+                            players: input.heroes.map(() => ({
+                              obligations: [],
+                              rescued: [],
+                            })),
+                            experimental: [],
+                            engaged: [],
+                            removedAllies: [],
+                            removed: [],
+                          },
+                        },
+                      }
+                    : {}),
   };
   validateCampaign(result);
   return result;
@@ -843,7 +935,7 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
     const errors = deckErrors(
       seat.heroId,
       seat.aspect,
-      [...seat.deckCards, ...rorsRemovedAllies(c, index)],
+      [...seat.deckCards, ...removedCampaignCards(c, index)],
       seat.deckAspects,
     );
     requireValue(!errors.length, errors[0]);
@@ -874,6 +966,8 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
     "Invalid campaign journal.",
   );
   let nextStage = 0;
+  // Fear No Evil: the players choose the order of the scenarios.
+  const fne = c.official?.id === "fne";
   const ids = new Set<string>();
   for (const a of c.attempts) {
     requireValue(
@@ -884,8 +978,9 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
       "Duplicate campaign result.",
     );
     requireValue(
-      a.stage === nextStage &&
-        nextStage < c.stages.length &&
+      (fne
+        ? Number.isInteger(a.stage) && a.stage >= 0 && a.stage < c.stages.length
+        : a.stage === nextStage && nextStage < c.stages.length) &&
         ["won", "lost"].includes(a.outcome),
       "Invalid campaign progression.",
     );
@@ -920,7 +1015,8 @@ export function validateCampaign(value: unknown): asserts value is Campaign {
         ? c.attempts.at(-1) === recorded &&
             recorded.stage === index &&
             recorded.outcome === g.phase
-        : index === nextStage && !["won", "lost"].includes(g.phase),
+        : (fne ? fneScenarioOpen(c, index) : index === nextStage) &&
+            !["won", "lost"].includes(g.phase),
       "The campaign table does not match its journal.",
     );
     requireValue(
@@ -969,11 +1065,14 @@ export function launchCampaign(
     /** Age of Apocalypse: the mission rewards' cards and Desperate
      * Measures. */
     aoa?: AoaLaunchChoices;
+    /** Fear No Evil: the scenario, its Underling, Typhoid Mary's controller
+     * and the environment Kingpin flips. */
+    fne?: FneLaunchChoices;
     random?: () => number;
   } = {},
 ): Campaign {
   validateCampaign(c);
-  const stage = campaignStage(c);
+  let stage = campaignStage(c);
   requireValue(stage < c.stages.length, "This campaign is complete.");
   if (c.official) {
     requireValue(!c.official.status, "This campaign is over.");
@@ -985,10 +1084,15 @@ export function launchCampaign(
     if (c.official.id === "rors") {
       requireValue(!c.official.pending, "Choose the campaign rewards first.");
       requireValue(
-        c.heroes.every((_, i) => !rorsDeckNeedsCard(c, i)),
+        c.heroes.every((_, i) => !campaignDeckNeedsCard(c, i)),
         "Add a card to each deck that lost an ally.",
       );
     }
+    if (c.official.id === "fne")
+      requireValue(
+        c.heroes.every((_, i) => !campaignDeckNeedsCard(c, i)),
+        "Add a card to each deck that lost cards removed from the campaign.",
+      );
   }
   requireValue(
     !c.game || ["won", "lost"].includes(c.game.phase),
@@ -998,6 +1102,18 @@ export function launchCampaign(
     c.attempts.length < 1000,
     "This campaign's attempt limit has been reached.",
   );
+  // Fear No Evil: the chosen scenario and its recorded Underling.
+  let underling: string | undefined;
+  if (c.official?.id === "fne") {
+    const chosen = fneLaunch(
+      c,
+      options.fne || {},
+      options.random || Math.random,
+    );
+    c = chosen.c;
+    stage = chosen.stage;
+    underling = chosen.underling;
+  }
   const setup = c.stages[stage];
   // NeXt Evolution: the chosen player side scheme is marked in the log for
   // this scenario (and must be chosen again if the players lose).
@@ -1046,42 +1162,44 @@ export function launchCampaign(
   if (c.official?.id === "aoa" && options.aoa?.rewards)
     c = aoaRecordRewards(c, options.aoa.rewards);
   const campaign =
-    c.official?.id === "aoa"
-      ? aoaCampaignSetup(c, stage, options.heal || [], options.aoa || {})
-      : c.official?.id === "mut_gen"
-        ? mgcCampaignSetup(
-            c,
-            stage,
-            options.heal || [],
-            options.mgc || {},
-            options.random || Math.random,
-          )
-        : c.official?.id === "next_evol"
-          ? necCampaignSetup(c, stage, options.heal || [])
-          : c.official?.id === "sm"
-            ? smCampaignSetup(
-                c,
-                stage,
-                options.heal || [],
-                options.random || Math.random,
-              )
-            : c.official?.id === "mts"
-              ? mtsCampaignSetup(c, stage, options.heal || [])
-              : c.official?.id === "gmw"
-                ? gmwCampaignSetup(
-                    c,
-                    stage,
-                    options.heal || [],
-                    !!options.kreeSupremacy,
-                  )
-                : c.official
-                  ? rorsCampaignSetup(
+    c.official?.id === "fne"
+      ? fneCampaignSetup(c, stage, options.heal || [], options.fne || {})
+      : c.official?.id === "aoa"
+        ? aoaCampaignSetup(c, stage, options.heal || [], options.aoa || {})
+        : c.official?.id === "mut_gen"
+          ? mgcCampaignSetup(
+              c,
+              stage,
+              options.heal || [],
+              options.mgc || {},
+              options.random || Math.random,
+            )
+          : c.official?.id === "next_evol"
+            ? necCampaignSetup(c, stage, options.heal || [])
+            : c.official?.id === "sm"
+              ? smCampaignSetup(
+                  c,
+                  stage,
+                  options.heal || [],
+                  options.random || Math.random,
+                )
+              : c.official?.id === "mts"
+                ? mtsCampaignSetup(c, stage, options.heal || [])
+                : c.official?.id === "gmw"
+                  ? gmwCampaignSetup(
                       c,
                       stage,
                       options.heal || [],
-                      options.random || Math.random,
+                      !!options.kreeSupremacy,
                     )
-                  : undefined;
+                  : c.official
+                    ? rorsCampaignSetup(
+                        c,
+                        stage,
+                        options.heal || [],
+                        options.random || Math.random,
+                      )
+                    : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -1091,6 +1209,7 @@ export function launchCampaign(
     heroic: c.heroic,
     guided: true,
     pacing,
+    ...(underling ? { underling } : {}),
     ...(campaign ? { campaign } : {}),
   });
   game.accountMission = {
@@ -1101,7 +1220,12 @@ export function launchCampaign(
   return { ...c, game };
 }
 /** A stale replay or unrelated table cannot advance or replace a newer attempt. */
-export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
+export function recordCampaignGame(
+  c: Campaign,
+  game: GameState,
+  /** Fear No Evil: the next campaign setup's random draw. */
+  random: () => number = Math.random,
+): Campaign {
   if (
     game.campaign?.id !== c.id ||
     !c.game ||
@@ -1132,19 +1256,21 @@ export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
   };
   const result =
     finished && next.official
-      ? next.official.id === "aoa"
-        ? applyAoaResult(next, game)
-        : next.official.id === "mut_gen"
-          ? applyMgcResult(next, game)
-          : next.official.id === "next_evol"
-            ? applyNecResult(next, game)
-            : next.official.id === "sm"
-              ? applySmResult(next, game)
-              : next.official.id === "mts"
-                ? applyMtsResult(next, game)
-                : next.official.id === "gmw"
-                  ? applyGmwResult(next, game)
-                  : applyRorsResult(next, game)
+      ? next.official.id === "fne"
+        ? applyFneResult(next, game, random)
+        : next.official.id === "aoa"
+          ? applyAoaResult(next, game)
+          : next.official.id === "mut_gen"
+            ? applyMgcResult(next, game)
+            : next.official.id === "next_evol"
+              ? applyNecResult(next, game)
+              : next.official.id === "sm"
+                ? applySmResult(next, game)
+                : next.official.id === "mts"
+                  ? applyMtsResult(next, game)
+                  : next.official.id === "gmw"
+                    ? applyGmwResult(next, game)
+                    : applyRorsResult(next, game)
       : next;
   validateCampaign(result);
   return result;
@@ -1163,21 +1289,36 @@ export function rorsRemovedAllies(c: Campaign, seat: number): string[] {
     .filter((a) => a.seat === seat)
     .map((a) => a.code);
 }
-/** A deck that lost an ally below the minimum size must gain a card. */
-export function rorsDeckNeedsCard(c: Campaign, seat: number): boolean {
+/** The cards an official campaign took out of this seat's deck: the allies
+ * Hydra Prison removed (The Rise of Red Skull), or the cards whose titles
+ * were removed from the Fear No Evil campaign. */
+export function removedCampaignCards(c: Campaign, seat: number): string[] {
+  if (c.official?.id === "fne")
+    return [...(c.official.log.players[seat]?.removedCards || [])];
+  return rorsRemovedAllies(c, seat);
+}
+/** Fear No Evil: a card whose title was removed from the campaign. */
+function fneTitleRemoved(c: Campaign, code: string): boolean {
+  if (c.official?.id !== "fne") return false;
+  const name = (card(code)?.name || "").toLowerCase();
+  return c.official.log.removed.some((t) => t.toLowerCase() === name);
+}
+/** A deck that lost cards below the minimum size must gain a card. */
+export function campaignDeckNeedsCard(c: Campaign, seat: number): boolean {
   return (
-    rorsRemovedAllies(c, seat).length > 0 &&
+    removedCampaignCards(c, seat).length > 0 &&
     deckSizeFor(c.heroes[seat].deckCards) < MIN_DECK_SIZE
   );
 }
-/** The cards that can replace an ally removed from the campaign. */
-export function rorsDeckCardOptions(c: Campaign, seat: number): string[] {
+/** The cards that can replace the cards removed from the campaign. */
+export function campaignDeckCardOptions(c: Campaign, seat: number): string[] {
   const s = c.heroes[seat];
-  const removed = rorsRemovedAllies(c, seat);
+  const removed = removedCampaignCards(c, seat);
   return [...new Set(deckOptions(s.heroId, s.aspect).map((x) => x.code))]
     .filter(
       (code) =>
         !removed.includes(code) &&
+        !fneTitleRemoved(c, code) &&
         !deckErrors(
           s.heroId,
           s.aspect,
@@ -1212,6 +1353,8 @@ export function updateOfficialDecks(
     "Finish the current mission first.",
   );
   let changed = 0;
+  // Fear No Evil: the cards each new deck loses to the removed titles.
+  const byTitle: Record<number, string[]> = {};
   const heroes = c.heroes.map((seat, i) => {
     const next = team.find((t) => t.heroId === seat.heroId);
     if (!next) return seat;
@@ -1221,6 +1364,10 @@ export function updateOfficialDecks(
       ...(next.deckCards ||
         deckCodes(next.heroId, next.aspect, next.deckAspects)),
     ].filter((code) => {
+      if (fneTitleRemoved(c, code)) {
+        (byTitle[i] ||= []).push(code);
+        return false;
+      }
       const k = removed.indexOf(code);
       if (k < 0) return true;
       removed.splice(k, 1);
@@ -1234,19 +1381,41 @@ export function updateOfficialDecks(
     };
   });
   requireValue(changed > 0, "Select one of this campaign's heroes in Play.");
-  const next = { ...c, heroes };
+  const o = c.official;
+  const next: Campaign =
+    o.id === "fne"
+      ? {
+          ...c,
+          heroes,
+          official: {
+            ...o,
+            log: {
+              ...o.log,
+              players: o.log.players.map((p, i) =>
+                team.some((t) => t.heroId === c.heroes[i].heroId)
+                  ? { ...p, removedCards: byTitle[i] || [] }
+                  : p,
+              ),
+            },
+          },
+        }
+      : { ...c, heroes };
   validateCampaign(next);
   return next;
 }
-/** Add a card to a deck that lost an ally below the minimum size. */
-export function addRorsDeckCard(
+/** Add a card to a deck that lost cards below the minimum size. */
+export function addCampaignDeckCard(
   c: Campaign,
   seat: number,
   code: string,
 ): Campaign {
   requireValue(
-    rorsDeckNeedsCard(c, seat),
+    campaignDeckNeedsCard(c, seat),
     "This deck does not need another card.",
+  );
+  requireValue(
+    campaignDeckCardOptions(c, seat).includes(code),
+    "Choose a card this deck can include.",
   );
   const heroes = structuredClone(c.heroes);
   heroes[seat].deckCards.push(code);
@@ -1655,24 +1824,27 @@ function validateOfficialCampaign(c: Campaign) {
         o.id === "sm" ||
         o.id === "next_evol" ||
         o.id === "mut_gen" ||
-        o.id === "aoa") &&
+        o.id === "aoa" ||
+        o.id === "fne") &&
       typeof o.expert === "boolean",
     "Unsupported official campaign.",
   );
   const villains =
-    o.id === "aoa"
-      ? AOA_CAMPAIGN_VILLAINS
-      : o.id === "mut_gen"
-        ? MUT_GEN_CAMPAIGN_VILLAINS
-        : o.id === "next_evol"
-          ? NEXT_EVOL_CAMPAIGN_VILLAINS
-          : o.id === "sm"
-            ? SM_CAMPAIGN_VILLAINS
-            : o.id === "mts"
-              ? MTS_CAMPAIGN_VILLAINS
-              : o.id === "gmw"
-                ? GMW_CAMPAIGN_VILLAINS
-                : RORS_CAMPAIGN_VILLAINS;
+    o.id === "fne"
+      ? FNE_CAMPAIGN_VILLAINS
+      : o.id === "aoa"
+        ? AOA_CAMPAIGN_VILLAINS
+        : o.id === "mut_gen"
+          ? MUT_GEN_CAMPAIGN_VILLAINS
+          : o.id === "next_evol"
+            ? NEXT_EVOL_CAMPAIGN_VILLAINS
+            : o.id === "sm"
+              ? SM_CAMPAIGN_VILLAINS
+              : o.id === "mts"
+                ? MTS_CAMPAIGN_VILLAINS
+                : o.id === "gmw"
+                  ? GMW_CAMPAIGN_VILLAINS
+                  : RORS_CAMPAIGN_VILLAINS;
   requireValue(
     c.stages.length === villains.length &&
       c.stages.every((s, i) => s.villainId === villains[i]),
@@ -1712,6 +1884,10 @@ function validateOfficialCampaign(c: Campaign) {
   }
   if (o.id === "aoa") {
     validateAoaLog(c, o, codes);
+    return;
+  }
+  if (o.id === "fne") {
+    validateFneLog(c, o);
     return;
   }
   const log = o.log;
@@ -2900,6 +3076,367 @@ function validateAoaLog(
     "Invalid campaign log.",
   );
 }
+
+// ---------------------------------------------------------------------------
+// Fear No Evil's official campaign
+// ---------------------------------------------------------------------------
+
+/** Mark progress beside a scenario: three marks fail it. */
+function fneProgress(log: FneCampaignLog, id: string, n: number) {
+  const row = (log.scenarios[id] ||= {});
+  row.marks = Math.min(3, (row.marks || 0) + n);
+  if (row.marks >= 3) row.status = "failed";
+}
+/** Campaign setup, steps 1–3: draw two environments of the unresolved
+ * scenarios at random (the last one alone) and progress their scenarios,
+ * two boxes when only one was drawn. */
+function fneDraw(log: FneCampaignLog, random: () => number) {
+  const pool: string[] = FNE_CAMPAIGN_SCENARIOS.filter(
+    (id) => !log.scenarios[id]?.status,
+  );
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const drawn = pool.slice(0, 2);
+  for (const id of drawn) fneProgress(log, id, drawn.length === 1 ? 2 : 1);
+  log.drawn = drawn;
+}
+/** A new campaign log, with the first campaign setup's draw. */
+function fneNewCampaign(
+  players: number,
+  expert: boolean,
+  random: () => number,
+): FneOfficialCampaign {
+  const log: FneCampaignLog = {
+    players: Array.from({ length: players }, () => ({})),
+    scenarios: {},
+    removed: [],
+    drawn: [],
+  };
+  fneDraw(log, random);
+  return { id: "fne", expert, log };
+}
+/** The scenarios the group may choose: those neither Completed nor Failed,
+ * otherwise Kingpin. */
+function fneOpen(log: FneCampaignLog): string[] {
+  const open = FNE_CAMPAIGN_SCENARIOS.filter(
+    (id) => !log.scenarios[id]?.status,
+  );
+  return open.length ? [...open] : [FNE_KINGPIN];
+}
+export function fneAvailableScenarios(c: Campaign): string[] {
+  return c.official?.id === "fne" ? fneOpen(c.official.log) : [];
+}
+/** The table's scenario was open when it was launched. */
+function fneScenarioOpen(c: Campaign, index: number): boolean {
+  return (
+    c.official?.id === "fne" &&
+    fneOpen(c.official.log).includes(FNE_VILLAINS[index])
+  );
+}
+/** The Underling a scenario is played against: the villain recorded next to
+ * it, or else (first playthrough) the next one in the rulebook's list
+ * (Hammerhead, Bullseye, Electro, then Purple Man or Typhoid Mary), or one
+ * not yet recorded at random. */
+export function fneVillainOptions(
+  c: Campaign,
+  scenario: string,
+): { forced?: string; next: string[]; remaining: string[] } {
+  const o = c.official;
+  if (o?.id !== "fne" || scenario === FNE_KINGPIN)
+    return { next: [], remaining: [] };
+  const forced = o.log.scenarios[scenario]?.villain;
+  if (forced) return { forced, next: [], remaining: [] };
+  const used = new Set(
+    Object.values(o.log.scenarios).map((row) => row.villain),
+  );
+  const remaining: string[] = FNE_UNDERLING_ORDER.filter((u) => !used.has(u));
+  const first = remaining.find((u) =>
+    ["hammerhead", "bullseye", "electro"].includes(u),
+  );
+  return {
+    next: first
+      ? [first]
+      : remaining.filter((u) => u === "purple_man" || u === "typhoid_mary"),
+    remaining,
+  };
+}
+/** Expert campaign: a wounded player may deal themself a facedown encounter
+ * card to heal their REC ("optional"); a player defeated in the last game
+ * rejoins that way ("required"). */
+export function fneHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "required" {
+  const o = c.official;
+  if (o?.id !== "fne" || !o.expert) return "none";
+  const p = o.log.players[seat];
+  if (!p || p.hp === undefined) return "none";
+  if (p.defeated || p.hp <= 0) return "required";
+  return p.hp < baseHP(c.heroes[seat].heroId) ? "optional" : "none";
+}
+/** The damage the expert campaign's facedown encounter card heals: the
+ * identity's REC. */
+export function fneRecover(heroId: string): number {
+  const hero = HEROES.find((h) => h.id === heroId);
+  return hero ? card(hero.alter)?.recover || 0 : 0;
+}
+/** Steps 4–5: the chosen scenario and its Underling, recorded in the log;
+ * after Kingpin defeated an expert campaign, the chosen Completed
+ * environment flips first. */
+function fneLaunch(
+  c: Campaign,
+  choices: FneLaunchChoices,
+  random: () => number,
+): { c: Campaign; stage: number; underling?: string } {
+  const o = c.official as FneOfficialCampaign;
+  const log = structuredClone(o.log);
+  if (o.flip) {
+    const flip = choices.flip;
+    requireValue(
+      flip && log.scenarios[flip]?.status === "completed",
+      "Choose a Completed environment to flip to its Failed side.",
+    );
+    log.scenarios[flip!].status = "failed";
+  }
+  const open = fneOpen(log);
+  const scenario =
+    choices.scenario ?? (open.length === 1 ? open[0] : undefined);
+  requireValue(
+    scenario && open.includes(scenario),
+    "Choose a scenario that has not been completed or failed.",
+  );
+  let underling: string | undefined;
+  if (scenario !== FNE_KINGPIN) {
+    const next = { ...c, official: { ...o, log } };
+    const options = fneVillainOptions(next, scenario!);
+    if (options.forced) underling = options.forced;
+    else if (choices.villain) {
+      requireValue(
+        options.next.includes(choices.villain),
+        "Choose the next Underling in the rulebook's list, or one at random.",
+      );
+      underling = choices.villain;
+    } else
+      underling =
+        options.remaining[Math.floor(random() * options.remaining.length)];
+    requireValue(underling, "Every Underling has been recorded.");
+    log.scenarios[scenario!] = {
+      ...log.scenarios[scenario!],
+      villain: underling,
+    };
+  }
+  const official: FneOfficialCampaign = {
+    id: "fne",
+    expert: o.expert,
+    log,
+    ...(o.status ? { status: o.status } : {}),
+  };
+  return {
+    c: { ...c, official },
+    stage: FNE_VILLAINS.indexOf(scenario as (typeof FNE_VILLAINS)[number]),
+    underling,
+  };
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * choices. */
+export function fneCampaignSetup(
+  c: Campaign,
+  stage: number,
+  heal: boolean[],
+  choices: FneLaunchChoices,
+): FneCampaignSetup {
+  const o = c.official as FneOfficialCampaign;
+  const log = o.log;
+  const scenario = FNE_VILLAINS[stage];
+  const mary =
+    log.trust && !log.maryDefeated
+      ? Math.max(0, Math.min(c.heroes.length - 1, choices.mary ?? 0))
+      : undefined;
+  return {
+    campaign: "fne",
+    scenario,
+    marks:
+      scenario === FNE_KINGPIN
+        ? 0
+        : Math.min(2, log.scenarios[scenario]?.marks || 0),
+    environments: FNE_CAMPAIGN_SCENARIOS.flatMap((id) => {
+      const status = log.scenarios[id]?.status;
+      return status
+        ? [`${FNE_ENVIRONMENTS[id]}${status === "completed" ? "a" : "b"}`]
+        : [];
+    }),
+    removed: [...log.removed],
+    ...(mary !== undefined ? { mary } : {}),
+    expert: o.expert,
+    seats: c.heroes.map((seat, i) => {
+      const p = log.players[i];
+      const removedCards = p?.removedCards?.length
+        ? { removedCards: [...p.removedCards] }
+        : {};
+      if (!o.expert || p?.hp === undefined) return removedCards;
+      const healing = fneHealing(c, i);
+      const healed =
+        healing === "required" || (healing === "optional" && !!heal[i]);
+      return {
+        hp: p.hp,
+        ...(healed ? { heal: fneRecover(seat.heroId) } : {}),
+        ...removedCards,
+      };
+    }),
+  };
+}
+/** Each deck loses the cards whose titles were removed from the campaign
+ * (setup step 8, kept between games). */
+function fneApplyRemovedTitles(c: Campaign): Campaign {
+  const o = c.official as FneOfficialCampaign;
+  if (!o.log.removed.length) return c;
+  const players = structuredClone(o.log.players);
+  let changed = false;
+  const heroes = c.heroes.map((seat, i) => {
+    const gone = seat.deckCards.filter((code) => fneTitleRemoved(c, code));
+    if (!gone.length) return seat;
+    changed = true;
+    players[i].removedCards = [...(players[i].removedCards || []), ...gone];
+    return {
+      ...seat,
+      deckCards: seat.deckCards.filter((code) => !fneTitleRemoved(c, code)),
+    };
+  });
+  return changed
+    ? { ...c, heroes, official: { ...o, log: { ...o.log, players } } }
+    : c;
+}
+/** A finished game of the campaign: the scenario's victory or defeat
+ * instructions, then the next campaign setup's draw. */
+function applyFneResult(
+  c: Campaign,
+  game: GameState,
+  random: () => number,
+): Campaign {
+  const o = c.official as FneOfficialCampaign;
+  const outcome = fneOutcome(game);
+  if (!outcome) return c;
+  const won = game.phase === "won";
+  const log = structuredClone(o.log);
+  let status: FneOfficialCampaign["status"];
+  let flip = false;
+  // Expert campaign: each player's remaining hit points after each game,
+  // at most their base hit points; a defeated player rejoins by healing.
+  if (o.expert)
+    log.players.forEach((p, i) => {
+      if (outcome.defeatedPlayers[i]) {
+        p.hp = 0;
+        p.defeated = true;
+        return;
+      }
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    });
+  if (outcome.scenario === FNE_KINGPIN) {
+    // Kingpin: the campaign is won; a loss replays him (expert campaign: a
+    // Completed environment flips to its Failed side first, and with none
+    // the campaign is lost).
+    if (won) status = "won";
+    else if (o.expert) {
+      if (
+        FNE_CAMPAIGN_SCENARIOS.some(
+          (id) => log.scenarios[id]?.status === "completed",
+        )
+      )
+        flip = true;
+      else status = "lost";
+    }
+  } else {
+    if (won) {
+      if (outcome.trust) log.trust = true;
+      if (outcome.maryDefeated) log.maryDefeated = true;
+      for (const title of outcome.removed)
+        if (!log.removed.some((t) => t.toLowerCase() === title.toLowerCase()))
+          log.removed.push(title);
+      log.scenarios[outcome.scenario] = {
+        ...log.scenarios[outcome.scenario],
+        status: "completed",
+      };
+    } else if (o.expert) fneProgress(log, outcome.scenario, 1);
+    // Go to campaign setup: draw the next environments.
+    fneDraw(log, random);
+  }
+  return fneApplyRemovedTitles({
+    ...c,
+    official: {
+      id: "fne",
+      expert: o.expert,
+      log,
+      ...(flip ? { flip: true } : {}),
+      ...(status ? { status } : {}),
+    },
+  });
+}
+function validateFneLog(c: Campaign, o: FneOfficialCampaign) {
+  const log = o.log;
+  const rows =
+    log &&
+    log.scenarios &&
+    typeof log.scenarios === "object" &&
+    !Array.isArray(log.scenarios)
+      ? Object.entries(log.scenarios)
+      : null;
+  const villains = (rows || []).map(([, row]) => row?.villain).filter(Boolean);
+  const completed = (rows || []).some(([, row]) => row?.status === "completed");
+  requireValue(
+    log &&
+      Array.isArray(log.players) &&
+      log.players.length === c.heroes.length &&
+      log.players.every(
+        (p) =>
+          p &&
+          (p.hp === undefined ||
+            (Number.isInteger(p.hp) && p.hp >= 0 && p.hp <= 99)) &&
+          (p.defeated === undefined || typeof p.defeated === "boolean") &&
+          (p.removedCards === undefined ||
+            (Array.isArray(p.removedCards) &&
+              p.removedCards.length <= 200 &&
+              p.removedCards.every((code) => !!card(code)))),
+      ) &&
+      rows !== null &&
+      rows.every(
+        ([id, row]) =>
+          includes(FNE_CAMPAIGN_SCENARIOS, id) &&
+          !!row &&
+          typeof row === "object" &&
+          (row.villain === undefined ||
+            includes(FNE_UNDERLING_ORDER, row.villain)) &&
+          (row.marks === undefined ||
+            (Number.isInteger(row.marks) &&
+              row.marks >= 0 &&
+              row.marks <= 3)) &&
+          (row.status === undefined ||
+            row.status === "completed" ||
+            row.status === "failed"),
+      ) &&
+      new Set(villains).size === villains.length &&
+      Array.isArray(log.removed) &&
+      log.removed.length <= 200 &&
+      log.removed.every(
+        (t) => typeof t === "string" && t.length > 0 && t.length <= 80,
+      ) &&
+      Array.isArray(log.drawn) &&
+      log.drawn.length <= 2 &&
+      log.drawn.every((id) => includes(FNE_CAMPAIGN_SCENARIOS, id)) &&
+      (log.trust === undefined || typeof log.trust === "boolean") &&
+      (log.maryDefeated === undefined ||
+        typeof log.maryDefeated === "boolean") &&
+      (o.flip === undefined || (o.flip === true && completed && !o.status)),
+    "Invalid campaign log.",
+  );
+}
+/** The Typhoid Mary campaign ally's titles. */
+export const FNE_MARY_TITLES = FNE_MARY_ALLIES.map((code) => card(code)!.name);
 
 /** Validate the entire file before changing any local campaign. */
 export function parseCampaignBackup(raw: string): Campaign[] {

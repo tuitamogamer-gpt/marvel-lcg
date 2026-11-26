@@ -67,6 +67,7 @@ import * as smc from "./sm-campaign.js";
 import * as necc from "./next-evol-campaign.js";
 import * as mgc from "./mutgen-campaign.js";
 import * as aoa from "./aoa-campaign.js";
+import * as fnec from "./fne-campaign.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
 import * as taskmaster from "./taskmaster.js";
@@ -1990,6 +1991,17 @@ function discardPiece(s: GameState, id: string) {
     log(s, `${card(p).name} cannot be discarded.`);
     return;
   }
+  if (
+    p &&
+    fnec.fneCampaignCannotDiscard(s, p, rulesDiscarding > 0) &&
+    !removedByPlayerElimination(s, p)
+  ) {
+    log(
+      s,
+      `The Getaway (Failed): ${card(p).name} cannot be discarded from play during the first round.`,
+    );
+    return;
+  }
   need(
     !p || !isPermanent(card(p)) || removedByPlayerElimination(s, p),
     "Permanent cards cannot be discarded from play.",
@@ -2371,6 +2383,12 @@ function movePieceFromPlay(
     s.removed.push(resetPiece(p));
   // Mutant Genesis: Reactive Defense and Rescue Captives.
   else if (mgc.mgcRemovedOnLeave(p.code)) s.removed.push(resetPiece(p));
+  // Fear No Evil: the campaign environments; the Typhoid Mary campaign ally
+  // enters the victory display when defeated.
+  else if (fnec.fneCampaignRemovedOnLeave(p.code))
+    s.removed.push(resetPiece(p));
+  else if (fnec.fneCampaignVictoryAlly(p) && victory)
+    (s.victoryDisplay ||= []).push(resetPiece(p));
   else if (
     (card(p).faction_code === "encounter" || campaignEncounterFace(p.code)) &&
     !(
@@ -5461,6 +5479,9 @@ function defeatCharacter(
   }
   // The Trickster Magic allies: Victory 0.
   else if (!minion && ench.enchantressVictoryAlly(s, m) && !textWasBlank)
+    movePieceFromPlay(s, m.id, false, undefined, true);
+  // The Typhoid Mary campaign ally: Victory -1.
+  else if (!minion && fnec.fneCampaignVictoryAlly(m) && !textWasBlank)
     movePieceFromPlay(s, m.id, false, undefined, true);
   else discardPiece(s, m.id);
   if (!textWasBlank)
@@ -10221,7 +10242,8 @@ export function newGame(config: {
     | smc.SmCampaignSetup
     | necc.NecCampaignSetup
     | mgc.MgcCampaignSetup
-    | aoa.AoaCampaignSetup;
+    | aoa.AoaCampaignSetup
+    | fnec.FneCampaignSetup;
 }): GameState {
   const team = config.heroes || [
     { heroId: config.heroId, aspect: config.aspect },
@@ -10257,9 +10279,11 @@ export function newGame(config: {
         seat.aspect,
         [
           ...seat.deckCards,
-          ...((config.campaign?.campaign === "rors" &&
-            config.campaign.seats[seatIndex]?.removedCards) ||
-            []),
+          ...((config.campaign?.campaign === "rors"
+            ? config.campaign.seats[seatIndex]?.removedCards
+            : config.campaign?.campaign === "fne"
+              ? config.campaign.seats[seatIndex]?.removedCards
+              : undefined) || []),
         ],
         seat.deckAspects,
       );
@@ -10469,6 +10493,13 @@ export function newGame(config: {
       players.indexOf(seat),
       makePiece,
       random,
+    );
+    // Fear No Evil campaign: the titles removed from the campaign leave the
+    // deck; expert hit points and healing.
+    fnec.fneSeatSetup(
+      s,
+      config.campaign?.campaign === "fne" ? config.campaign : undefined,
+      players.indexOf(seat),
     );
     s.player.deck = shuffle(s, s.player.deck);
     doctorStrangeSetup(s, dsPorts);
@@ -11700,6 +11731,11 @@ export function newGame(config: {
     config.campaign?.campaign === "aoa" ? config.campaign : undefined,
     aoaCampaignPorts,
   );
+  fnec.fneEncounterSetup(
+    s,
+    config.campaign?.campaign === "fne" ? config.campaign : undefined,
+    fnePorts,
+  );
   log(
     s,
     `${team.length} hero${team.length > 1 ? "es" : ""} vs. ${v.name} · ${difficulty}. Confirm each opening hand.`,
@@ -11854,6 +11890,8 @@ function initialSetup(s: GameState) {
   setup.push(...necc.necCampaignSetupEffects(s));
   // The Mutant Genesis campaign: Jubilee and the campaign side scheme.
   setup.push(...mgc.mgcSetupEffects(s));
+  // The Fear No Evil campaign: the campaign environments' Setup abilities.
+  setup.push(...fnec.fneCampaignSetupEffects(s));
   // Cameo's Setup ability.
   setup.push(...wm.wonderSetupEffects(s));
   // Queue stage setup after scenario setup and before the first turn.
@@ -11861,6 +11899,8 @@ function initialSetup(s: GameState) {
     s,
     ...setup,
     E("stageSetup"),
+    // The Fear No Evil campaign: the chosen scenario's campaign setup.
+    ...fnec.fneCampaignScenarioEffects(s),
     E("wolverinePlayerPhase"),
     E("beginTurn", { actorId: cyclops.cyclopsFirstTurn(s) }),
   );
@@ -34761,6 +34801,7 @@ function resolve(s: GameState, e: Effect) {
   if (necc.resolveNecCampaignEffect(s, e, necCampaignPorts)) return;
   if (mgc.resolveMgcEffect(s, e, mgcCampaignPorts)) return;
   if (aoa.resolveAoaEffect(s, e, aoaCampaignPorts)) return;
+  if (fnec.resolveFneCampaignEffect(s, e, fnePorts)) return;
   if (thanos.resolveThanosEffect(s, e, thanosPorts)) return;
   if (hela.resolveHelaEffect(s, e, helaPorts)) return;
   if (loki.resolveLokiEffect(s, e, lokiPorts)) return;
@@ -41391,6 +41432,9 @@ function resolve(s: GameState, e: Effect) {
           sinisterPlayerPackPorts,
         ) || []),
       );
+      // The Typhoid Mary campaign ally flips after its controller reveals a
+      // minion (or, as Bloody Mary, a side scheme).
+      add(s, ...fnec.fneCampaignRevealed(s, e.receipt));
       break;
     case "sinisterNativeClaimDefense":
       gamoraPorts.claimDefense(s, e.packet);

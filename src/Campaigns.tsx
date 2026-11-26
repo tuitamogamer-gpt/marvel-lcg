@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { HEROES, VILLAINS, card, scenarioModules } from "./game/cards";
 import {
   AOA_CAMPAIGN_VILLAINS,
+  FNE_CAMPAIGN_VILLAINS,
   CAMPAIGNS_KEY,
   CAMPAIGN_LIMIT,
   CAMPAIGN_BACKUP_BYTES,
@@ -16,6 +17,10 @@ import {
   aoaHealing,
   aoaRewardOptions,
   defaultCampaignStage,
+  fneAvailableScenarios,
+  fneHealing,
+  fneRecover,
+  fneVillainOptions,
   gmwHealing,
   gmwMarketOptions,
   mgcHealing,
@@ -28,8 +33,8 @@ import {
   necHealing,
   necSchemeOptions,
   parseCampaignBackup,
-  rorsDeckCardOptions,
-  rorsDeckNeedsCard,
+  campaignDeckCardOptions,
+  campaignDeckNeedsCard,
   rorsHealing,
   smAspectOptions,
   smHealing,
@@ -56,6 +61,8 @@ import type {
   AoaOfficialCampaign,
   Campaign,
   CampaignStage,
+  FneLaunchChoices,
+  FneOfficialCampaign,
   GmwOfficialCampaign,
   MgcLaunchChoices,
   MgcOfficialCampaign,
@@ -71,6 +78,12 @@ import {
   PROFESSOR,
   SEATTLE,
 } from "./game/aoa-campaign";
+import {
+  FNE_CAMPAIGN_SCENARIOS,
+  FNE_ENVIRONMENTS,
+  FNE_KINGPIN,
+} from "./game/fne-campaign";
+import { UNDERLINGS } from "./game/fear-no-evil";
 import { readStorage } from "./browser-storage";
 import "./campaigns.css";
 
@@ -95,7 +108,15 @@ const CONDITION_HINTS: Record<string, string> = {
 };
 type RewardChoices = Record<number, string | boolean | null>;
 type CampaignRules =
-  "custom" | "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa";
+  | "custom"
+  | "rors"
+  | "gmw"
+  | "mts"
+  | "sm"
+  | "next_evol"
+  | "mut_gen"
+  | "aoa"
+  | "fne";
 const OFFICIAL_NAMES = {
   rors: "The Rise of Red Skull",
   gmw: "The Galaxy's Most Wanted",
@@ -104,7 +125,15 @@ const OFFICIAL_NAMES = {
   next_evol: "NeXt Evolution",
   mut_gen: "Mutant Genesis",
   aoa: "Age of Apocalypse",
+  fne: "Fear No Evil",
 } as const;
+const scenarioName = (id: string) =>
+  VILLAINS.find((v) => v.id === id)?.name || id;
+const underlingName = (id: string) =>
+  UNDERLINGS[id as keyof typeof UNDERLINGS]?.name || id;
+/** A Fear No Evil scenario's campaign environment, by its side. */
+const fneEnvironment = (id: string, side: "a" | "b" = "a") =>
+  cardName(`${FNE_ENVIRONMENTS[id]}${side}`);
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 /** A Mutant Genesis campaign role and its aspects. */
 const roleLabel = (role: MgcRole) =>
@@ -1094,6 +1123,203 @@ function DeckUpdate({
   );
 }
 
+/** Fear No Evil's campaign log. */
+function FneCampaignLog({ c }: { c: Campaign }) {
+  const o = c.official as FneOfficialCampaign;
+  const log = o.log;
+  return (
+    <details className="campaign-log" open>
+      <summary>Campaign log</summary>
+      {o.expert && (
+        <ul className="campaign-log-players">
+          {c.heroes.map((seat, i) => {
+            const p = log.players[i];
+            return (
+              <li key={i}>
+                <strong>{heroName(seat.heroId)}</strong>
+                <span className="campaign-log-hp">
+                  {p.defeated
+                    ? "Defeated · rejoins by healing"
+                    : p.hp !== undefined
+                      ? `${p.hp} hit points`
+                      : "Full hit points"}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <dl className="campaign-log-facts campaign-log-boxes">
+        <dt>Scenarios</dt>
+        {FNE_CAMPAIGN_SCENARIOS.map((id) => {
+          const row = log.scenarios[id] || {};
+          const marks = Math.min(3, row.marks || 0);
+          return (
+            <dd key={id}>
+              {row.status === "completed"
+                ? "☑"
+                : row.status === "failed"
+                  ? "☒"
+                  : "☐"}{" "}
+              {scenarioName(id)} ·{" "}
+              {row.status === "completed"
+                ? "Completed"
+                : row.status === "failed"
+                  ? "Failed"
+                  : "Not resolved"}{" "}
+              · {marks} of 3 progress marks
+              {row.villain ? ` · ${underlingName(row.villain)}` : ""}
+            </dd>
+          );
+        })}
+        <dd>
+          {o.status === "won" ? "☑" : "☐"} {scenarioName(FNE_KINGPIN)} · the
+          final scenario
+        </dd>
+      </dl>
+      <dl className="campaign-log-facts">
+        <dt>Latest campaign setup</dt>
+        <dd>
+          {log.drawn.length
+            ? `Drew ${log.drawn.map((id) => fneEnvironment(id)).join(" and ")}; ${log.drawn.length === 1 ? "two progress marks" : "a progress mark each"}`
+            : "No environment left to draw"}
+        </dd>
+        <dt>Trust Established?</dt>
+        <dd>{log.trust ? "☑ Yes" : "☐ No"}</dd>
+        <dt>Mary Defeated?</dt>
+        <dd>{log.maryDefeated ? "☑ Yes" : "☐ No"}</dd>
+        <dt>Allies/Supports Removed from the Campaign</dt>
+        <dd>{log.removed.length ? log.removed.join(", ") : "—"}</dd>
+      </dl>
+    </details>
+  );
+}
+/** Fear No Evil: the scenario the group chooses, its Underling, Typhoid
+ * Mary's controller and, after Kingpin defeats an expert campaign, the
+ * environment that flips. */
+function FneSetup({
+  c,
+  choices,
+  onChange,
+}: {
+  c: Campaign;
+  choices: FneLaunchChoices;
+  onChange: (next: FneLaunchChoices) => void;
+}) {
+  const o = c.official as FneOfficialCampaign;
+  const open = fneAvailableScenarios(c);
+  const scenario = fneChosenScenario(c, choices);
+  const villains = scenario
+    ? fneVillainOptions(c, scenario)
+    : { next: [], remaining: [] };
+  const completed = FNE_CAMPAIGN_SCENARIOS.filter(
+    (id) => o.log.scenarios[id]?.status === "completed",
+  );
+  return (
+    <fieldset className="campaign-heal fne-setup">
+      <legend>Campaign setup</legend>
+      {o.flip && (
+        <label className="campaign-field">
+          Kingpin defeated the heroes: flip a Completed environment
+          <select
+            aria-label="Environment to flip to its Failed side"
+            value={choices.flip || ""}
+            onChange={(e) => onChange({ ...choices, flip: e.target.value })}
+          >
+            <option value="">Choose an environment</option>
+            {completed.map((id) => (
+              <option key={id} value={id}>
+                {fneEnvironment(id)} → Failed side
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <label className="campaign-field">
+        Scenario
+        <select
+          aria-label="Fear No Evil scenario"
+          value={scenario}
+          disabled={open.length === 1}
+          onChange={(e) =>
+            onChange({ ...choices, scenario: e.target.value, villain: "" })
+          }
+        >
+          {open.length > 1 && <option value="">Choose a scenario</option>}
+          {open.map((id) => {
+            const marks = o.log.scenarios[id]?.marks || 0;
+            return (
+              <option key={id} value={id}>
+                {scenarioName(id)}
+                {id !== FNE_KINGPIN && marks
+                  ? ` · ${marks} progress ${marks === 1 ? "mark" : "marks"}`
+                  : ""}
+              </option>
+            );
+          })}
+        </select>
+        <small>
+          {open.length === 1 && open[0] === FNE_KINGPIN
+            ? "Every scenario is completed or failed: the heroes take on Kingpin."
+            : "Each progress mark beside the chosen scenario makes its setup harder."}
+        </small>
+      </label>
+      {scenario &&
+        scenario !== FNE_KINGPIN &&
+        (villains.forced ? (
+          <p>
+            {scenarioName(scenario)} is played against{" "}
+            {underlingName(villains.forced)}, recorded in the campaign log.
+          </p>
+        ) : (
+          <label className="campaign-field">
+            Underling villain
+            <select
+              aria-label="Underling villain"
+              value={choices.villain || ""}
+              onChange={(e) =>
+                onChange({ ...choices, villain: e.target.value })
+              }
+            >
+              <option value="">At random, among those not recorded</option>
+              {villains.next.map((u) => (
+                <option key={u} value={u}>
+                  {underlingName(u)} · first playthrough order
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      {o.log.trust && !o.log.maryDefeated && c.heroes.length > 1 && (
+        <label className="campaign-field">
+          Typhoid Mary campaign ally
+          <select
+            aria-label="Typhoid Mary's controller"
+            value={String(choices.mary ?? 0)}
+            onChange={(e) =>
+              onChange({ ...choices, mary: Number(e.target.value) })
+            }
+          >
+            {c.heroes.map((seat, i) => (
+              <option key={i} value={i}>
+                Under {heroName(seat.heroId)}'s control
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </fieldset>
+  );
+}
+/** The scenario the launch will play: the choice, or the only one open. */
+function fneChosenScenario(c: Campaign, choices: FneLaunchChoices) {
+  const open = fneAvailableScenarios(c);
+  return choices.scenario && open.includes(choices.scenario)
+    ? choices.scenario
+    : open.length === 1
+      ? open[0]
+      : "";
+}
 /** A deck that lost an ally to Hydra Prison below its minimum gains a card. */
 function RorsDeckCard({
   c,
@@ -1104,7 +1330,7 @@ function RorsDeckCard({
   seat: number;
   onDeckCard: (id: string, seat: number, code: string) => void;
 }) {
-  const options = useMemo(() => rorsDeckCardOptions(c, seat), [c, seat]);
+  const options = useMemo(() => campaignDeckCardOptions(c, seat), [c, seat]);
   const [code, setCode] = useState("");
   const hero = heroName(c.heroes[seat].heroId);
   return (
@@ -1117,8 +1343,9 @@ function RorsDeckCard({
     >
       <h4>{hero}'s deck</h4>
       <p>
-        An ally removed from the campaign leaves this deck below its minimum
-        size. Add a card to the deck.
+        {c.official?.id === "fne"
+          ? "Cards removed from the campaign leave this deck below its minimum size. Add a card to the deck."
+          : "An ally removed from the campaign leaves this deck below its minimum size. Add a card to the deck."}
       </p>
       <label className="campaign-field">
         Card to add
@@ -1168,7 +1395,8 @@ export function Campaigns({
     name: string,
     stages: CampaignStage[],
     official?: {
-      id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa";
+      id:
+        "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa" | "fne";
       expert: boolean;
     },
   ) => boolean;
@@ -1179,6 +1407,7 @@ export function Campaigns({
     scheme?: string,
     mgc?: MgcLaunchChoices,
     aoa?: AoaLaunchChoices,
+    fne?: FneLaunchChoices,
   ) => Promise<void>;
   onBuyMarket: (id: string, seat: number, code: string) => void;
   onSmReward: (id: string, choice: string | null) => void;
@@ -1208,6 +1437,9 @@ export function Campaigns({
   >({});
   const [aoaChoices, setAoaChoices] = useState<
     Record<string, AoaLaunchChoices>
+  >({});
+  const [fneChoices, setFneChoices] = useState<
+    Record<string, FneLaunchChoices>
   >({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1241,9 +1473,9 @@ export function Campaigns({
         starts each mission fresh: official campaign rewards, obligations and
         carry-over rules are not applied. The Rise of Red Skull, The Galaxy's
         Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution,
-        Mutant Genesis and Age of Apocalypse can also be played with their
-        official campaign rules: the campaign log, its rewards and the expert
-        campaign's carry-over.
+        Mutant Genesis, Age of Apocalypse and Fear No Evil can also be played
+        with their official campaign rules: the campaign log, its rewards and
+        the expert campaign's carry-over.
       </p>
       {warning && (
         <p role="alert" className="campaign-error">
@@ -1319,6 +1551,8 @@ export function Campaigns({
                     );
                   if (value === "aoa")
                     setStages(AOA_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
+                  if (value === "fne")
+                    setStages(FNE_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                 }}
               >
                 <option value="custom">Standalone mission sequence</option>
@@ -1341,6 +1575,7 @@ export function Campaigns({
                 <option value="aoa">
                   Age of Apocalypse · official campaign
                 </option>
+                <option value="fne">Fear No Evil · official campaign</option>
               </select>
             </label>
             {rules === "rors" && (
@@ -1419,6 +1654,18 @@ export function Campaigns({
                 Expert campaign: hit points carry over, healing places 3 threat
                 on the mission side scheme, and the ally searched during setup
                 shares a trait with your hero
+              </label>
+            )}
+            {rules === "fne" && (
+              <label className="campaign-import-choice">
+                <input
+                  type="checkbox"
+                  checked={expertCampaign}
+                  onChange={(e) => setExpertCampaign(e.target.checked)}
+                />
+                Expert campaign: hit points carry over, healing deals you a
+                facedown encounter card, a lost scenario progresses, and Kingpin
+                flips a Completed environment when he wins
               </label>
             )}
             <label className="campaign-field" hidden={rules !== "custom"}>
@@ -1731,6 +1978,15 @@ export function Campaigns({
             const nec = official?.id === "next_evol";
             const mgcc = official?.id === "mut_gen";
             const aoac = official?.id === "aoa";
+            const fnec = official?.id === "fne";
+            const fneHeal = c.heroes.map((_, i) => fneHealing(c, i));
+            const fneChoice = fneChoices[c.id] || {};
+            const fneMissing =
+              fnec &&
+              (!fneChosenScenario(c, fneChoice) ||
+                (official.flip &&
+                  official.log.scenarios[fneChoice.flip || ""]?.status !==
+                    "completed"));
             const aoaHeal = c.heroes.map((_, i) => aoaHealing(c, i));
             const aoaChoice = aoaChoices[c.id] || {};
             const mgcHeal = c.heroes.map((_, i) => mgcHealing(c, i));
@@ -1760,7 +2016,7 @@ export function Campaigns({
             const chosen = heal[c.id] || [];
             const deckCards = c.heroes
               .map((_, i) => i)
-              .filter((i) => rorsDeckNeedsCard(c, i));
+              .filter((i) => campaignDeckNeedsCard(c, i));
             const pending = official?.id === "rors" && !!official.pending;
             const waiting =
               !active && (pending || smPending || deckCards.length > 0);
@@ -1786,36 +2042,40 @@ export function Campaigns({
                 )}
                 {official?.status === "won" && (
                   <p role="status">
-                    {aoac
-                      ? "Protect the Professor is defeated: the heroes save Professor X and win the campaign!"
-                      : mgcc
-                        ? "Magneto is defeated: the heroes win the campaign!"
-                        : nec
-                          ? "Stryfe is defeated: the heroes win the campaign!"
-                          : sm
-                            ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
-                            : mts
-                              ? "Loki is defeated: the heroes win the campaign!"
-                              : gmw
-                                ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
-                                : "Hydra is defeated: the heroes win the campaign!"}
+                    {fnec
+                      ? "Kingpin is defeated: his empire crumbles, and the heroes win the campaign!"
+                      : aoac
+                        ? "Protect the Professor is defeated: the heroes save Professor X and win the campaign!"
+                        : mgcc
+                          ? "Magneto is defeated: the heroes win the campaign!"
+                          : nec
+                            ? "Stryfe is defeated: the heroes win the campaign!"
+                            : sm
+                              ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
+                              : mts
+                                ? "Loki is defeated: the heroes win the campaign!"
+                                : gmw
+                                  ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
+                                  : "Hydra is defeated: the heroes win the campaign!"}
                   </p>
                 )}
                 {lost && (
                   <p role="status">
-                    {aoac
-                      ? "The heroes failed to save Professor X: the campaign is lost."
-                      : mgcc
-                        ? "Magneto rules the world with an iron fist: the campaign is lost."
-                        : nec
-                          ? "Stryfe escapes into the past: the expert campaign is lost."
-                          : sm
-                            ? "Venom Goblin takes control of New York City: the expert campaign is lost."
-                            : mts
-                              ? "Loki exerts his rule over all the universe: the expert campaign is lost."
-                              : gmw
-                                ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
-                                : "Red Skull conquers the world: the expert campaign is lost."}
+                    {fnec
+                      ? "Kingpin keeps his grip on the city: the expert campaign is lost."
+                      : aoac
+                        ? "The heroes failed to save Professor X: the campaign is lost."
+                        : mgcc
+                          ? "Magneto rules the world with an iron fist: the campaign is lost."
+                          : nec
+                            ? "Stryfe escapes into the past: the expert campaign is lost."
+                            : sm
+                              ? "Venom Goblin takes control of New York City: the expert campaign is lost."
+                              : mts
+                                ? "Loki exerts his rule over all the universe: the expert campaign is lost."
+                                : gmw
+                                  ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
+                                  : "Red Skull conquers the world: the expert campaign is lost."}
                   </p>
                 )}
                 <p>
@@ -1827,20 +2087,66 @@ export function Campaigns({
                   {c.heroic ? ` · Heroic ${c.heroic}` : ""}
                 </p>
                 <label className="campaign-progress">
-                  {stage} of {c.stages.length} missions won
+                  {fnec
+                    ? `${stage} of ${c.stages.length} scenarios resolved`
+                    : `${stage} of ${c.stages.length} missions won`}
                   <progress max={c.stages.length} value={stage} />
                 </label>
-                <ol className="campaign-route">
-                  {c.stages.map((s, i) => (
-                    <li key={i}>
-                      <span>{i < stage ? "✓" : i === stage ? "→" : "·"}</span>{" "}
-                      {VILLAINS.find((v) => v.id === s.villainId)?.name}
-                      <small>
-                        {i < stage ? "Won" : i === stage ? "Current" : "Locked"}
-                      </small>
-                    </li>
-                  ))}
-                </ol>
+                {fnec ? (
+                  <ol className="campaign-route">
+                    {c.stages.map((s, i) => {
+                      const row = official.log.scenarios[s.villainId];
+                      const current = active && c.game?.campaign?.stage === i;
+                      const done =
+                        row?.status ||
+                        (s.villainId === FNE_KINGPIN &&
+                          official.status === "won");
+                      return (
+                        <li key={i}>
+                          <span>
+                            {row?.status === "failed"
+                              ? "✗"
+                              : done
+                                ? "✓"
+                                : current
+                                  ? "→"
+                                  : "·"}
+                          </span>{" "}
+                          {VILLAINS.find((v) => v.id === s.villainId)?.name}
+                          <small>
+                            {row?.status === "completed"
+                              ? "Completed"
+                              : row?.status === "failed"
+                                ? "Failed"
+                                : done
+                                  ? "Won"
+                                  : current
+                                    ? "Current"
+                                    : s.villainId === FNE_KINGPIN
+                                      ? "Final scenario"
+                                      : `${row?.marks || 0} of 3 progress marks`}
+                          </small>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                ) : (
+                  <ol className="campaign-route">
+                    {c.stages.map((s, i) => (
+                      <li key={i}>
+                        <span>{i < stage ? "✓" : i === stage ? "→" : "·"}</span>{" "}
+                        {VILLAINS.find((v) => v.id === s.villainId)?.name}
+                        <small>
+                          {i < stage
+                            ? "Won"
+                            : i === stage
+                              ? "Current"
+                              : "Locked"}
+                        </small>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 {!!c.attempts.length && (
                   <details>
                     <summary>
@@ -1873,6 +2179,7 @@ export function Campaigns({
                 {nec && <NecCampaignLog c={c} />}
                 {mgcc && <MgcCampaignLog c={c} />}
                 {aoac && <AoaCampaignLog c={c} />}
+                {fnec && <FneCampaignLog c={c} />}
                 {gmw && !active && !complete && (
                   <GmwMarket
                     key={`${c.id}:market:${c.attempts.length}`}
@@ -2132,6 +2439,47 @@ export function Campaigns({
                       )}
                     </fieldset>
                   )}
+                {!active &&
+                  !complete &&
+                  !waiting &&
+                  fneHeal.some((h) => h !== "none") && (
+                    <fieldset className="campaign-heal">
+                      <legend>Before the next scenario</legend>
+                      {fneHeal.map((h, i) =>
+                        h === "none" ? null : (
+                          <label key={i} className="campaign-import-choice">
+                            <input
+                              type="checkbox"
+                              checked={h === "required" || !!chosen[i]}
+                              disabled={h === "required"}
+                              onChange={(e) =>
+                                setHeal((all) => {
+                                  const next = [...(all[c.id] || [])];
+                                  next[i] = e.target.checked;
+                                  return { ...all, [c.id]: next };
+                                })
+                              }
+                            />
+                            {heroName(c.heroes[i].heroId)}: deal yourself a
+                            facedown encounter card to heal{" "}
+                            {fneRecover(c.heroes[i].heroId)} damage (REC)
+                            {h === "required"
+                              ? " (defeated in the last game)"
+                              : ""}
+                          </label>
+                        ),
+                      )}
+                    </fieldset>
+                  )}
+                {fnec && !active && !complete && (
+                  <FneSetup
+                    c={c}
+                    choices={fneChoice}
+                    onChange={(next) =>
+                      setFneChoices((all) => ({ ...all, [c.id]: next }))
+                    }
+                  />
+                )}
                 {aoac && !active && !complete && (
                   <AoaSetup
                     c={c}
@@ -2211,7 +2559,8 @@ export function Campaigns({
                         !!warning ||
                         waiting ||
                         (nec && !active && !necScheme) ||
-                        (!active && mgcRolesMissing)
+                        (!active && mgcRolesMissing) ||
+                        (!active && fneMissing)
                       }
                       onClick={async () => {
                         setBusy(true);
@@ -2230,6 +2579,15 @@ export function Campaigns({
                                 }
                               : undefined,
                             aoac ? aoaChoice : undefined,
+                            fnec
+                              ? {
+                                  ...fneChoice,
+                                  scenario: fneChosenScenario(c, fneChoice),
+                                  ...(fneChoice.villain
+                                    ? {}
+                                    : { villain: undefined }),
+                                }
+                              : undefined,
                           );
                         } finally {
                           setBusy(false);
@@ -2238,11 +2596,15 @@ export function Campaigns({
                     >
                       {active
                         ? `Resume mission · round ${c.game!.round}`
-                        : c.game?.phase === "lost"
-                          ? "Retry mission"
-                          : stage > 0
+                        : fnec
+                          ? c.attempts.length
                             ? "Start next mission"
-                            : "Start campaign"}
+                            : "Start campaign"
+                          : c.game?.phase === "lost"
+                            ? "Retry mission"
+                            : stage > 0
+                              ? "Start next mission"
+                              : "Start campaign"}
                     </button>
                   )}
                   <button

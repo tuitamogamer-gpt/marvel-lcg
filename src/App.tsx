@@ -1,7 +1,7 @@
 import { Campaigns } from "./Campaigns";
 import {
   CAMPAIGN_LIMIT,
-  addRorsDeckCard,
+  addCampaignDeckCard,
   campaignStage,
   chooseRorsRewards,
   chooseSmReward,
@@ -19,6 +19,7 @@ import {
   type CampaignLibrary,
   type MgcLaunchChoices,
   type AoaLaunchChoices,
+  type FneLaunchChoices,
 } from "./campaigns";
 import {
   magikRevealedTop,
@@ -1838,7 +1839,8 @@ export default function App() {
     name: string,
     stages: CampaignStage[],
     official?: {
-      id: "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa";
+      id:
+        "rors" | "gmw" | "mts" | "sm" | "next_evol" | "mut_gen" | "aoa" | "fne";
       expert: boolean;
     },
   ) {
@@ -1897,6 +1899,7 @@ export default function App() {
     scheme?: string,
     mgc?: MgcLaunchChoices,
     aoa?: AoaLaunchChoices,
+    fne?: FneLaunchChoices,
   ) {
     const c = campaignsRef.current.find((c) => c.id === id);
     if (!c || campaignLibrary.warning) return;
@@ -1950,6 +1953,7 @@ export default function App() {
               scheme,
               mgc,
               aoa,
+              fne,
             });
       saveCampaignLibrary(
         campaignsRef.current.map((entry) => (entry.id === id ? next : entry)),
@@ -2294,7 +2298,7 @@ export default function App() {
           onDeckCard={(id, seat, code) => {
             const c = campaignsRef.current.find((entry) => entry.id === id);
             if (!c) return;
-            const next = addRorsDeckCard(c, seat, code);
+            const next = addCampaignDeckCard(c, seat, code);
             saveCampaignLibrary(
               campaignsRef.current.map((entry) =>
                 entry.id === id ? next : entry,
@@ -4541,10 +4545,9 @@ export default function App() {
               </span>
               {game.campaign && (
                 <p>
-                  Campaign mission {game.campaign.stage + 1} ·{" "}
-                  {game.phase === "won"
-                    ? "Victory recorded in your campaign journal."
-                    : "Your team can retry this mission."}
+                  {game.fneCampaign
+                    ? `${VILLAINS.find((v) => v.id === game.villainId)?.name || "Campaign mission"} · ${game.phase === "won" ? "Victory recorded in your campaign log." : "Defeat recorded in your campaign log: choose the next scenario in your campaign."}`
+                    : `Campaign mission ${game.campaign.stage + 1} · ${game.phase === "won" ? "Victory recorded in your campaign journal." : "Your team can retry this mission."}`}
                 </p>
               )}
               <div className="modal-actions">
