@@ -275,6 +275,13 @@ import {
 } from "./game/hela";
 import { lokiDamageProhibited, lokiVictories } from "./game/loki";
 import {
+  DEFENSIVE_PROTOCOLS,
+  FIND_THE_NORN_STONES,
+  SECURITY_BREACH,
+  mtsCampaignCanChooseDiscard,
+  mtsCampaignThwartLocked,
+} from "./game/mts-campaign";
+import {
   kangAreaOf,
   kangAreaView,
   kangDamageProhibited,
@@ -1815,7 +1822,7 @@ export default function App() {
   function addCampaign(
     name: string,
     stages: CampaignStage[],
-    official?: { id: "rors" | "gmw"; expert: boolean },
+    official?: { id: "rors" | "gmw" | "mts"; expert: boolean },
   ) {
     if (campaignLibrary.warning) throw Error(campaignLibrary.warning);
     if (campaignsRef.current.length >= CAMPAIGN_LIMIT)
@@ -4124,9 +4131,12 @@ export default function App() {
         <CardSelection
           title="Ready for the villain?"
           text={`Choose any cards to discard, then draw up to your ${handSize(game)}-card hand size and ready your cards. The villain will ${game.player.form === "hero" ? "attack" : "scheme"}.`}
-          pieces={game.player.hand}
-          min={Math.max(0, game.player.hand.length - handSize(game))}
-          max={game.player.hand.length}
+          pieces={game.player.hand.filter(mtsCampaignCanChooseDiscard)}
+          min={Math.min(
+            game.player.hand.filter(mtsCampaignCanChooseDiscard).length,
+            Math.max(0, game.player.hand.length - handSize(game)),
+          )}
+          max={game.player.hand.filter(mtsCampaignCanChooseDiscard).length}
           onClose={() => setEndTurn(false)}
           onConfirm={(ids) => {
             setEndTurn(false);
@@ -8975,6 +8985,26 @@ function Tabletop({
                       {p.code === HOSTAGE_SITUATION && (
                         <span className="stat-caption">
                           {hostageCaption(s, p)}
+                        </span>
+                      )}
+                      {p.code === SECURITY_BREACH && (
+                        <span className="stat-caption">
+                          {p.storedCards?.length || 0} facedown{" "}
+                          {p.storedCards?.length === 1 ? "card" : "cards"} ·
+                          back to their owners' hands when it is defeated
+                        </span>
+                      )}
+                      {p.code === DEFENSIVE_PROTOCOLS && (
+                        <span className="stat-caption">
+                          Crash counters: {s.mtsCampaign?.crash?.[p.id] || 0} of
+                          2 · each player phase end adds one
+                        </span>
+                      )}
+                      {mtsCampaignThwartLocked(s, p.id) && (
+                        <span className="scheme-lock">
+                          {p.code === FIND_THE_NORN_STONES
+                            ? "Locked until Hela is Wounded"
+                            : "Locked until the first player controls Odin"}
                         </span>
                       )}
                       {p.code === ABDUCT_SUPERHUMANS && (

@@ -26,6 +26,13 @@ import {
   type GmwCampaignOutcome,
   type GmwCampaignSetup,
 } from "./game/gmw-campaign";
+import {
+  MTS_CAMPAIGN_RECORDS,
+  mtsCampaignOutcome,
+  type MtsCampaignOutcome,
+  type MtsCampaignRecord,
+  type MtsCampaignSetup,
+} from "./game/mts-campaign";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
@@ -140,7 +147,38 @@ export interface GmwOfficialCampaign {
   /** Every scenario won, or the expert campaign lost to Ronan. */
   status?: "won" | "lost";
 }
-export type OfficialCampaign = RorsOfficialCampaign | GmwOfficialCampaign;
+/** The Mad Titan's Shadow campaign's five scenarios, in order. */
+export const MTS_CAMPAIGN_VILLAINS = [
+  "ebony_maw",
+  "tower_defense",
+  "thanos",
+  "hela",
+  "loki",
+] as const;
+export interface MtsCampaignPlayer {
+  /** Expert campaign: the remaining hit points recorded after the last win. */
+  hp?: number;
+  /** Expert campaign: defeated in the last win; this player rejoins the next
+   * scenario by placing an acceleration token on the main scheme. */
+  defeated?: boolean;
+}
+/** The campaign log on the rulebook's back cover. */
+export interface MtsCampaignLog {
+  players: MtsCampaignPlayer[];
+  /** The checked boxes: the cards added to the campaign pool and the
+   * scenario facts recorded. */
+  records: MtsCampaignRecord[];
+}
+export interface MtsOfficialCampaign {
+  id: "mts";
+  /** The expert campaign's persistent damage. */
+  expert: boolean;
+  log: MtsCampaignLog;
+  /** Every scenario won, or the expert campaign lost to Loki. */
+  status?: "won" | "lost";
+}
+export type OfficialCampaign =
+  RorsOfficialCampaign | GmwOfficialCampaign | MtsOfficialCampaign;
 export interface RorsOfficialCampaign {
   id: "rors";
   /** The expert campaign's persistent damage and obligations. */
@@ -357,9 +395,9 @@ export function createCampaign(input: {
   stages: CampaignStage[];
   difficulty: "standard" | "expert";
   heroic?: number;
-  /** Play The Rise of Red Skull's or The Galaxy's Most Wanted's official
-   * campaign rules. */
-  official?: { id: "rors" | "gmw"; expert: boolean };
+  /** Play The Rise of Red Skull's, The Galaxy's Most Wanted's or The Mad
+   * Titan's Shadow's official campaign rules. */
+  official?: { id: "rors" | "gmw" | "mts"; expert: boolean };
 }): Campaign {
   const result: Campaign = {
     version: 1,
@@ -381,37 +419,45 @@ export function createCampaign(input: {
     attempts: [],
     notes: "",
     game: null,
-    ...(input.official?.id === "gmw"
+    ...(input.official?.id === "mts"
       ? {
           official: {
-            id: "gmw" as const,
+            id: "mts" as const,
             expert: !!input.official.expert,
-            log: {
-              players: input.heroes.map(() => ({ units: 0, market: [] })),
-              collection: [],
-              artifacts: [],
-              headhunter: [],
-            },
+            log: { players: input.heroes.map(() => ({})), records: [] },
           },
         }
-      : input.official
+      : input.official?.id === "gmw"
         ? {
             official: {
-              id: "rors" as const,
+              id: "gmw" as const,
               expert: !!input.official.expert,
               log: {
-                players: input.heroes.map(() => ({
-                  obligations: [],
-                  rescued: [],
-                })),
-                experimental: [],
-                engaged: [],
-                removedAllies: [],
-                removed: [],
+                players: input.heroes.map(() => ({ units: 0, market: [] })),
+                collection: [],
+                artifacts: [],
+                headhunter: [],
               },
             },
           }
-        : {}),
+        : input.official
+          ? {
+              official: {
+                id: "rors" as const,
+                expert: !!input.official.expert,
+                log: {
+                  players: input.heroes.map(() => ({
+                    obligations: [],
+                    rescued: [],
+                  })),
+                  experimental: [],
+                  engaged: [],
+                  removedAllies: [],
+                  removed: [],
+                },
+              },
+            }
+          : {}),
   };
   validateCampaign(result);
   return result;
@@ -587,7 +633,8 @@ export function launchCampaign(
   pacing: Pacing,
   options: {
     /** Expert campaign: each player heals to full (an obligation in The
-     * Rise of Red Skull, 1 unit in The Galaxy's Most Wanted). */
+     * Rise of Red Skull, 1 unit in The Galaxy's Most Wanted, an
+     * acceleration token in The Mad Titan's Shadow). */
     heal?: boolean[];
     /** The Galaxy's Most Wanted: reveal Kree Supremacy against Ronan. */
     kreeSupremacy?: boolean;
@@ -617,16 +664,23 @@ export function launchCampaign(
   );
   const setup = c.stages[stage];
   const campaign =
-    c.official?.id === "gmw"
-      ? gmwCampaignSetup(c, stage, options.heal || [], !!options.kreeSupremacy)
-      : c.official
-        ? rorsCampaignSetup(
+    c.official?.id === "mts"
+      ? mtsCampaignSetup(c, stage, options.heal || [])
+      : c.official?.id === "gmw"
+        ? gmwCampaignSetup(
             c,
             stage,
             options.heal || [],
-            options.random || Math.random,
+            !!options.kreeSupremacy,
           )
-        : undefined;
+        : c.official
+          ? rorsCampaignSetup(
+              c,
+              stage,
+              options.heal || [],
+              options.random || Math.random,
+            )
+          : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -677,9 +731,11 @@ export function recordCampaignGame(c: Campaign, game: GameState): Campaign {
   };
   const result =
     finished && next.official
-      ? next.official.id === "gmw"
-        ? applyGmwResult(next, game)
-        : applyRorsResult(next, game)
+      ? next.official.id === "mts"
+        ? applyMtsResult(next, game)
+        : next.official.id === "gmw"
+          ? applyGmwResult(next, game)
+          : applyRorsResult(next, game)
       : next;
   validateCampaign(result);
   return result;
@@ -1183,11 +1239,17 @@ function validateOfficialCampaign(c: Campaign) {
   const o = c.official;
   if (o === undefined) return;
   requireValue(
-    o && (o.id === "rors" || o.id === "gmw") && typeof o.expert === "boolean",
+    o &&
+      (o.id === "rors" || o.id === "gmw" || o.id === "mts") &&
+      typeof o.expert === "boolean",
     "Unsupported official campaign.",
   );
   const villains =
-    o.id === "gmw" ? GMW_CAMPAIGN_VILLAINS : RORS_CAMPAIGN_VILLAINS;
+    o.id === "mts"
+      ? MTS_CAMPAIGN_VILLAINS
+      : o.id === "gmw"
+        ? GMW_CAMPAIGN_VILLAINS
+        : RORS_CAMPAIGN_VILLAINS;
   requireValue(
     c.stages.length === villains.length &&
       c.stages.every((s, i) => s.villainId === villains[i]),
@@ -1207,6 +1269,10 @@ function validateOfficialCampaign(c: Campaign) {
   );
   if (o.id === "gmw") {
     validateGmwLog(c, o, seat, codes);
+    return;
+  }
+  if (o.id === "mts") {
+    validateMtsLog(c, o, codes);
     return;
   }
   const log = o.log;
@@ -1312,6 +1378,132 @@ function validateGmwLog(
           log.evasion <= 99)),
     "Invalid campaign log.",
   );
+}
+function validateMtsLog(
+  c: Campaign,
+  o: MtsOfficialCampaign,
+  codes: (list: unknown, allowed: readonly string[]) => boolean,
+) {
+  const log = o.log;
+  requireValue(
+    log &&
+      Array.isArray(log.players) &&
+      log.players.length === c.heroes.length &&
+      log.players.every(
+        (p) =>
+          p &&
+          (p.hp === undefined ||
+            (Number.isInteger(p.hp) && p.hp >= 1 && p.hp <= 99)) &&
+          (p.defeated === undefined || typeof p.defeated === "boolean"),
+      ) &&
+      codes(log.records, MTS_CAMPAIGN_RECORDS),
+    "Invalid campaign log.",
+  );
+}
+// ---------------------------------------------------------------------------
+// The Mad Titan's Shadow's official campaign
+// ---------------------------------------------------------------------------
+
+/** Expert campaign, before scenarios 2–5: a wounded player may place an
+ * acceleration token on the main scheme to heal to full ("optional"); a
+ * player defeated in the last win rejoins that way ("required"). */
+export function mtsHealing(
+  c: Campaign,
+  seat: number,
+): "none" | "optional" | "required" {
+  const o = c.official;
+  if (o?.id !== "mts" || !o.expert || campaignStage(c) === 0) return "none";
+  const p = o.log.players[seat];
+  if (p.defeated || p.hp === undefined) return "required";
+  return p.hp < baseHP(c.heroes[seat].heroId) ? "optional" : "none";
+}
+/** The boxes each scenario's victory instructions check. */
+export function mtsRecordsFor(
+  stage: number,
+  outcome: MtsCampaignOutcome,
+): MtsCampaignRecord[] {
+  const records: MtsCampaignRecord[] = [];
+  if (stage === 0) {
+    if (outcome.landingPad) records.push("cosmo");
+    if (outcome.knowhere) records.push("securityBreach");
+  } else if (stage === 1) {
+    if (outcome.shawarmaPlace) records.push("shawarma");
+    if (!outcome.blackSwan) records.push("blackSwan");
+    if (outcome.towerDamaged) records.push("towerDamaged");
+  } else if (stage === 2) {
+    if (!outcome.protocols) records.push("systemShock");
+    if (outcome.stones) records.push("stones");
+  } else if (stage === 3) {
+    if (outcome.nornStones) records.push("nornStone");
+    if (outcome.armor) records.push("odin");
+  }
+  return records;
+}
+/** The scenario's campaign setup, built from the log and the players'
+ * healing choices. */
+export function mtsCampaignSetup(
+  c: Campaign,
+  stage: number,
+  heal: boolean[],
+): MtsCampaignSetup {
+  const o = c.official as MtsOfficialCampaign;
+  return {
+    campaign: "mts",
+    expert: o.expert,
+    stage,
+    seats: c.heroes.map((_, i) => {
+      const healing = mtsHealing(c, i);
+      const healed =
+        healing === "required" || (healing === "optional" && !!heal[i]);
+      const hp =
+        o.expert && stage > 0 && !healed ? o.log.players[i].hp : undefined;
+      return {
+        ...(hp !== undefined ? { hp } : {}),
+        ...(healed ? { healed: true } : {}),
+      };
+    }),
+    records: [...o.log.records],
+  };
+}
+/** A finished game of the campaign: a win follows the scenario's victory
+ * instructions; a loss can be retried, except Loki in an expert campaign. */
+function applyMtsResult(c: Campaign, game: GameState): Campaign {
+  const o = c.official as MtsOfficialCampaign;
+  const stage = game.campaign!.stage;
+  if (game.phase === "lost")
+    return o.expert && stage === 4
+      ? { ...c, official: { ...o, status: "lost" } }
+      : c;
+  const outcome = mtsCampaignOutcome(game);
+  const log = structuredClone(o.log);
+  for (const record of mtsRecordsFor(stage, outcome))
+    if (!log.records.includes(record)) log.records.push(record);
+  log.records.sort(
+    (a, b) => MTS_CAMPAIGN_RECORDS.indexOf(a) - MTS_CAMPAIGN_RECORDS.indexOf(b),
+  );
+  if (o.expert)
+    log.players.forEach((p, i) => {
+      // A defeated player skips the victory instructions.
+      if (outcome.defeated[i]) {
+        delete p.hp;
+        p.defeated = true;
+        return;
+      }
+      p.hp = Math.max(
+        1,
+        Math.min(outcome.remainingHP[i], baseHP(c.heroes[i].heroId)),
+      );
+      delete p.defeated;
+    });
+  return {
+    ...c,
+    official: {
+      id: "mts",
+      expert: o.expert,
+      log,
+      ...(stage === 4 ? { status: "won" as const } : {}),
+    },
+  };
 }
 /** Validate the entire file before changing any local campaign. */
 export function parseCampaignBackup(raw: string): Campaign[] {

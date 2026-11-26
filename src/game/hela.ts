@@ -269,7 +269,13 @@ export function helaOdinCountsAgainstAllyLimit(s: GameState, p: Piece) {
 export function helaCanAttach(s: GameState, targetId: string) {
   const odin = helaOdin(s);
   return (
-    !odin || odin.id !== targetId || helaOdinCaptive(s) || isTextBlank(s, odin)
+    !odin ||
+    odin.id !== targetId ||
+    helaOdinCaptive(s) ||
+    isTextBlank(s, odin) ||
+    // His King side (The Mad Titan's Shadow campaign) refuses only encounter
+    // cards.
+    odin.code === ODIN_KING_SIDE
   );
 }
 /** "The first player gains control of Odin": Odin follows the token. */

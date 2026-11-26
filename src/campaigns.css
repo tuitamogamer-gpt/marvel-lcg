@@ -218,6 +218,14 @@
   padding-top: 10px;
   margin-top: 12px !important;
 }
+/* The Mad Titan's Shadow's checkboxes: one per line under their scenario. */
+.campaign-log .campaign-log-boxes {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+.campaign-log-boxes dt {
+  font-weight: 600;
+}
 .campaign-rewards,
 .campaign-heal {
   border: 2px solid #2f6d3a;

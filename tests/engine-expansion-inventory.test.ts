@@ -123,6 +123,7 @@ import { LUKE_CAGE_ALL_SCRIPT_CODES } from "../src/game/luke-cage";
 import { JESSICA_JONES_ALL_SCRIPT_CODES } from "../src/game/jessica-jones";
 import { RORS_CAMPAIGN_SCRIPT_CODES } from "../src/game/rors-campaign";
 import { GMW_CAMPAIGN_SCRIPT_CODES } from "../src/game/gmw-campaign";
+import { MTS_CAMPAIGN_SCRIPT_CODES } from "../src/game/mts-campaign";
 import { hasExecutableScript } from "../src/game/script-registry";
 import {
   EXPLICIT_CARD_SCRIPTS,
@@ -266,6 +267,8 @@ const badoonCodes = new Set<string>([
   // The Galaxy's Most Wanted campaign's Market, challenge and Badoon
   // Headhunter cards.
   ...GMW_CAMPAIGN_SCRIPT_CODES,
+  // The Mad Titan's Shadow campaign's set and Odin's King side.
+  ...MTS_CAMPAIGN_SCRIPT_CODES,
 ]);
 const read = (file: string) =>
   JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
@@ -467,7 +470,7 @@ describe("complete expansion rules inventory", () => {
         .map((hero) => hero.code)
         .sort(),
     );
-    expect(coverage.campaignSupport).toEqual(["gmw", "trors"]);
+    expect(coverage.campaignSupport).toEqual(["gmw", "mts", "trors"]);
     expect(coverage.products).toHaveLength(63);
     expect(
       coverage.products.reduce(
@@ -582,20 +585,14 @@ describe("complete expansion rules inventory", () => {
     // Ebony Maw, Black Order and Armies of Titan add 23 faces, Tower Defense
     // 22, Thanos with the Infinity Gauntlet and Children of Thanos 27, Hela
     // with Legions of Hel and Frost Giants 27, and Loki with Enchantress 21;
-    // Odin's campaign King side and the campaign remain pending.
+    // the campaign set and Odin's King side joined with the official
+    // campaign rules.
     expect(mts).toMatchObject({
       faceCount: 213,
-      executableFaces: 193,
-      installedCardClosure: false,
+      executableFaces: 213,
+      installedCardClosure: true,
     });
-    expect(mts.unsupportedFaceCodes).toHaveLength(20);
-    expect(mts.unsupportedFaceCodes).not.toContain("21071");
-    expect(mts.unsupportedFaceCodes).not.toContain("21092");
-    expect(mts.unsupportedFaceCodes).not.toContain("21111");
-    expect(mts.unsupportedFaceCodes).not.toContain("21136a");
-    expect(mts.unsupportedFaceCodes).toContain("21139b");
-    expect(mts.unsupportedFaceCodes).not.toContain("21160");
-    expect(mts.unsupportedFaceCodes).toContain("21180a");
+    expect(mts.unsupportedFaceCodes).toEqual([]);
     const mtsHeroFaces = cards.filter(
       (entry: { pack_code: string; position: number }) =>
         entry.pack_code === "mts" && entry.position <= 70,
@@ -682,9 +679,9 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    expect(coverage.executableFaces).toBe(4370);
-    expect(coverage.unsupportedFaces).toBe(181);
-    expect(coverage.dedicatedFaces).toBe(3935);
+    expect(coverage.executableFaces).toBe(4390);
+    expect(coverage.unsupportedFaces).toBe(161);
+    expect(coverage.dedicatedFaces).toBe(3955);
     expect(coverage.registeredHeroIds).toHaveLength(69);
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
@@ -1712,6 +1709,8 @@ describe("complete expansion rules inventory", () => {
         // The Galaxy's Most Wanted campaign's Market, challenge and Badoon
         // Headhunter cards.
         43 -
+        // The Mad Titan's Shadow campaign's set and Odin's King side.
+        20 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -1730,7 +1729,7 @@ describe("complete expansion rules inventory", () => {
       "50035b",
     ])
       expect(audited.get(code)?.installedRegistry.executable, code).toBe(true);
-    expect(coverage.campaignSupport).toEqual(["gmw", "trors"]);
+    expect(coverage.campaignSupport).toEqual(["gmw", "mts", "trors"]);
   });
   it("closes both NeXt Evolution hero sections and all five scenarios while retaining the campaign gaps", () => {
     const next = inventory.installedRegistryCoverage.products.find(
@@ -2037,6 +2036,7 @@ describe("complete expansion rules inventory", () => {
       ).toBe(true);
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
+      "mts",
       "trors",
     ]);
   });
@@ -2195,6 +2195,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
+      "mts",
       "trors",
     ]);
   });
@@ -2276,6 +2277,7 @@ describe("complete expansion rules inventory", () => {
     );
     expect(inventory.installedRegistryCoverage.campaignSupport).toEqual([
       "gmw",
+      "mts",
       "trors",
     ]);
   });
@@ -2324,7 +2326,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(198);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(199);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(readFileSync(new URL(`../${file}`, import.meta.url)))
@@ -2569,11 +2571,11 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.summary.types.player_side_scheme).toBe(39);
     expect(inventory.summary.types.leader).toBe(24);
     expect(inventory.campaignProducts).toHaveLength(9);
-    // The Rise of Red Skull's and The Galaxy's Most Wanted's official
-    // campaign rules are implemented.
+    // The Rise of Red Skull's, The Galaxy's Most Wanted's and The Mad
+    // Titan's Shadow's official campaign rules are implemented.
     for (const product of inventory.campaignProducts)
       expect(product.status, product.code).toBe(
-        ["trors", "gmw"].includes(product.code)
+        ["trors", "gmw", "mts"].includes(product.code)
           ? "official_campaign_rules"
           : "requires_campaign_rules_and_state",
       );

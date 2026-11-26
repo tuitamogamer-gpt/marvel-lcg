@@ -8,6 +8,7 @@ const OFFICIAL_CAMPAIGNS = {
   trors:
     "The Rise of Red Skull's official campaign: the five scenarios in order, its campaign log, each victory's rewards (Tech and Condition upgrades, Experimental Weapons, delay counters, rescued and removed allies) and the expert campaign's persistent damage and obligations (src/campaigns.ts, src/game/rors-campaign.ts).",
   gmw: "The Galaxy's Most Wanted's official campaign: the five scenarios in order, its campaign log, units and The Market, the challenge side schemes, the Badoon Headhunter set, The Collection, the Galactic Artifacts, the Power Stone and evasion counters carried to Ronan, and the expert campaign's persistent damage, healing and deck restrictions (src/campaigns.ts, src/game/gmw-campaign.ts).",
+  mts: "The Mad Titan's Shadow's official campaign: the five scenarios in order, its campaign log and campaign pool, the campaign side schemes and their flipped sides (Cosmo, Black Swan, Defensive Protocols, Retrieve Odin's Armor, Jormungand), Security Breach, Shawarma, System Shock, the Norn Stones, Summoned Back, the Captive allies and Odin's King side, and the expert campaign's persistent damage and acceleration-token healing (src/campaigns.ts, src/game/mts-campaign.ts).",
 };
 
 /** This is a triage inventory, never a natural-language rules interpreter. */
@@ -1196,6 +1197,7 @@ export async function generateAudit(
     "src/game/jessica-jones.ts",
     "src/game/rors-campaign.ts",
     "src/game/gmw-campaign.ts",
+    "src/game/mts-campaign.ts",
     "src/campaigns.ts",
     "src/game/reveal-window.ts",
     "src/game/black-widow.ts",

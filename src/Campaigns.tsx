@@ -5,11 +5,13 @@ import {
   CAMPAIGN_LIMIT,
   CAMPAIGN_BACKUP_BYTES,
   GMW_CAMPAIGN_VILLAINS,
+  MTS_CAMPAIGN_VILLAINS,
   RORS_CAMPAIGN_VILLAINS,
   campaignStage,
   defaultCampaignStage,
   gmwHealing,
   gmwMarketOptions,
+  mtsHealing,
   parseCampaignBackup,
   rorsDeckCardOptions,
   rorsDeckNeedsCard,
@@ -21,8 +23,10 @@ import type {
   Campaign,
   CampaignStage,
   GmwOfficialCampaign,
+  MtsOfficialCampaign,
   RorsOfficialCampaign,
 } from "./campaigns";
+import type { MtsCampaignRecord } from "./game/mts-campaign";
 import { readStorage } from "./browser-storage";
 import "./campaigns.css";
 
@@ -46,11 +50,44 @@ const CONDITION_HINTS: Record<string, string> = {
   "04162a": "+4 hit points, +1 REC",
 };
 type RewardChoices = Record<number, string | boolean | null>;
-type CampaignRules = "custom" | "rors" | "gmw";
+type CampaignRules = "custom" | "rors" | "gmw" | "mts";
 const OFFICIAL_NAMES = {
   rors: "The Rise of Red Skull",
   gmw: "The Galaxy's Most Wanted",
+  mts: "The Mad Titan's Shadow",
 } as const;
+/** The Mad Titan's Shadow campaign log's checkboxes, by scenario. */
+const MTS_LOG: { scenario: string; boxes: [MtsCampaignRecord, string][] }[] = [
+  {
+    scenario: "Ebony Maw",
+    boxes: [
+      ["cosmo", "Cosmo was added to the campaign pool"],
+      ["securityBreach", "Security Breach was added to the campaign pool"],
+    ],
+  },
+  {
+    scenario: "Tower Defense",
+    boxes: [
+      ["shawarma", "Shawarma was added to the campaign pool"],
+      ["blackSwan", "Black Swan was added to the campaign pool"],
+      ["towerDamaged", "Avengers Tower has the Damaged trait"],
+    ],
+  },
+  {
+    scenario: "Thanos",
+    boxes: [
+      ["systemShock", "System Shock was added to the campaign pool"],
+      ["stones", "The Infinity Stones 1B was completed"],
+    ],
+  },
+  {
+    scenario: "Hela",
+    boxes: [
+      ["nornStone", "Norn Stone was added to the campaign pool"],
+      ["odin", "Odin was added to the campaign pool"],
+    ],
+  },
+];
 const SCENARIO_NAMES = [
   "Brotherhood of Badoon",
   "Infiltrate the Museum",
@@ -288,6 +325,49 @@ function GmwCampaignLog({ c }: { c: Campaign }) {
   );
 }
 
+/** The Mad Titan's Shadow's campaign log (the rulebook's back cover). */
+function MtsCampaignLog({ c }: { c: Campaign }) {
+  const o = c.official as MtsOfficialCampaign;
+  const log = o.log;
+  return (
+    <details className="campaign-log" open>
+      <summary>Campaign log</summary>
+      <ul className="campaign-log-players">
+        {c.heroes.map((seat, i) => {
+          const p = log.players[i];
+          return (
+            <li key={i}>
+              <strong>{heroName(seat.heroId)}</strong>
+              {o.expert && (
+                <span className="campaign-log-hp">
+                  {p.defeated
+                    ? "Defeated · rejoins with an acceleration token"
+                    : p.hp !== undefined
+                      ? `${p.hp} hit points`
+                      : "Full hit points"}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {MTS_LOG.map((section) => (
+        <dl
+          key={section.scenario}
+          className="campaign-log-facts campaign-log-boxes"
+        >
+          <dt>{section.scenario}</dt>
+          {section.boxes.map(([record, label]) => (
+            <dd key={record}>
+              {log.records.includes(record) ? "☑" : "☐"} {label}
+            </dd>
+          ))}
+        </dl>
+      ))}
+    </details>
+  );
+}
+
 /** Between scenarios, each player spends units on cards from The Market. */
 function GmwMarket({
   c,
@@ -482,7 +562,7 @@ export function Campaigns({
   onCreate: (
     name: string,
     stages: CampaignStage[],
-    official?: { id: "rors" | "gmw"; expert: boolean },
+    official?: { id: "rors" | "gmw" | "mts"; expert: boolean },
   ) => boolean;
   onOpen: (
     id: string,
@@ -603,6 +683,8 @@ export function Campaigns({
                     setStages(RORS_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                   if (value === "gmw")
                     setStages(GMW_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
+                  if (value === "mts")
+                    setStages(MTS_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                 }}
               >
                 <option value="custom">Standalone mission sequence</option>
@@ -611,6 +693,9 @@ export function Campaigns({
                 </option>
                 <option value="gmw">
                   The Galaxy's Most Wanted · official campaign
+                </option>
+                <option value="mts">
+                  The Mad Titan's Shadow · official campaign
                 </option>
               </select>
             </label>
@@ -634,6 +719,17 @@ export function Campaigns({
                 />
                 Expert campaign: hit points carry over, healing costs 1 unit,
                 and decks keep their aspect and basic cards
+              </label>
+            )}
+            {rules === "mts" && (
+              <label className="campaign-import-choice">
+                <input
+                  type="checkbox"
+                  checked={expertCampaign}
+                  onChange={(e) => setExpertCampaign(e.target.checked)}
+                />
+                Expert campaign: hit points carry over, and healing places an
+                acceleration token on the main scheme
               </label>
             )}
             <label className="campaign-field" hidden={rules !== "custom"}>
@@ -933,8 +1029,10 @@ export function Campaigns({
             const active = c.game && !["won", "lost"].includes(c.game.phase);
             const official = c.official;
             const gmw = official?.id === "gmw";
+            const mts = official?.id === "mts";
             const healing = c.heroes.map((_, i) => rorsHealing(c, i));
             const gmwHeal = c.heroes.map((_, i) => gmwHealing(c, i));
+            const mtsHeal = c.heroes.map((_, i) => mtsHealing(c, i));
             const chosen = heal[c.id] || [];
             const deckCards = c.heroes
               .map((_, i) => i)
@@ -963,16 +1061,20 @@ export function Campaigns({
                 )}
                 {official?.status === "won" && (
                   <p role="status">
-                    {gmw
-                      ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
-                      : "Hydra is defeated: the heroes win the campaign!"}
+                    {mts
+                      ? "Loki is defeated: the heroes win the campaign!"
+                      : gmw
+                        ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
+                        : "Hydra is defeated: the heroes win the campaign!"}
                   </p>
                 )}
                 {lost && (
                   <p role="status">
-                    {gmw
-                      ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
-                      : "Red Skull conquers the world: the expert campaign is lost."}
+                    {mts
+                      ? "Loki exerts his rule over all the universe: the expert campaign is lost."
+                      : gmw
+                        ? "Ronan the Accuser claims the Power Stone: the expert campaign is lost."
+                        : "Red Skull conquers the world: the expert campaign is lost."}
                   </p>
                 )}
                 <p>
@@ -1025,6 +1127,7 @@ export function Campaigns({
                 )}
                 {official?.id === "rors" && <RorsCampaignLog c={c} />}
                 {gmw && <GmwCampaignLog c={c} />}
+                {mts && <MtsCampaignLog c={c} />}
                 {gmw && !active && !complete && (
                   <GmwMarket
                     key={`${c.id}:market:${c.attempts.length}`}
@@ -1114,6 +1217,34 @@ export function Campaigns({
                           />
                           {heroName(c.heroes[i].heroId)}: spend 1 unit to heal
                           to full hit points
+                        </label>
+                      ),
+                    )}
+                  </fieldset>
+                )}
+                {!active && !complete && mtsHeal.some((h) => h !== "none") && (
+                  <fieldset className="campaign-heal">
+                    <legend>Before the next scenario</legend>
+                    {mtsHeal.map((h, i) =>
+                      h === "none" ? null : (
+                        <label key={i} className="campaign-import-choice">
+                          <input
+                            type="checkbox"
+                            checked={h === "required" || !!chosen[i]}
+                            disabled={h === "required"}
+                            onChange={(e) =>
+                              setHeal((all) => {
+                                const next = [...(all[c.id] || [])];
+                                next[i] = e.target.checked;
+                                return { ...all, [c.id]: next };
+                              })
+                            }
+                          />
+                          {heroName(c.heroes[i].heroId)}: place an acceleration
+                          token on the main scheme to heal to full hit points
+                          {h === "required"
+                            ? " (defeated in the last scenario)"
+                            : ""}
                         </label>
                       ),
                     )}

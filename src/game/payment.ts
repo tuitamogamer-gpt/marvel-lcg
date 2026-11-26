@@ -74,6 +74,7 @@ import { CARDS, card, heroCard, resources, maxHP } from "./cards.js";
 import { allInPlay, playerOrder, seatView } from "./team.js";
 import { captainResourceSources } from "./captain-america.js";
 import { hulkResourceSources, hulkCanSpendCard } from "./hulk.js";
+import { mtsCampaignCanChooseDiscard } from "./mts-campaign.js";
 import { hulkPackResourceSources } from "./hulk-pack.js";
 import { captainPackResourceSources } from "./captain-pack.js";
 import { cardScript } from "./script-registry.js";
@@ -158,7 +159,9 @@ function localPaymentSources(
         p.id !== exclude &&
         p.id !== reserved &&
         !heldBack.includes(p.id) &&
-        hulkCanSpendCard(s, p),
+        hulkCanSpendCard(s, p) &&
+        // System Shock cannot be chosen to discard.
+        mtsCampaignCanChooseDiscard(p),
     )
     .map((p) => ({
       id: p.id,

@@ -123,6 +123,7 @@
     "test:jessica-jones": "node scripts/jessica-jones-check.mjs",
     "test:rors-campaign": "node scripts/rors-campaign-check.mjs",
     "test:gmw-campaign": "node scripts/gmw-campaign-check.mjs",
+    "test:mts-campaign": "node scripts/mts-campaign-check.mjs",
     "test:civil-war": "node scripts/civil-war-check.mjs"
   },
   "dependencies": {

@@ -50,7 +50,7 @@ After each win, each player's remaining hit points are recorded, capped at their
 - Attack events follow the engine's stun rule: a stunned hero who plays one discards the stun status card instead, and the event's effects do not resolve.
 - Take the Fight to Them places the looked-at cards one at a time; a card placed on top goes above those placed before it.
 - Triple Threat may ready any exhausted character, friendly or not.
-- The other official campaigns, Future Past and the versus mode remain unsupported.
+- The Rise of Red Skull and The Mad Titan's Shadow have their own official campaigns ([rors-campaign.md](rors-campaign.md), [mts-campaign.md](mts-campaign.md)); the other official campaigns, Future Past and the versus mode remain unsupported.
 
 ## Verification
 

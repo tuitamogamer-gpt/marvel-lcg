@@ -525,7 +525,8 @@ export function valkyrieEnemyDefeated(
 function allies(s: GameState) {
   return playerOrder(s).flatMap((seat) =>
     [...seatView(s, seat).player.inPlay, ...controlledNPCs(s, seat.id)]
-      .filter((p) => definition(p)?.type_code === "ally")
+      // Odin's King side cannot have encounter cards attached.
+      .filter((p) => definition(p)?.type_code === "ally" && p.code !== "21139b")
       .map((p) => ({ p, playerId: seat.id })),
   );
 }
