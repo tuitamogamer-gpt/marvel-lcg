@@ -1,4 +1,4 @@
-import { Campaigns } from "./Campaigns";
+import { Campaigns } from "./CampaignsView";
 import {
   AreaSummary,
   CompetitiveSetup,
