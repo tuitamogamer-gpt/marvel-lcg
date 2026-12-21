@@ -90,6 +90,16 @@ async function settle() {
 }
 try {
   await page.goto(url);
+  // Keep a separate solo save in this browser. Inspecting a match card
+  // must use the active team's hand even when the solo seat has the same ID.
+  const soloSave = () =>
+    page.evaluate(() => localStorage.getItem("champions.save.v1"));
+  await page.locator("#mission-seed").fill("41");
+  await page.getByRole("button", { name: "Play now", exact: true }).click();
+  await settle();
+  const solo = await soloSave();
+  assert.ok(solo);
+  await page.reload();
   // The setup: each team's leader, schemes, modular sets and heroes.
   await page
     .getByRole("button", { name: "Competitive match (Civil War)" })
@@ -117,9 +127,18 @@ try {
     )
     .then((ok) => assert.ok(ok));
   await widths("competitive-setup");
+  // Seed 101 gives Registration a playable Surveillance Team.
+  await page.evaluate(() => {
+    window.originalRandom = Math.random;
+    Math.random = () => 101 / 0xffffffff;
+  });
   await page
     .getByRole("button", { name: "Start competitive match", exact: true })
     .click();
+  await page.evaluate(() => {
+    Math.random = window.originalRandom;
+    delete window.originalRandom;
+  });
   let m = await saved();
   assert.equal(m.teams[0].leader, "cw_she_hulk");
   assert.equal(m.teams[1].leader, "cw_captain_america");
@@ -141,6 +160,19 @@ try {
   assert.ok(handoffs.some((h) => /Resistance team is ready/.test(h)));
   await page.getByText(/Round 1 · Registration hero phase/).waitFor();
   await widths("competitive-registration-hero");
+  await page
+    .locator('.hand-card.playable[aria-label="Inspect Surveillance Team"]')
+    .click();
+  await page.getByRole("button", { name: "Play card", exact: true }).click();
+  await page.locator(".payment-modal").waitFor();
+  assert.equal((await saved()).areas[0].prompt.kind, "payment");
+  assert.equal(await soloSave(), solo);
+  await page.keyboard.press("Escape");
+  await page.locator(".payment-modal").waitFor({ state: "hidden" });
+  assert.equal((await saved()).areas[0].prompt, m.areas[0].prompt);
+  checks.push(
+    "Playing a card from inspection opens payment for the active team and leaves the solo save untouched.",
+  );
   await page.getByRole("button", { name: "View the other game area" }).click();
   await page.getByRole("region", { name: "Resistance game area" }).waitFor();
   await widths("competitive-other-area");

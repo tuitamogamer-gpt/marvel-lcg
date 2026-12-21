@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAccountHandler, validateGame } from "../server/account.js";
 import { sqliteStore } from "../server/storage.js";
 import type { Store } from "../server/storage.js";
+import { cwSchemeChoices } from "../src/game/civil-war.js";
 import { newGame } from "../src/game/engine.js";
 import { upgradeSave } from "../src/game/team.js";
 import {
@@ -56,6 +57,158 @@ const replay = (record: GuestRecord) =>
     aspect: record.heroes[0].aspect,
     ...replaySetup(record),
   });
+
+describe("scenario-specific guest replays and account saves", () => {
+  const base = { heroId: "spider_man", aspect: "justice", seed: 5481 } as const;
+  const result = (game: ReturnType<typeof newGame>) =>
+    missionRecord({
+      ...game,
+      phase: "lost",
+      accountMission: { id: "result", startedAt: "2026-10-13T00:00:00Z" },
+    });
+
+  it.each(["the_wrecking_crew", "sinister_six"])(
+    "keeps the empty primary and empty set list for %s",
+    (villainId) => {
+      const game = newGame({ ...base, villainId });
+      const record = result(game);
+      storage([
+        { ...record, module: "bomb_scare" },
+        { ...record, modules: ["bomb_scare"] },
+        record,
+      ]);
+      const records = readHistory();
+      expect(records).toEqual([record]);
+      expect(replaySetup(records[0])).toMatchObject({
+        module: "",
+        modules: [],
+      });
+      expect(replay(records[0]).encounter).toEqual(game.encounter);
+      expect(() => validateGame(game)).not.toThrow();
+      expect(() => validateGame({ ...game, modules: ["bomb_scare"] })).toThrow(
+        /modular/i,
+      );
+      expect(() => validateGame({ ...game, module: "bomb_scare" })).toThrow(
+        /mission/i,
+      );
+    },
+  );
+
+  it.each(["mojo", "thunderbolts"])(
+    "uses one modular set plus one per seat for %s",
+    (villainId) => {
+      const team = [
+        { heroId: base.heroId, aspect: base.aspect },
+        { heroId: "iron_man", aspect: "aggression" as const },
+        { heroId: "captain_marvel", aspect: "leadership" as const },
+      ];
+      for (const size of [1, 2, 3]) {
+        const game = newGame({
+          ...base,
+          villainId,
+          heroes: team.slice(0, size),
+        });
+        const record = result(game);
+        const tooFew = record.modules!.slice(0, -1);
+        storage([{ ...record, modules: tooFew }, record]);
+        const records = readHistory();
+        expect(records).toEqual([record]);
+        expect(records[0].modules).toHaveLength(size + 1);
+        expect(replay(records[0]).encounter).toEqual(game.encounter);
+        expect(() => validateGame(game)).not.toThrow();
+        expect(() => validateGame({ ...game, modules: tooFew })).toThrow(
+          /modular/i,
+        );
+      }
+    },
+  );
+
+  it("still rejects invalid scenario-specific sets and empty sets on ordinary missions", () => {
+    for (const villainId of ["thunderbolts", "rhino"]) {
+      const game = newGame({ ...base, villainId });
+      const record = result(game);
+      const bad =
+        villainId === "thunderbolts"
+          ? { modules: [game.module, "bomb_scare"] }
+          : { module: "", modules: [] };
+      storage([{ ...record, ...bad }, record]);
+      expect(readHistory()).toEqual([record]);
+      expect(() => validateGame({ ...game, ...bad })).toThrow(
+        /mission|modular/i,
+      );
+    }
+  });
+
+  const schemes = cwSchemeChoices("cw_iron_man")!;
+  it.each([
+    {
+      villainId: "rhino",
+      standardII: true,
+      expertII: true,
+      executiveBoard: true,
+    },
+    { villainId: "rhino", standardIII: true },
+    { villainId: "fne_the_getaway", underling: "typhoid_mary" },
+    {
+      villainId: "cw_iron_man",
+      cwStageOne: schemes.stageOne.at(-1)!,
+      cwStageTwo: schemes.stageTwo.at(-1)!,
+    },
+  ])(
+    "restores the actual encounter, opposition and opening hands for %j",
+    (choices) => {
+      const game = newGame({ ...base, ...choices, difficulty: "expert" });
+      storage([result(game)]);
+      const [record] = readHistory();
+      expect(record).toMatchObject(choices);
+      expect(replaySetup(record)).toMatchObject(choices);
+      const restored = replay(record);
+      expect(restored.encounter).toEqual(game.encounter);
+      expect(restored.environments).toEqual(game.environments);
+      expect(restored.executiveBoard).toEqual(game.executiveBoard);
+      expect(restored.villain).toEqual(game.villain);
+      expect(restored.civilWar).toEqual(game.civilWar);
+      expect(restored.player.hand).toEqual(game.player.hand);
+    },
+  );
+
+  it("records randomly chosen schemes but retains the seed fallback for old records", () => {
+    const game = newGame({ ...base, villainId: "cw_iron_man" });
+    const old = result(game);
+    expect([old.cwStageOne, old.cwStageTwo]).toEqual(game.civilWar!.schemes);
+    delete old.cwStageOne;
+    delete old.cwStageTwo;
+    storage([old]);
+    const [record] = readHistory();
+    expect(replaySetup(record)).not.toHaveProperty("cwStageOne");
+    expect(replaySetup(record)).not.toHaveProperty("standardII");
+    expect(replay(record).civilWar).toEqual(game.civilWar);
+    const zemo = newGame({ ...base, villainId: "baron_zemo" });
+    expect(zemo.executiveBoard).toBeDefined();
+    expect(result(zemo)).not.toHaveProperty("executiveBoard");
+  });
+
+  it("discards incompatible encounter variants and schemes without losing good results", () => {
+    const valid = result(newGame({ ...base, villainId: "rhino" }));
+    const fne = result(newGame({ ...base, villainId: "fne_the_getaway" }));
+    const cw = result(newGame({ ...base, villainId: "cw_iron_man" }));
+    storage([
+      { ...valid, standardII: true, standardIII: true },
+      { ...valid, standardIII: 1 },
+      { ...valid, expertII: true },
+      { ...valid, executiveBoard: "true" },
+      { ...valid, underling: "electro" },
+      { ...valid, cwStageOne: schemes.stageOne[0] },
+      { ...fne, underling: "missing" },
+      { ...cw, cwStageOne: cw.cwStageTwo },
+      { ...cw, cwStageTwo: cwSchemeChoices("cw_captain_america")!.stageTwo[0] },
+      fne,
+      cw,
+      valid,
+    ]);
+    expect(readHistory()).toEqual([fne, cw, valid]);
+  });
+});
 
 function wideawakeSource(
   captureAllocation = [0, 1],

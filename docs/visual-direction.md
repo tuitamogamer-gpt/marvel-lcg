@@ -2,7 +2,7 @@
 
 The original Marvel Champions core set is the visual reference for the whole interface, including typography. Use the printed cards, components, and Learn to Play book to guide decisions. The lobby, collection, and decision windows use paper backgrounds, ink outlines, halftone texture, bold italic headings, cyan rules panels, red actions, and yellow emphasis. Gameplay uses a physical card table: an illustrated playmat, complete card faces, blue/orange draw piles, face-up discards, health dials, and sideways exhausted cards. See [tabletop design research](tabletop-design-research.md) for the sources and the physical-to-digital decisions. Individual hero and aspect colors remain meaningful selection cues.
 
-Use compact printed frames: 8px panel and dialog corners, 7px card containers, 5px controls, and 3px small labels. Dark offset shadows suggest layered cardboard. Preserve rounded playing-card corners and curved HP dials. Metallic trim, engraved fantasy ornament, and foil tokens are superseded by the core-set print direction. The print theme is `src/champions-theme.css`; shared typography and radius tokens are in `src/styles.css`. `src/premium-polish.css` loads last and holds the scenario picker, the type floor and the large-display scaling described under [Polish pass](#polish-pass--2026-11-14).
+Use compact printed frames with 8px panel and dialog corners, 7px card containers, 5px controls, and 3px small labels. Dark offset shadows suggest layered cardboard. Preserve rounded playing-card corners and curved HP dials. The print theme is in `src/champions-theme.css` and shared typography and radius tokens are in `src/styles.css`. `src/premium-polish.css` holds the scenario picker, type floor and large-display scaling described under [Polish pass](#polish-pass--2026-11-14). `src/mission-control.css` loads last and styles the matchup cover and lobby controls.
 
 ## Typography and component reference — 2026-09-24
 
@@ -18,19 +18,26 @@ The [official Learn to Play PDF](https://images-cdn.fantasyflightgames.com/filer
 - [Marvel Champions, Fantasy Flight Games](https://www.fantasyflightgames.com/en/products/marvel-champions-the-card-game/): existing official banner artwork, hero identities, card presentation, and the core-set palette. The banner is cached at `public/art/core-banner.jpg`; card scans retain their existing provenance in `src/data/provenance.json`.
 - [Marvel Champions Learn to Play](https://images-cdn.fantasyflightgames.com/filer_public/ab/be/abbef836-d5ef-4241-b2bd-1062df73f367/mvc01_learn_to_play_eng-compressed.pdf): primary reference for lettering, panel colors, printed frames, and physical components. General superhero videogame interfaces are secondary to the original card game.
 
-The lobby banner uses the existing official artwork, framed with CSS. `public/favicon.svg` is a native vector monogram. Gameplay includes three imagegen playmats (Midnight Manhattan, Helicarrier, Cosmic Rift), with selection saved independently of the mission. The earlier generated foil backs and token atlas remain archived in the project; the active interface uses the printed component adaptations described above. See [collector tabletop artwork](collector-tabletop-art.md) for the historical assets and prompts.
+The city artwork in `public/art/showdown.webp` and the Night Train and Solar Eclipse playmats in `public/art/tabletop/` were generated with Nano Banana 3 in the Marvel LCG project on OpenArt. The cover layers two inspectable cards over the city and updates them when the matchup changes. The service worker caches the three WebP backgrounds for offline play. Table preferences are stored independently of mission saves. See [collector tabletop artwork](collector-tabletop-art.md) for earlier assets and prompts.
 
 ## Decisions that affect play
 
+- Search the roster by name, alter ego or team. The star saves a favorite on this device. Sort by a printed stat to compare heroes. Search the scenario list by opponent, set or location and press Enter to pick a single match or Escape to clear the search.
+- Daily mission resets the team, modular sets and scenario options. The same daily seed starts the same mission regardless of previous setup choices.
+- Turn guide shows which cards and basic powers can be used now, the next automatic threat increase and current enemy values before boosts. Hidden cards remain hidden.
+- Use Keep to protect a resource from payment suggestions. Review the spend list and undo individual edits before confirming. Payment edits are separate from turn history.
+- During the hero phase, Ctrl/⌘+Z undoes a move and Ctrl+Y or Ctrl/⌘+Shift+Z redoes it. History stays in memory for up to 20 moves and clears when hidden information is revealed or the phase changes.
 - Hero identity and signature cards can be inspected before starting. The mission brief confirms the chosen hero, aspect, and 40-card deck.
 - The battlefield distinguishes villain territory, the player's identity and reinforcements, and the hand. The current victory objective and scheme threshold are visible above the table.
 - Playable cards have yellow borders plus a text label. A hand filter shows available plays without removing resource cards from the game state.
 - Payment uses a desktop resource desk: the purchased card stays beside a grid of full resource-card faces. Selected cards explicitly say they will be discarded; resource abilities are a separate group with their own identity/support/upgrade artwork and costs. Enlarging a card preserves the selection. A fixed footer reports the resource total, missing types, excess payment, and the confirmation button.
 - Dialogs trap keyboard focus, support Escape when cancellation is legal, restore prior focus, and lock background scrolling.
-- Mobile uses an action dock with safe-area spacing. Card rows scroll within their own area. All primary card and action controls remain accessible by touch.
+- On narrow screens, Villain, Hero, Hand and Actions move focus to the corresponding table region. The dock sits below the scrollable table and respects the device safe area.
 - Reduced-motion preferences disable interface transitions. The red action and text colors were adjusted to pass contrast checks against their actual backgrounds.
 
 ## Verification
+
+Run `npm run test:mission-control`, `npm run test:turn-guide` and `npm run test:payment-plan` against the preview server to check setup, history, mobile shortcuts, advice and resource selection. `npm run test:competitive` checks that inspecting a hand card with a separate solo save still opens payment for the active team.
 
 `npm run test:design` checks desktop layouts at 1280, 1440, and 1920 pixels for horizontal page overflow and exercises hand filtering, selection state, focus trapping, Escape, scroll locking, and payment focus. It runs axe against the lobby, archive, battlefield, mulligan, inspection, help, and payment dialogs. Screenshots and findings are written to `output/design/`.
 

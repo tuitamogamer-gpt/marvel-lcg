@@ -9,7 +9,13 @@ const source = readFileSync(
 const origin = "https://champions.example";
 type RequestValue =
   | string
-  | { url: string; method: string; mode: string; headers?: { origin: string } };
+  | {
+      url: string;
+      method: string;
+      mode: string;
+      cache?: string;
+      headers?: { origin: string };
+    };
 type WorkerEvent = {
   request?: RequestValue;
   waitUntil: (promise: Promise<unknown>) => void;
@@ -37,6 +43,10 @@ function worker() {
     ["/assets/table-font.woff2", "table font"],
   ]);
   for (const path of [
+    "/art/showdown.webp",
+    "/art/tabletop/night-train.webp",
+    "/art/tabletop/eclipse.webp",
+    "/cards/01094.png",
     "/art/core-banner.jpg",
     "/cards/01001a.png",
     "/cards/01010a.png",
@@ -113,7 +123,12 @@ function worker() {
     handlers.get(type)!({ waitUntil: (p) => pending.push(p) });
     await Promise.all(pending);
   }
-  async function request(url: string, mode = "cors", method = "GET") {
+  async function request(
+    url: string,
+    mode = "cors",
+    method = "GET",
+    cache = "default",
+  ) {
     const pending: Promise<unknown>[] = [];
     let response: Promise<Response> | undefined;
     handlers.get("fetch")!({
@@ -121,6 +136,7 @@ function worker() {
         url: new URL(url, origin).href,
         mode,
         method,
+        cache,
         ...(mode === "cors" ? { headers: { origin } } : {}),
       },
       waitUntil: (p) => pending.push(p),
@@ -152,6 +168,24 @@ function worker() {
 }
 
 describe("offline tabletop", () => {
+  it("does not revalidate cached card art when collecting first-visit thumbnails", async () => {
+    const sw = worker();
+    await sw.lifecycle("install");
+    const url = "/cards/01001a.png";
+    sw.fetch.mockClear();
+    const cached = await sw.request(
+      url,
+      "same-origin",
+      "GET",
+      "only-if-cached",
+    );
+    expect(await cached?.text()).toBe("landing art");
+    expect(sw.fetch).not.toHaveBeenCalled();
+    // Ordinary views still get one background refresh.
+    await sw.request(url, "no-cors");
+    expect(sw.fetch).toHaveBeenCalledTimes(1);
+  });
+
   it("opens the table and its build chunks on the first offline reload, including Vary: Origin assets", async () => {
     const sw = worker();
     await sw.lifecycle("install");
@@ -172,9 +206,16 @@ describe("offline tabletop", () => {
     expect(await (await sw.request("/assets/table-font.woff2"))!.text()).toBe(
       "table font",
     );
-    expect(
-      await (await sw.request("/art/core-banner.jpg", "no-cors"))!.text(),
-    ).toBe("landing art");
+    for (const asset of [
+      "/art/core-banner.jpg",
+      "/art/showdown.webp",
+      "/art/tabletop/night-train.webp",
+      "/art/tabletop/eclipse.webp",
+      "/cards/01094.png",
+    ])
+      expect(await (await sw.request(asset, "no-cors"))!.text()).toBe(
+        "landing art",
+      );
   });
   it("keeps on-demand chunks and milestone effects for offline play without requiring them", async () => {
     const sw = worker();

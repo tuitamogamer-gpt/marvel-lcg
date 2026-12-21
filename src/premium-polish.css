@@ -477,9 +477,7 @@ h3 {
 /* Lobby, library, account and dialogs: eyebrow labels and fine print. These
    pages scroll, so the text simply takes the size it needs. */
 .app:not(.playing) .small-label,
-.app:not(.playing) .comic-caption,
-.lobby .lobby-kicker > span,
-.lobby .banner-meta > span {
+.app:not(.playing) .comic-caption {
   font-size: 10.5px;
 }
 .lobby .complexity-label,

@@ -1,0 +1,706 @@
+/* Full bleed cover with the selected, inspectable pair of cards. */
+.app:not(.playing) {
+  --gutter: max(4vw, (100% - 1360px) / 2);
+}
+.app:not(.playing) .topbar {
+  padding-inline: var(--gutter);
+  min-height: 74px;
+  gap: 16px;
+  color: #fff;
+  background: #0b1526;
+  border: none;
+  border-bottom: 1px solid #ffffff2e;
+  box-shadow: none;
+}
+.app:not(.playing) .topbar nav button {
+  color: #d8e0ed;
+  font-size: 15px;
+}
+.app:not(.playing) .topbar nav button.active {
+  color: var(--yellow);
+}
+.app:not(.playing) .topbar nav button.active::after {
+  background: var(--yellow);
+  bottom: -1px;
+}
+.app:not(.playing) .topbar nav button:hover,
+.app:not(.playing) .top-tools .account-nav:hover,
+.app:not(.playing) .top-tools .icon-button:hover {
+  color: white;
+  background: #ffffff1c;
+}
+.app:not(.playing) .top-tools .account-nav {
+  border-color: #75879f;
+  font-size: 15px;
+}
+.app:not(.playing) .edition {
+  display: none;
+}
+.lobby.page-width {
+  width: 100%;
+  max-width: none;
+  padding-top: 0;
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr) var(--gutter);
+}
+.lobby > * {
+  grid-column: 2;
+  min-width: 0;
+}
+.lobby .resume-banner {
+  margin: 14px 0;
+}
+.lobby .hero-banner {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: white;
+  position: relative;
+  background:
+    linear-gradient(90deg, #07111ff2, #071322d9 24%, #06111d00 56%),
+    url(/art/showdown.webp) center 51% / cover no-repeat #0d192b;
+  border-bottom: 4px solid #0b1526;
+}
+.hero-banner :focus-visible,
+.app:not(.playing) .topbar :focus-visible {
+  outline-color: var(--yellow);
+}
+.cover-inner {
+  margin-inline: var(--gutter);
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  align-items: center;
+  min-height: clamp(334px, 28vw, 438px);
+  padding-block: 32px;
+}
+.cover-brief {
+  container-type: inline-size;
+  position: relative;
+  z-index: 1;
+}
+.cover-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font: 800 13px var(--display);
+  color: #ffe04d;
+}
+.cover-label::before {
+  content: "";
+  width: 29px;
+  height: 13px;
+  transform: skewX(-23deg);
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 7px,
+    transparent 7px 11px
+  );
+}
+.cover-brief h1 {
+  font: italic 800 clamp(28px, var(--title-size), 92px)/0.97 var(--display);
+  text-transform: uppercase;
+  margin: 13px 0 18px -0.025em;
+  letter-spacing: -0.045em;
+  text-shadow: 3px 5px #060d1a;
+  overflow-wrap: anywhere;
+}
+.cover-brief h1 > span {
+  display: block;
+}
+.cover-brief h1 .cover-opponent {
+  color: var(--yellow);
+}
+.cover-opponent em {
+  display: inline-block;
+  background: #d51c34;
+  padding: 0.08em 0.28em 0.12em;
+  color: white;
+  font-size: 0.5em;
+  vertical-align: 0.24em;
+  transform: skew(-10deg) rotate(-4deg);
+  text-shadow: none;
+  letter-spacing: -0.03em;
+  box-shadow: 3px 4px #07111f;
+}
+.cover-details,
+.cover-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.cover-details button {
+  display: flex;
+  min-height: 31px;
+  align-items: center;
+  gap: 7px;
+  color: #eff6ff;
+  font-size: 16px;
+  font-weight: 650;
+}
+.cover-details button + button::before {
+  content: "";
+  height: 16px;
+  margin-right: 7px;
+  border-left: 1px solid #8ba6be;
+}
+.cover-details svg {
+  color: #a8cee2;
+}
+.cover-details button:hover {
+  color: var(--yellow);
+}
+.cover-actions {
+  margin-top: 20px;
+}
+.cover-actions button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 23px;
+  font: 800 16px var(--display);
+  border: 2px solid #c6d5e7;
+  background: #0a182dcc;
+  box-shadow: 2px 4px #060c17;
+}
+.cover-actions .cover-play {
+  background: #ffe04d;
+  border-color: #ffe04d;
+  color: #0b1526;
+  font-size: 19px;
+  padding-inline: 35px;
+  text-transform: uppercase;
+  font-style: italic;
+}
+.cover-actions .cover-play:hover:not(:disabled) {
+  background: #fff296;
+}
+.cover-actions .cover-customize:hover {
+  background: #234465;
+}
+.cover-duel {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(40px, 6vw, 108px);
+  margin-right: 6%;
+}
+.cover-card {
+  width: clamp(148px, 14.6vw, 226px);
+  position: relative;
+  flex: none;
+  transform: rotate(-10deg);
+  border-radius: 5% / 3.6%;
+  box-shadow:
+    0 0 0 2px #0b1120,
+    3px 6px 0 1px #040912,
+    8px 14px 26px #01060dad;
+  background-color: #11192b;
+}
+.cover-card img {
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+  aspect-ratio: 300 / 419;
+}
+.cover-card + .cover-card {
+  transform: rotate(10deg);
+}
+.cover-card:hover,
+.cover-card:focus-visible {
+  transform: scale(1.065);
+  z-index: 1;
+}
+.quick-modes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #fffdf6;
+  padding: 0 var(--gutter);
+  border-bottom: 2px solid var(--ink);
+  box-shadow: 0 4px #101f321c;
+}
+.quick-modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  font: 700 16px var(--display);
+  min-height: 62px;
+  border-radius: 0;
+  position: relative;
+}
+.quick-modes button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 45%;
+  background: #c7c6c0;
+}
+.quick-modes svg {
+  width: 23px;
+  height: 23px;
+  color: #ba1d30;
+}
+.quick-modes button:hover {
+  background: #fff0ae;
+}
+.quick-modes button:focus-visible {
+  outline-offset: -3px;
+}
+.lobby [tabindex="-1"] {
+  scroll-margin-top: 12px;
+}
+.lobby .team-builder {
+  background: none;
+  border: none;
+  box-shadow: none;
+  margin: 30px 0 20px;
+  padding: 0;
+}
+.team-builder .team-builder-top {
+  margin: 0;
+  gap: 18px;
+}
+.team-builder h2 {
+  font: italic 800 clamp(25px, 2.4vw, 36px)/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+}
+.team-builder-top::after {
+  content: "";
+  flex: 1;
+  height: 6px;
+  border-block: 2px solid var(--ink);
+  transform: skewX(-20deg);
+}
+.team-builder .team-size {
+  order: 1;
+  background: var(--paper);
+}
+.team-builder .team-size button {
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.team-builder .setup-seats {
+  margin-top: 18px;
+}
+.lobby .setup-grid {
+  gap: clamp(18px, 2vw, 30px);
+  grid-template-columns: minmax(0, 1fr) 35%;
+}
+.lobby .hero-setup > .section-heading,
+.lobby .mission-panel > .section-heading {
+  margin-bottom: 14px;
+}
+.lobby .section-heading h2,
+.lobby .aspect-heading h2 {
+  font: italic 800 clamp(19px, 1.65vw, 25px)/1.12 var(--display);
+}
+.lobby .mission-panel {
+  padding: 16px 18px 20px;
+  border-top: 2px solid var(--ink);
+}
+.lobby .hero-setup {
+  padding-top: 18px;
+}
+.lobby .jump-villain {
+  display: none;
+}
+.scenario-find,
+.scenario-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.scenario-find {
+  padding: 0 10px;
+  border-radius: 5px;
+  background: #0b1524;
+  border: 1px solid #60768f;
+  min-height: 46px;
+}
+.scenario-find:focus-within {
+  border-color: var(--yellow);
+}
+.scenario-find input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 8px 2px;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  border: 0;
+}
+.scenario-find input::placeholder {
+  color: #b7c5da;
+}
+.scenario-find input:focus-visible {
+  outline: none;
+}
+.scenario-find input::-webkit-search-cancel-button {
+  display: none;
+}
+.scenario-find button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+}
+.scenario-filters {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin: 12px 0;
+  color: #deeaff;
+  font-size: 14px;
+}
+.mission-panel .scenario-filters select {
+  width: auto;
+  max-width: 100%;
+  min-height: 36px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1px solid #7188a3;
+  padding: 6px;
+}
+.lobby .mission-panel .villain-tabs {
+  max-height: 470px;
+}
+.lobby .mission-panel .villain-tabs button {
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  min-height: 52px;
+  font-size: 14px;
+  scroll-margin-top: 34px;
+}
+.lobby .mission-panel .villain-thumb {
+  width: 42px;
+  height: 42px;
+}
+.scenario-empty {
+  padding-block: 38px;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.lobby .mission-panel .scenario-empty button {
+  display: block;
+  padding: 8px 14px;
+  text-align: center;
+  color: var(--yellow);
+}
+.lobby .mission-panel .mission-description,
+.lobby .mission-panel .setting-help,
+.lobby .hero-details p,
+.lobby .aspect-description {
+  font-size: 14px;
+  line-height: 1.45;
+}
+.lobby .mission-settings {
+  gap: 14px;
+}
+.lobby .mission-settings .setting-help {
+  margin-block: -6px 0;
+}
+.lobby .mission-settings .seed-line label {
+  min-width: 0;
+}
+.lobby .mission-settings .seed-line input {
+  min-height: 40px;
+  font-size: 14px;
+  width: 100%;
+}
+.lobby .mission-panel .setting-line,
+.lobby .mission-panel .module-label,
+.lobby .mission-panel .seed-line label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.lobby .mission-panel .segmented button {
+  font-size: 12px;
+  min-height: 34px;
+}
+.lobby .mission-panel .setting-line[hidden] {
+  display: none;
+}
+.lobby .mission-team-summary .mission-loadout b {
+  font-size: 16px;
+}
+.lobby .mission-info .mission-subtitle,
+.lobby .mission-panel .mission-level,
+.lobby .mission-panel .save-note,
+.lobby .mission-panel .mission-loadout small {
+  font-size: 13px;
+}
+.lobby .mission-panel .start-button {
+  font-size: 16px;
+}
+.lobby .aspect-heading .text-button {
+  font-size: 14px;
+}
+.lobby .mission-panel .setting-line .segmented {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  .app:not(.playing) {
+    --gutter: 24px;
+  }
+  .app:not(.playing) .topbar nav button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .cover-brief h1 {
+    margin: 10px 0;
+  }
+  .cover-actions button {
+    padding-inline: 17px;
+  }
+  .cover-inner {
+    grid-template-columns: 45% 55%;
+  }
+  .cover-duel {
+    margin-right: 10%;
+  }
+  .quick-modes button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 980px) {
+  .lobby .setup-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lobby .jump-villain {
+    display: inline-flex;
+  }
+  .app:not(.playing) .topbar {
+    gap: 9px;
+  }
+  .app:not(.playing) .topbar nav button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .app:not(.playing) .topbar nav button svg {
+    display: none;
+  }
+  .cover-details {
+    gap: 6px 9px;
+  }
+  .cover-details button {
+    font-size: 14px;
+  }
+  .cover-details button + button::before {
+    margin-right: 3px;
+  }
+  .cover-actions button {
+    min-height: 46px;
+    padding-inline: 14px;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .cover-actions .cover-play {
+    padding-inline: 16px;
+    font-size: 16px;
+  }
+  .cover-card {
+    width: 17vw;
+  }
+  .cover-inner {
+    min-height: 290px;
+  }
+  .lobby .team-builder {
+    margin: 24px 0 6px;
+  }
+  .lobby .mission-panel .mission-settings {
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .app:not(.playing) {
+    --gutter: 16px;
+  }
+  .app:not(.playing) .topbar {
+    flex-wrap: wrap;
+    padding-top: 10px;
+    min-height: 0;
+  }
+  .app:not(.playing) .topbar nav {
+    order: 3;
+    margin: 0;
+    width: 100%;
+    height: 40px;
+    padding: 0;
+    justify-content: space-between;
+    border-top: 1px solid #ffffff21;
+  }
+  .app:not(.playing) .topbar nav button {
+    flex: none;
+    padding: 0;
+    font-size: clamp(11px, 3.3vw, 14px);
+  }
+  .app:not(.playing) .topbar nav button.active::after {
+    left: 0;
+    right: 0;
+  }
+  .cover-inner {
+    padding: 22px 0;
+    min-height: 260px;
+  }
+  .cover-actions {
+    gap: 8px;
+  }
+  .cover-actions button {
+    padding-inline: 10px;
+    font-size: 14px;
+    min-height: 43px;
+  }
+  .cover-actions .cover-play {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .app:not(.playing) .top-tools .account-nav {
+    max-width: 112px;
+  }
+  .cover-details button svg {
+    display: none;
+  }
+  .cover-details button + button::before {
+    margin-right: 0;
+  }
+  .cover-duel {
+    gap: 7vw;
+  }
+  .cover-card {
+    width: 18vw;
+  }
+  .quick-modes {
+    grid-template-columns: 1fr 1fr;
+    padding: 0;
+  }
+  .quick-modes button {
+    min-height: 45px;
+    font-size: 13px;
+    gap: 7px;
+  }
+  .quick-modes button:nth-child(-n + 2) {
+    border-bottom: 1px solid #d8d5cc;
+  }
+  .quick-modes button:nth-child(3)::before {
+    display: none;
+  }
+  .quick-modes svg {
+    width: 18px;
+    height: 18px;
+  }
+  .team-builder-top::after {
+    display: none;
+  }
+  .lobby .team-builder-top {
+    gap: 13px;
+    flex-wrap: wrap;
+  }
+  .team-builder .team-size button {
+    padding: 8px 12px;
+  }
+}
+@media (max-width: 580px) {
+  .lobby .hero-banner {
+    background:
+      linear-gradient(0deg, #07111f 0%, #07111ff0 31%, #07111f00 64%),
+      url(/art/showdown.webp) 78% top / auto 72% no-repeat #0b1526;
+  }
+  .cover-inner {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 16px;
+    padding-block: 21px;
+  }
+  .cover-duel {
+    margin: 0;
+    gap: 12vw;
+  }
+  .cover-card {
+    width: min(27vw, 124px);
+  }
+  .cover-brief {
+    width: 100%;
+    text-align: center;
+  }
+  .cover-label {
+    display: none;
+  }
+  .cover-brief h1 {
+    font-size: clamp(24px, min(var(--title-size), 10cqi), 46px);
+    margin: 0 0 8px;
+  }
+  .cover-brief h1 > span {
+    display: inline;
+  }
+  .cover-opponent em {
+    margin-left: 0.3em;
+  }
+  .cover-details,
+  .cover-actions {
+    justify-content: center;
+  }
+  .cover-details button {
+    min-height: 26px;
+  }
+  .cover-actions {
+    margin-top: 12px;
+    gap: 12px;
+  }
+  .cover-actions button {
+    flex: 1;
+    padding-inline: 5px;
+    font-size: 15px;
+  }
+  .cover-actions .cover-play {
+    font-size: 16px;
+  }
+  .team-builder .team-size {
+    width: 100%;
+  }
+  .team-builder .team-size button {
+    flex: 1;
+    justify-content: center;
+    padding-inline: 2px;
+  }
+  .lobby .mission-panel {
+    padding: 14px 12px;
+  }
+  .lobby .hero-setup {
+    padding-top: 13px;
+  }
+}
+@media (max-width: 360px) {
+  .app:not(.playing) .topbar .brand-title {
+    font-size: 18px;
+  }
+  .app:not(.playing) .topbar .marvel-logo {
+    font-size: 24px;
+  }
+  .quick-modes button {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .app:not(.playing) .top-tools .account-nav {
+    max-width: 85px;
+    padding: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .app:not(.playing) .top-tools .account-nav span {
+    display: none;
+  }
+  .app:not(.playing) .top-tools .account-nav {
+    min-width: 32px;
+    justify-content: center;
+  }
+}

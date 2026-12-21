@@ -66,6 +66,7 @@ import { rulesCode } from "./rules-code.js";
 import { falconReserveSources, falconResourceSources } from "./falcon.js";
 import { winterResourceSources } from "./winter-soldier.js";
 import {
+  paymentGroup,
   wonderDistinctSources,
   wonderResourceSources,
   wonderRichestSources,
@@ -499,6 +500,8 @@ export function paymentTotal(sources: PaymentSource[]): number {
     .reduce((n, source) => n + source.resources.length, 0);
 }
 
+export { paymentGroup };
+
 /**
  * Proposes a payment with the least overpayment, then the lowest total `rank`,
  * then the fewest sources. Printed types and wilds satisfy the requirements.
@@ -517,7 +520,7 @@ export function suggestPayment(
     let best: { ids: string[]; total: number; value: number } | undefined;
     for (const group of retainAlternatives) {
       const available = sources.filter(
-        (source) => !group.includes(source.localId || source.id),
+        (source) => !group.includes(paymentGroup(source)),
       );
       const ids = suggestPayment(
         available,
@@ -546,6 +549,13 @@ export function suggestPayment(
     return best?.ids ?? null;
   }
   type Selection = { ids: string[]; printed: Resource[]; value: number };
+  const retainedSources = new Set(
+    retainOneOfIds.length
+      ? sources
+          .filter((source) => retainOneOfIds.includes(paymentGroup(source)))
+          .map((x) => x.id)
+      : [],
+  );
   const types: Resource[] = ["energy", "mental", "physical", "wild"];
   const caps = types.map((type) =>
     type === "wild"
@@ -565,8 +575,8 @@ export function suggestPayment(
             ),
           ]
         : []),
-      ...(retainOneOfIds.length
-        ? [ids.filter((id) => retainOneOfIds.includes(id)).length]
+      ...(retainedSources.size
+        ? [ids.filter((id) => retainedSources.has(id)).length]
         : []),
       ...types.map((type, i) =>
         Math.min(caps[i], printed.filter((r) => r === type).length),
@@ -577,30 +587,31 @@ export function suggestPayment(
   const states = new Map<string, Selection>([
     [key([]), { ids: [], printed: [], value: 0 }],
   ]);
-  // One way of spending each card (Energy Siphon, Jet Belt).
-  const spendKey = (source: PaymentSource) => source.group ?? source.id;
-  const byId = new Map(sources.map((source) => [source.id, source]));
+  // Explore every mode of a physical card from the SAME snapshot. Otherwise
+  // a cheap mode can evict the only partial payment compatible with another
+  // mode of that card. Overpay-only sources never fund a cost.
+  const groups = new Map<string, PaymentSource[]>();
   for (const source of sources) {
-    for (const current of [...states.values()]) {
-      if (
-        current.ids.some((id) => {
-          const other = byId.get(id);
-          return (
-            !!other &&
-            (!!other.group || !!source.group) &&
-            spendKey(other) === spendKey(source)
-          );
-        })
-      )
-        continue;
-      const next = {
-        ids: [...current.ids, source.id],
-        printed: [...current.printed, ...source.resources],
-        value: current.value + rank(source),
-      };
-      const k = key(next.printed, next.ids);
-      const previous = states.get(k);
-      if (!previous || cheaper(next, previous)) states.set(k, next);
+    if (source.overpayOnly) continue;
+    const group = paymentGroup(source);
+    const modes = groups.get(group);
+    if (modes) modes.push(source);
+    else groups.set(group, [source]);
+  }
+  for (const modes of groups.values()) {
+    const before = [...states.values()];
+    for (const source of modes) {
+      const value = rank(source);
+      for (const current of before) {
+        const next = {
+          ids: [...current.ids, source.id],
+          printed: [...current.printed, ...source.resources],
+          value: current.value + value,
+        };
+        const k = key(next.printed, next.ids);
+        const previous = states.get(k);
+        if (!previous || cheaper(next, previous)) states.set(k, next);
+      }
     }
   }
   let best: Selection | undefined;
@@ -660,11 +671,10 @@ export function paymentStatus(
     if (index < 0) missing.push(resource);
     else available.splice(index, 1);
   }
+  const selectedActualIds = selected.map(paymentGroup);
   const retained =
-    !retainOneOfIds.length || retainOneOfIds.some((id) => !ids.includes(id));
-  const selectedActualIds = selected.map(
-    (source) => source.localId || source.id,
-  );
+    !retainOneOfIds.length ||
+    retainOneOfIds.some((id) => !selectedActualIds.includes(id));
   const retainedAlternative =
     !retainAlternatives.length ||
     retainAlternatives.some((group) =>

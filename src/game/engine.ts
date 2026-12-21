@@ -3463,6 +3463,37 @@ export function escalation(s: GameState) {
     (card(s.scheme.code).escalation_threat_fixed ? 1 : s.playerCount)
   );
 }
+/** Step one on the current board, before interrupts or threat prevention.
+ * Kang's split areas leave the shared acceleration tokens on stage 2B. */
+export function villainStepOneThreat(s: GameState, kangArea = !!s.kang?.areas) {
+  return (
+    escalation(s) +
+    (kangArea ? 0 : s.encounter.acceleration) +
+    hood.hoodAcceleration(s) +
+    hoodModular.hoodModularAcceleration(s) +
+    inheritorsAcceleration(s) +
+    angel.angelAcceleration(s) +
+    sinisterSix.sixEnemyIcons(s, "acceleration") +
+    s.attachments.filter((p) => p.code === "40031" && !isTextBlank(s, p))
+      .length +
+    deadpool.deadpoolPlayerIcons(s, "scheme_acceleration") +
+    mojoGenres.mojoGenreAcceleration(s) +
+    bwv.blackWidowAcceleration(s) +
+    fne.fneAcceleration(s) +
+    rors.rorsCampaignAcceleration(s) +
+    aoa.aoaAcceleration(s) +
+    mtsc.mtsCampaignAcceleration(s) +
+    smc.smCampaignIcons(s, "acceleration") +
+    s.sideSchemes.reduce(
+      (n, p) =>
+        n +
+        iceman.icemanSchemeIcon(s, p, "scheme_acceleration") +
+        ironheart.ironheartSchemeIcons(s, p, { isTextBlank }).acceleration +
+        Number(p.accelerationTokens || 0),
+      0,
+    )
+  );
+}
 function eachPlayer(s: GameState, effect: Effect) {
   return playerOrder(s).map((p) => ({ ...effect, actorId: p.id }));
 }
@@ -44924,37 +44955,12 @@ function resolve(s: GameState, e: Effect) {
         add(s, ...(kang.kangStepOne(s) || []));
         break;
       }
+      const stepOneAmount = villainStepOneThreat(s, !!e.kangArea);
       log(
         s,
-        `Place ${escalation(s)} threat for ${s.playerCount} starting hero(es), plus ${(e.kangArea ? 0 : s.encounter.acceleration) + hood.hoodAcceleration(s) + hoodModular.hoodModularAcceleration(s) + inheritorsAcceleration(s) + s.sideSchemes.reduce((n, p) => n + iceman.icemanSchemeIcon(s, p, "scheme_acceleration") + ironheart.ironheartSchemeIcons(s, p, { isTextBlank }).acceleration + Number(p.accelerationTokens || 0), 0)} acceleration.`,
+        `Place ${escalation(s)} threat for ${s.playerCount} starting hero(es), plus ${stepOneAmount - escalation(s)} acceleration.`,
         "bad",
       );
-      const stepOneAmount =
-        escalation(s) +
-        (e.kangArea ? 0 : s.encounter.acceleration) +
-        hood.hoodAcceleration(s) +
-        hoodModular.hoodModularAcceleration(s) +
-        inheritorsAcceleration(s) +
-        angel.angelAcceleration(s) +
-        sinisterSix.sixEnemyIcons(s, "acceleration") +
-        s.attachments.filter((p) => p.code === "40031" && !isTextBlank(s, p))
-          .length +
-        deadpool.deadpoolPlayerIcons(s, "scheme_acceleration") +
-        mojoGenres.mojoGenreAcceleration(s) +
-        bwv.blackWidowAcceleration(s) +
-        fne.fneAcceleration(s) +
-        rors.rorsCampaignAcceleration(s) +
-        aoa.aoaAcceleration(s) +
-        mtsc.mtsCampaignAcceleration(s) +
-        smc.smCampaignIcons(s, "acceleration") +
-        s.sideSchemes.reduce(
-          (n, p) =>
-            n +
-            iceman.icemanSchemeIcon(s, p, "scheme_acceleration") +
-            ironheart.ironheartSchemeIcons(s, p, { isTextBlank }).acceleration +
-            Number(p.accelerationTokens || 0),
-          0,
-        );
       add(
         s,
         E("threat", {

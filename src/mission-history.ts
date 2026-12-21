@@ -3,14 +3,32 @@ import {
   HEROES,
   VILLAINS,
   deckCodes,
+  scenarioModuleCount,
   scenarioModules,
 } from "./game/cards";
+import { cwSchemeChoices } from "./game/civil-war";
 import { deckErrors } from "./game/decks";
+import {
+  fneMission,
+  KINGPIN_ID,
+  UNDERLING_IDS,
+  type Underling,
+} from "./game/fear-no-evil";
 import type { Aspect, GameState } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
 
 export const HISTORY_KEY = "champions.history.v1";
-export type GuestRecord = {
+type ReplayChoices = {
+  standardII?: boolean;
+  expertII?: boolean;
+  standardIII?: boolean;
+  executiveBoard?: boolean;
+  underling?: Underling;
+  cwStageOne?: string;
+  cwStageTwo?: string;
+};
+
+export type GuestRecord = ReplayChoices & {
   id: string;
   date: string;
   heroes: {
@@ -32,33 +50,65 @@ export type GuestRecord = {
   seed: number;
 };
 
+// Keep legacy records free of inferred choices. An omitted scheme or
+// Underling lets newGame use the same seed-based fallback as before.
+function replayChoices(options: ReplayChoices): ReplayChoices {
+  return {
+    ...(options.standardII && { standardII: true }),
+    ...(options.expertII && { expertII: true }),
+    ...(options.standardIII && { standardIII: true }),
+    ...(options.executiveBoard && { executiveBoard: true }),
+    ...(options.underling && { underling: options.underling }),
+    ...(options.cwStageOne && { cwStageOne: options.cwStageOne }),
+    ...(options.cwStageTwo && { cwStageTwo: options.cwStageTwo }),
+  };
+}
+
 function validRecord(value: unknown): value is GuestRecord {
   if (!value || typeof value !== "object") return false;
   const record = value as GuestRecord;
+  const scenario = VILLAINS.find((v) => v.id === record.villainId);
+  if (!scenario || !Array.isArray(record.heroes)) return false;
+  const count = scenarioModuleCount(scenario, record.heroes.length);
+  const legal = scenarioModules(scenario.id).map((set) => set.id);
+  const schemes = cwSchemeChoices(scenario.id);
   return (
     typeof record.id === "string" &&
     !!record.id &&
     typeof record.date === "string" &&
     Number.isFinite(Date.parse(record.date)) &&
-    VILLAINS.some((v) => v.id === record.villainId) &&
     (record.module === undefined ||
-      scenarioModules(record.villainId).some((m) => m.id === record.module)) &&
+      (count === 0 ? record.module === "" : legal.includes(record.module))) &&
     (record.modules === undefined ||
       (Array.isArray(record.modules) &&
-        record.modules.length ===
-          (VILLAINS.find((v) => v.id === record.villainId)?.moduleCount || 1) &&
+        record.modules.length === count &&
         new Set(record.modules).size === record.modules.length &&
-        (record.module === undefined || record.module === record.modules[0]) &&
-        record.modules.every((id) =>
-          scenarioModules(record.villainId).some((m) => m.id === id),
-        ))) &&
+        (record.module === undefined ||
+          record.module === (record.modules[0] ?? "")) &&
+        record.modules.every((id) => legal.includes(id)))) &&
+    [
+      record.standardII,
+      record.expertII,
+      record.standardIII,
+      record.executiveBoard,
+    ].every((flag) => flag === undefined || typeof flag === "boolean") &&
+    !(record.standardII && record.standardIII) &&
+    (!(record.standardII || record.standardIII) ||
+      (scenario.id !== "the_wrecking_crew" && scenario.id !== KINGPIN_ID)) &&
+    (!record.expertII || record.difficulty === "expert") &&
+    (!record.executiveBoard || (count > 0 && scenario.id !== "baron_zemo")) &&
+    (record.underling === undefined ||
+      (fneMission(scenario.id) && UNDERLING_IDS.includes(record.underling))) &&
+    (record.cwStageOne === undefined ||
+      !!schemes?.stageOne.includes(record.cwStageOne)) &&
+    (record.cwStageTwo === undefined ||
+      !!schemes?.stageTwo.includes(record.cwStageTwo)) &&
     (record.senatorDamage === undefined ||
       (Number.isInteger(record.senatorDamage) &&
         record.senatorDamage >= 0 &&
         record.senatorDamage <= 8)) &&
     (record.captureAllocation === undefined ||
       (Array.isArray(record.captureAllocation) &&
-        Array.isArray(record.heroes) &&
         record.captureAllocation.length === record.heroes.length &&
         record.captureAllocation.every((n) => Number.isInteger(n) && n >= 0) &&
         record.captureAllocation.reduce((sum, n) => sum + n, 0) <=
@@ -71,7 +121,6 @@ function validRecord(value: unknown): value is GuestRecord {
     Number.isInteger(record.seed) &&
     record.seed >= 0 &&
     record.seed <= 0xffffffff &&
-    Array.isArray(record.heroes) &&
     record.heroes.length >= 1 &&
     record.heroes.length <= 3 &&
     record.heroes.every(
@@ -120,12 +169,24 @@ export function missionRecord(game: GameState): GuestRecord {
       heroId: seat.heroId,
       aspect: seat.aspect,
       // Keep the original ordering: the same seed must reproduce the same shuffle.
-      deckCards: [...(seat.deckCards || deckCodes(seat.heroId, seat.aspect))],
+      deckCards: [
+        ...(seat.deckCards ||
+          deckCodes(seat.heroId, seat.aspect, seat.deckAspects)),
+      ],
       ...(seat.deckAspects ? { deckAspects: [...seat.deckAspects] } : {}),
     })),
     villainId: game.villainId,
     module: game.module,
     modules: game.modules ? [...game.modules] : undefined,
+    ...replayChoices({
+      standardII: game.standardII,
+      expertII: game.expertII,
+      standardIII: game.standardIII,
+      executiveBoard: !!game.executiveBoard && game.villainId !== "baron_zemo",
+      underling: game.fearNoEvil?.underling,
+      cwStageOne: game.civilWar?.schemes[0],
+      cwStageTwo: game.civilWar?.schemes[1],
+    }),
     senatorDamage: game.sabretooth?.startingDamage,
     captureAllocation: game.projectWideawake?.captureAllocation
       ? [...game.projectWideawake.captureAllocation]
@@ -147,10 +208,11 @@ export function replaySetup(record: GuestRecord) {
     })),
     villainId: record.villainId,
     module:
-      record.modules?.[0] ||
-      record.module ||
+      record.modules?.[0] ??
+      record.module ??
       VILLAINS.find((v) => v.id === record.villainId)!.module,
     modules: record.modules ? [...record.modules] : undefined,
+    ...replayChoices(record),
     senatorDamage: record.senatorDamage,
     captureAllocation: record.captureAllocation
       ? [...record.captureAllocation]

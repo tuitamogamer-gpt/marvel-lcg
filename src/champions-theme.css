@@ -29,36 +29,10 @@
   font-style: normal;
   letter-spacing: 2.4px;
 }
-.hero-banner {
-  background-color: var(--paper);
-  border-color: var(--ink);
-}
-.banner-copy h1 {
-  font-size: clamp(48px, 5.6vw, 82px);
-  line-height: 1.02;
-  letter-spacing: -2px;
-}
-.banner-copy h1 span {
-  text-shadow:
-    2px 2px 0 #fff,
-    4px 4px 0 var(--ink);
-}
-.cover-tag b {
-  font-size: 25px;
-  line-height: 1.15;
-}
-.cover-tag > span {
-  font-size: 16px;
-  line-height: 1.2;
-}
-.setup-heading h2,
 .collection-title h1,
 .section-heading h2 {
   font-style: italic;
   line-height: 1.15;
-}
-.setup-heading h2 {
-  font-size: clamp(25px, 2.8vw, 38px);
 }
 .section-heading h2 {
   font-size: 24px;
@@ -403,10 +377,6 @@
   .brand-title,
   .playing .brand-title {
     font-size: 17px;
-  }
-  .banner-copy h1 {
-    font-size: clamp(39px, 8vw, 56px);
-    letter-spacing: -1.3px;
   }
   .physical-table .mission-brief h1 {
     font-size: 21px;

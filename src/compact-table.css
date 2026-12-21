@@ -836,3 +836,120 @@
     zoom: 0.8;
   }
 }
+
+/* The mobile table is a long vertical play area. Jump without resolving
+   the current prompt or changing whose turn it is. */
+.table-jumps {
+  display: none;
+}
+@media (max-width: 999px) {
+  /* Keep the shortcut bar outside the scrollport so even the last
+     visible row can be inspected and reached with the keyboard. */
+  .app.playing:has(.table-jumps) {
+    --table-dock: calc(57px + env(safe-area-inset-bottom));
+    min-height: 0;
+    height: calc(100dvh - var(--table-dock));
+    padding-bottom: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+  .app.playing:has(.table-jumps):has([aria-modal="true"]) {
+    overflow-y: hidden;
+  }
+  .physical-table .table-jumps {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 25;
+    height: var(--table-dock);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #091525;
+    border-top: 1px solid #7793ac;
+    box-shadow: 0 -6px 16px #07111f66;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+  }
+  .table-jumps button {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    font: 700 12px var(--display);
+    color: white;
+    min-height: 48px;
+  }
+  .table-jumps button svg {
+    width: 20px;
+    height: 20px;
+    color: #b5dafb;
+  }
+  .table-jumps button:first-child svg {
+    color: #ff8791;
+  }
+  .table-jumps button:last-child svg {
+    color: var(--yellow);
+  }
+  .table-jumps button:hover,
+  .table-jumps button:focus-visible {
+    background: #203953;
+    outline-offset: -3px;
+  }
+  .app .physical-table.tabletop {
+    padding-bottom: 20px;
+  }
+  .physical-table [id^="table-"] {
+    scroll-margin-top: 12px;
+  }
+  .physical-table .hand-card-name {
+    display: block;
+    font-size: 12px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .physical-table .hand-slot .hand-play {
+    bottom: 41px;
+    min-height: 30px;
+    font-size: 11px;
+  }
+  .physical-table .hand-slot {
+    margin-left: 0;
+  }
+  .physical-table .hand-slot .hand-card-footer > span:last-child {
+    font-size: 10px;
+  }
+  .app.playing .director-body p,
+  .app.playing .battle-log .log-entry p {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .physical-table :is(button, select, summary, [tabindex]) {
+    scroll-margin-bottom: 8px;
+  }
+  .app.playing .toast {
+    bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .physical-table .action-bar .turn-action {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 500px) {
+  .app.playing .topbar .account-nav span {
+    display: none;
+  }
+  .app.playing .top-tools .account-nav {
+    padding: 6px;
+  }
+  .app.playing .topbar .brand-title {
+    font-size: 18px;
+  }
+  .app.playing .top-tools {
+    gap: 3px;
+  }
+  .physical-table .action-bar .turn-action:has(.redo-button) .undo-button {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+}

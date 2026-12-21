@@ -547,17 +547,26 @@ export function wonderDistinctSources(selected: PaymentSource[]): boolean {
       ),
   );
 }
+/** Alternate payments can spend a hand card or exhaust the same ability.
+ * Alliance prefixes a hand card's id but keeps the original in localId.
+ * An ability name, by contrast, may be shared across several seats. */
+export function paymentGroup(source: PaymentSource) {
+  return (
+    source.group ??
+    (source.kind === "card" ? source.localId : undefined) ??
+    source.id
+  );
+}
 /** The richest way of spending each card among the selected sources. */
 export function wonderRichestSources(
   selected: PaymentSource[],
 ): PaymentSource[] {
-  const key = (x: PaymentSource) => x.group ?? x.id;
   return selected.filter(
     (x) =>
       !selected.some(
         (y) =>
           y !== x &&
-          key(y) === key(x) &&
+          paymentGroup(y) === paymentGroup(x) &&
           (y.resources.length > x.resources.length ||
             (y.resources.length === x.resources.length &&
               selected.indexOf(y) < selected.indexOf(x))),

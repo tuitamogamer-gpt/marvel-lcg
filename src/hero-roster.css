@@ -1,0 +1,191 @@
+/* Keep the roster usable in a wide lobby, a split pane or a phone. */
+.hero-picker {
+  container-type: inline-size;
+}
+.hero-picker .hero-search {
+  min-width: 0;
+}
+.hero-picker .hero-search input {
+  font-size: 16px;
+}
+.hero-picker .hero-picker-toolbar,
+.hero-picker .hero-picker-footer {
+  font-size: 14px;
+}
+.hero-picker .hero-quick-filters button,
+.hero-picker .roster-favorite,
+.hero-picker .roster-locate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.hero-picker .hero-quick-filters button:hover:not([aria-pressed="true"]),
+.hero-picker .roster-favorite:hover {
+  border-color: var(--ink);
+  box-shadow: 1px 2px 0 var(--ink);
+}
+.hero-picker .hero-match-count {
+  margin-left: auto;
+}
+.hero-picker .roster-sort {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.hero-picker .roster-sort > svg {
+  position: absolute;
+  left: 9px;
+  pointer-events: none;
+}
+.hero-picker .roster-sort select {
+  width: 100%;
+  padding: 5px 4px 5px 33px;
+  border: 1px solid #9da7b1;
+  background: white;
+  min-height: 36px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.hero-picker .hero-roster-window {
+  scroll-padding-block: 7px;
+  scrollbar-width: thin;
+}
+.hero-picker .hero-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+}
+.hero-picker .hero-tile:focus-visible {
+  outline-color: var(--champions-blue);
+  outline-offset: 1px;
+}
+.hero-picker .hero-tile:disabled {
+  opacity: 1;
+}
+.hero-picker .hero-tile:disabled .portrait img {
+  opacity: 0.5;
+}
+.hero-picker .roster-assigned {
+  position: absolute;
+  right: 7px;
+  top: 7px;
+  padding: 3px 7px;
+  background: var(--ink);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: var(--radius-small);
+}
+.hero-picker .hero-roster .portrait {
+  height: clamp(90px, 72cqi, 136px);
+  aspect-ratio: auto;
+}
+.hero-picker .hero-roster .hero-tile-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 7px 7px 11px;
+}
+.hero-picker .hero-roster .hero-tile-copy strong {
+  font-size: clamp(12px, 11.4cqi, 22px);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.hero-picker .hero-roster .hero-tile-copy small {
+  font-size: clamp(12px, 7.8cqi, 14px);
+  color: #d3dfeb;
+}
+.hero-picker .roster-stat,
+.hero-picker .roster-star {
+  position: absolute;
+  left: 7px;
+  border-radius: var(--radius-small);
+}
+.hero-picker .roster-star {
+  top: 7px;
+  width: 23px;
+  height: 23px;
+  padding: 3px;
+  color: var(--yellow);
+  background: var(--ink);
+}
+.hero-picker .roster-stat {
+  bottom: 0;
+  z-index: 1;
+  padding: 2px 6px;
+  color: var(--ink);
+  background: var(--champions-cyan);
+  font: 800 13px/1.3 var(--display);
+  border: 1px solid var(--ink);
+}
+.hero-picker .roster-selection {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hero-picker .roster-favorite {
+  width: 36px;
+  flex-shrink: 0;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #9da7b1;
+}
+.hero-picker .roster-favorite[aria-pressed="true"] {
+  background: var(--yellow);
+  border-color: var(--ink);
+}
+.hero-picker .roster-locate {
+  text-align: left;
+}
+.hero-picker .roster-locate b {
+  margin-left: 3px;
+}
+.hero-picker .roster-locate:hover b {
+  color: var(--red);
+  text-decoration: underline;
+}
+.hero-picker .roster-locate svg {
+  color: var(--champions-blue);
+}
+@container (max-width: 690px) {
+  .hero-picker .hero-quick-filters {
+    width: 100%;
+  }
+  .hero-picker .hero-match-count {
+    margin-left: 0;
+  }
+  .hero-picker .hero-roster-window .hero-roster {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container (max-width: 540px) {
+  .hero-picker .hero-roster-window .hero-roster {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width: 410px) {
+  .hero-picker .hero-roster-window .hero-roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero-picker .hero-quick-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hero-picker .hero-search {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .hero-picker .hero-search > svg {
+    flex-shrink: 0;
+  }
+}
+@media (pointer: coarse) {
+  .hero-picker .roster-hint {
+    display: none;
+  }
+}

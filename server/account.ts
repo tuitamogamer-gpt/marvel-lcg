@@ -11,6 +11,7 @@ import {
   HEROES,
   VILLAINS,
   card,
+  scenarioModuleCount,
   scenarioModules,
 } from "../src/game/cards.js";
 import { deckErrors } from "../src/game/decks.js";
@@ -266,22 +267,23 @@ export function validateGame(value: unknown): asserts value is GameState {
       ASPECTS.some((a) => a.id === s.aspect),
     "This mission save is incompatible.",
   );
+  const scenario = VILLAINS.find((v) => v.id === s.villainId);
+  const legal = scenarioModules(s.villainId).map((set) => set.id);
   requireValue(
-    VILLAINS.some((v) => v.id === s.villainId) &&
-      scenarioModules(s.villainId).some((m) => m.id === s.module) &&
+    scenario &&
+      (scenario.moduleCount === 0
+        ? s.module === ""
+        : legal.includes(s.module)) &&
       ["standard", "expert"].includes(s.difficulty),
     "Invalid mission setup.",
   );
   requireValue(
     s.modules === undefined ||
       (Array.isArray(s.modules) &&
-        s.modules.length ===
-          (VILLAINS.find((v) => v.id === s.villainId)?.moduleCount || 1) &&
+        s.modules.length === scenarioModuleCount(scenario, s.playerCount) &&
         new Set(s.modules).size === s.modules.length &&
-        s.modules[0] === s.module &&
-        s.modules.every((id) =>
-          scenarioModules(s.villainId).some((m) => m.id === id),
-        )),
+        (s.modules[0] ?? "") === s.module &&
+        s.modules.every((id) => legal.includes(id))),
     "Invalid modular encounter setup.",
   );
   requireValue(

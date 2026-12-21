@@ -8,6 +8,8 @@ const ART = /^\/(cards|art|icons|audio|motion)\//;
 // These landing images normally load before the first worker takes control.
 // Like all art they are optional: a renamed image must not stop installation.
 const LANDING_ART = [
+  "/art/showdown.webp",
+  "/cards/01094.png",
   "/art/core-banner.jpg",
   "/cards/01001a.png",
   "/cards/01010a.png",
@@ -18,6 +20,8 @@ const LANDING_ART = [
 // Card backs, tokens and playmats appear in every mission, so a first mission
 // started offline still has its table.
 const TABLE_ART = [
+  "/art/tabletop/night-train.webp",
+  "/art/tabletop/eclipse.webp",
   "/art/player-back.svg",
   "/art/tabletop/hero-back.webp",
   "/art/tabletop/encounter-back.webp",
@@ -183,7 +187,12 @@ self.addEventListener("fetch", (event) => {
           // Static files have one representation at each URL. CDN or preview
           // Vary: Origin headers must not hide install-time cached files.
           const hit = await cache.match(request, { ignoreVary: true });
-          if (hit && (ASSET.test(url.pathname) || refreshed.has(url.pathname)))
+          if (
+            hit &&
+            (request.cache === "only-if-cached" ||
+              ASSET.test(url.pathname) ||
+              refreshed.has(url.pathname))
+          )
             return hit;
           if (hit) refreshed.add(url.pathname);
           const update = fetch(

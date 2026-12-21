@@ -253,25 +253,6 @@ option {
 .lobby {
   padding-top: 23px;
 }
-.lobby-kicker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 17px;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-}
-.lobby-kicker > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.lobby-kicker > span:last-child {
-  color: #686c74;
-  letter-spacing: 1px;
-}
 .live-dot {
   display: inline-block;
   width: 6px;
@@ -317,48 +298,6 @@ option {
   transform: translate(-1px, -1px);
   box-shadow: var(--shadow-control);
 }
-.hero-banner {
-  border-radius: var(--radius-panel);
-  min-height: 468px;
-  border: 3px solid var(--ink);
-  box-shadow: var(--shadow-panel);
-  position: relative;
-  isolation: isolate;
-  background: #f9f2d9;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-}
-.hero-illustration {
-  position: absolute;
-  inset: 0 -2px 0 auto;
-  width: 66%;
-  background: url("/art/core-banner.jpg") left center / auto 100% no-repeat
-    #eabb6a;
-  border-radius: 42% 0 0 42%;
-  z-index: -2;
-}
-.hero-illustration::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, #f9f2d9 0%, #f9f2d900 24%),
-    linear-gradient(0deg, #14213266, transparent 40%);
-}
-.banner-grain {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(#14213230 0.75px, transparent 1px) 0 0 / 5px 5px;
-  mask-image: linear-gradient(90deg, #000, transparent 40%);
-}
-.banner-copy {
-  padding: 39px 0 41px 42px;
-  width: 55%;
-  position: relative;
-}
 .comic-caption {
   border-radius: var(--radius-small);
   display: inline-block;
@@ -370,67 +309,6 @@ option {
   border: 1.5px solid var(--ink);
   box-shadow: var(--shadow-control);
   transform: rotate(-1.6deg);
-}
-.banner-copy h1 {
-  font-size: clamp(68px, 7.55vw, 112px);
-  font-weight: 800;
-  font-style: italic;
-  line-height: 0.88;
-  letter-spacing: -1.7px;
-  margin: 26px 0 20px;
-}
-.banner-copy h1 span {
-  color: var(--red);
-  text-shadow: 2px 2px 0 var(--ink);
-}
-.banner-copy p {
-  font-size: 14px;
-  line-height: 1.85;
-  font-weight: 600;
-  max-width: 400px;
-}
-.banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  margin-top: 25px;
-}
-.banner-meta {
-  display: flex;
-  align-items: center;
-  gap: 19px;
-  margin-top: 26px;
-  font-size: 10px;
-  font-weight: 700;
-}
-.banner-meta > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.cover-tag {
-  border-radius: var(--radius-small);
-  position: absolute;
-  right: 32px;
-  bottom: 27px;
-  background: var(--yellow);
-  border: 2px solid var(--ink);
-  padding: 9px 17px 10px;
-  box-shadow: var(--shadow-control);
-  transform: rotate(-5deg);
-  font-family: var(--display);
-  text-align: center;
-  line-height: 0.96;
-  font-style: italic;
-}
-.cover-tag b {
-  display: block;
-  font-size: 33px;
-  font-weight: 800;
-}
-.cover-tag > span {
-  font-size: 22px;
-  font-weight: 700;
 }
 .primary-button,
 .secondary-button {
@@ -487,28 +365,6 @@ option {
 .muted {
   color: var(--muted);
   font-size: 11px;
-}
-.setup-heading {
-  margin: 49px 0 27px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 20px;
-}
-.setup-heading .small-label {
-  color: var(--red);
-}
-.setup-heading h2 {
-  font-size: 39px;
-  line-height: 1;
-  margin-top: 7px;
-  font-style: italic;
-  letter-spacing: -0.4px;
-}
-.setup-heading > span {
-  font-size: 11px;
-  color: var(--muted);
-  margin-bottom: 4px;
 }
 .setup-grid {
   display: grid;
@@ -3263,15 +3119,6 @@ option {
   .portrait {
     height: 179px;
   }
-  .hero-banner {
-    min-height: 500px;
-  }
-  .banner-copy {
-    padding-left: 49px;
-  }
-  .banner-copy h1 {
-    font-size: 123px;
-  }
   .setup-grid {
     grid-template-columns: minmax(0, 1fr) 380px;
     gap: 34px;
@@ -3299,23 +3146,6 @@ option {
   }
   .page-width {
     width: calc(100% - 48px);
-  }
-  .banner-copy {
-    padding-left: 31px;
-    width: 58%;
-  }
-  .hero-illustration {
-    width: 65%;
-  }
-  .banner-actions {
-    gap: 19px;
-  }
-  .banner-meta {
-    gap: 12px;
-    font-size: 9px;
-  }
-  .cover-tag {
-    right: 20px;
   }
   .setup-grid {
     grid-template-columns: minmax(0, 1fr) 318px;
@@ -3500,54 +3330,6 @@ option {
   }
   .top-tools .edition {
     display: none;
-  }
-  .hero-banner {
-    min-height: 440px;
-  }
-  .banner-copy {
-    width: 63%;
-    padding: 32px 0 34px 29px;
-  }
-  .banner-copy h1 {
-    font-size: 80px;
-  }
-  .hero-illustration {
-    width: 63%;
-    background-position: 5% center;
-  }
-  .banner-copy p {
-    font-size: 12px;
-  }
-  .banner-actions {
-    gap: 17px;
-  }
-  .banner-actions .primary-button {
-    font-size: 11px;
-    padding: 11px 15px;
-  }
-  .banner-actions .text-button {
-    font-size: 10px;
-  }
-  .banner-meta {
-    flex-wrap: wrap;
-    gap: 9px 16px;
-    max-width: 270px;
-  }
-  .cover-tag {
-    right: 17px;
-    bottom: 24px;
-  }
-  .cover-tag b {
-    font-size: 26px;
-  }
-  .cover-tag > span {
-    font-size: 17px;
-  }
-  .setup-heading > span {
-    display: none;
-  }
-  .setup-heading h2 {
-    font-size: 36px;
   }
   .setup-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -3772,87 +3554,10 @@ option {
   .lobby {
     padding-top: 17px;
   }
-  .lobby-kicker {
-    margin-bottom: 15px;
-    font-size: 8px;
-    letter-spacing: 1.2px;
-  }
-  .lobby-kicker > span:last-child {
-    display: none;
-  }
-  .hero-banner {
-    display: block;
-    min-height: 670px;
-    box-shadow: var(--shadow-panel);
-  }
-  .hero-illustration {
-    inset: auto 0 0;
-    height: 308px;
-    width: 100%;
-    background-position: 14% center;
-    background-size: auto 100%;
-    border-radius: 28px 28px 0 0;
-  }
-  .hero-illustration::after {
-    background:
-      linear-gradient(180deg, #f9f2d9, transparent 20%),
-      linear-gradient(0deg, #101b3344, transparent 55%);
-  }
-  .banner-copy {
-    width: 100%;
-    padding: 29px 25px 0;
-  }
   .comic-caption {
     font-size: 8px;
     letter-spacing: 0.8px;
     padding: 6px 8px;
-  }
-  .banner-copy h1 {
-    font-size: clamp(61px, 14vw, 96px);
-    margin: 25px 0 18px;
-    line-height: 0.9;
-    letter-spacing: -1px;
-  }
-  .banner-copy p {
-    font-size: 11px;
-    line-height: 1.8;
-  }
-  .banner-actions {
-    margin-top: 23px;
-    gap: 17px;
-  }
-  .banner-actions .primary-button {
-    min-height: 45px;
-    padding: 10px 13px;
-    font-size: 10px;
-    gap: 12px;
-  }
-  .banner-actions .text-button {
-    font-size: 9px;
-    gap: 6px;
-  }
-  .banner-meta {
-    max-width: none;
-    gap: 12px;
-    margin-top: 22px;
-    font-size: 8px;
-  }
-  .banner-meta svg {
-    width: 12px;
-  }
-  .banner-grain {
-    mask-image: linear-gradient(180deg, #0005, transparent 60%);
-  }
-  .cover-tag {
-    bottom: 23px;
-    right: 15px;
-    padding: 8px 12px;
-  }
-  .cover-tag b {
-    font-size: 27px;
-  }
-  .cover-tag > span {
-    font-size: 18px;
   }
   .resume-banner {
     padding: 13px 15px;
@@ -3870,15 +3575,6 @@ option {
   }
   .resume-banner > span svg {
     width: 23px;
-  }
-  .setup-heading {
-    margin: 39px 0 24px;
-  }
-  .setup-heading h2 {
-    font-size: 32px;
-  }
-  .setup-heading .small-label {
-    font-size: 8px;
   }
   .section-heading h2,
   .aspect-heading h2 {
@@ -4747,32 +4443,6 @@ option {
   }
 }
 @media (min-width: 481px) and (max-width: 720px) {
-  .hero-banner {
-    min-height: 715px;
-  }
-  .hero-illustration {
-    height: 326px;
-    background-position: 4% center;
-  }
-  .banner-copy h1 {
-    font-size: 89px;
-  }
-  .banner-copy {
-    padding-left: 31px;
-  }
-  .banner-copy p {
-    font-size: 13px;
-  }
-  .banner-actions .primary-button {
-    font-size: 12px;
-    padding: 12px 18px;
-  }
-  .banner-actions .text-button {
-    font-size: 11px;
-  }
-  .banner-meta {
-    font-size: 10px;
-  }
   .portrait {
     height: 132px;
   }
@@ -4825,26 +4495,6 @@ option {
 @media (max-width: 370px) {
   .page-width {
     width: calc(100% - 24px);
-  }
-  .banner-copy {
-    padding-left: 21px;
-    padding-right: 13px;
-  }
-  .banner-copy h1 {
-    font-size: 61px;
-  }
-  .banner-meta {
-    gap: 9px;
-    font-size: 7px;
-  }
-  .banner-actions {
-    gap: 12px;
-  }
-  .banner-actions .primary-button {
-    padding-inline: 11px;
-  }
-  .banner-actions .text-button {
-    font-size: 8px;
   }
   .portrait {
     height: 75px;
@@ -6405,12 +6055,6 @@ option {
 .seed-line input:focus-visible {
   outline: 2px solid var(--yellow);
   outline-offset: 1px;
-}
-.seed-actions {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-bottom: 6px;
 }
 .recent-missions {
   margin-top: 34px;
