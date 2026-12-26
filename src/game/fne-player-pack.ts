@@ -22,6 +22,7 @@
  *   hand. It counts against the hand size and can be mulliganed.
  */
 import { card } from "./card-definitions.js";
+import { rulesCode } from "./rules-code.js";
 import { JESSICA_JONES_STARTING_CODES } from "./jessica-jones.js";
 import { isTextBlank } from "./card-text.js";
 import { deadpoolTriggeredBlocked } from "./deadpool.js";
@@ -303,7 +304,7 @@ export function fnePackAttachmentTargets(
   ports: FnePackPorts,
 ): FnePackTarget[] | null {
   if (p.code === LEGAL_TROUBLE) return minionTargets(s, p, ports);
-  if (p.code === DANCE_WITH_THE_DEVIL) return enemyTargets(s, p, ports);
+  if (rulesCode(p) === DANCE_WITH_THE_DEVIL) return enemyTargets(s, p, ports);
   return null;
 }
 export function fnePackPlayRestriction(
@@ -319,7 +320,7 @@ export function fnePackPlayRestriction(
   const team = fnePackTeamUpNames(p);
   if (
     team &&
-    FNE_PLAYER_PACK_SCRIPT_CODES.includes(p.code) &&
+    FNE_PLAYER_PACK_SCRIPT_CODES.includes(rulesCode(p)) &&
     !fnePackTeamUp(s, team, ports.heroName)
   )
     return `Team-Up: ${team.join(" and ")} must both be in play.`;
@@ -409,7 +410,7 @@ export function fnePackAttackInitiatedOptions(
   return [...attention, ...stand];
 }
 export function fnePackEntered(s: GameState, p: Piece): Effect[] {
-  if (p.code === LEGAL_TROUBLE || p.code === DANCE_WITH_THE_DEVIL)
+  if (p.code === LEGAL_TROUBLE || rulesCode(p) === DANCE_WITH_THE_DEVIL)
     return p.attachedTo ? [] : [P("attach", { id: p.id })];
   if (p.code === STEALTH_TRAINING && s.playerCount > 1)
     return [P("stealth-control", { id: p.id })];
@@ -506,7 +507,7 @@ export function fnePackAbilityOptions(
       ),
     ];
   if (
-    p.code === DANCE_WITH_THE_DEVIL &&
+    rulesCode(p) === DANCE_WITH_THE_DEVIL &&
     s.player.form === "hero" &&
     p.attachedTo
   )

@@ -192,8 +192,10 @@ export function deckErrors(
       "winter_soldier",
       "wonder_man",
       "hercules",
+      "iron_fist",
       "luke_cage",
       "jessica_jones",
+      "elektra",
     ].includes(heroId)
   ) {
     const selected = chosenAspects || heroDeckAspects(heroId, codes, aspect);

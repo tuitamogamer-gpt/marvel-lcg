@@ -1,0 +1,194 @@
+.bot-setup,
+.bot-setup > span {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.bot-setup {
+  margin: 13px 0 6px;
+  color: var(--ink);
+}
+.bot-setup > span {
+  font: italic 800 17px var(--display);
+}
+.bot-setup small {
+  color: #415069;
+  font-size: 14px;
+}
+.bot-setup button {
+  font: 700 14px var(--display);
+  background: #fffcf3;
+  border: 1.5px solid #172033;
+  color: #172033;
+  padding: 7px 11px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.bot-setup button[aria-pressed="true"],
+.bot-setup button:hover {
+  background: var(--yellow);
+}
+.bot-controls {
+  --bot-gold: #ffda55;
+  background: #14273e;
+  color: #fff;
+  border: 1px solid #64768b;
+  border-radius: 9px;
+  font: 600 14px/1.15 var(--display);
+  padding: 8px 10px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.bot-controls.acting {
+  border-color: var(--bot-gold);
+}
+.bot-status,
+.bot-actions,
+.bot-actions button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bot-status {
+  flex: 1 1 185px;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bot-status > svg {
+  flex: none;
+  color: var(--bot-gold);
+}
+.bot-status b,
+.bot-status span {
+  display: block;
+}
+.bot-status b {
+  font: italic 800 16px/1.1 var(--display);
+}
+.bot-status span {
+  margin-top: 2px;
+  color: #d2e5f7;
+}
+.bot-controls.acting .bot-status span {
+  color: var(--bot-gold);
+}
+.bot-actions {
+  flex-wrap: wrap;
+  flex: 1 0 auto;
+  max-width: 100%;
+  justify-content: flex-end;
+}
+.bot-actions button {
+  background: #243b55;
+  color: #fff;
+  border: 1px solid #879bb3;
+  border-radius: 5px;
+  font: 700 14px/1 var(--display);
+  min-height: 36px;
+  padding: 6px 9px;
+  cursor: pointer;
+  justify-content: center;
+  flex: auto;
+}
+.bot-actions .bot-toggle {
+  color: #14273e;
+  background: var(--bot-gold);
+  border-color: var(--bot-gold);
+}
+.bot-actions button:disabled {
+  cursor: default;
+  background: #43576d;
+  color: #fff;
+  border-color: transparent;
+}
+.bot-actions button:hover:not(:disabled) {
+  color: #14273e;
+  background: #fff;
+}
+.bot-actions button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.modal .modal-heading:has(> .bot-controls) {
+  flex-wrap: wrap;
+  row-gap: 7px;
+}
+.modal .modal-heading:has(> .bot-controls) > div:first-child {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.modal-heading > .bot-controls {
+  flex: 1 0 100%;
+  padding: 5px 7px;
+  max-width: 100%;
+}
+/* A narrow table puts the action rail below the cards. Keep AI controls
+   above the board and sticky while reading a teammate's hand. */
+@media (max-width: 999px) {
+  .physical-table .mission-rail:has(> .bot-controls) {
+    display: contents;
+  }
+  .mission-rail > .bot-controls {
+    order: -1;
+  }
+  .mission-rail > .bot-controls.floating {
+    position: sticky;
+    top: max(5px, env(safe-area-inset-top));
+    z-index: 40;
+    box-shadow: 0 5px 16px #0006;
+  }
+}
+@media (min-width: 1000px) {
+  .mission-rail > .bot-controls {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-inline: 7px;
+  }
+  .mission-rail .bot-actions:has(> :nth-child(3)) button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .mission-rail .bot-actions:has(> :nth-child(3)) svg {
+    display: none;
+  }
+  .mission-rail .bot-status b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 520px) {
+  .bot-actions button {
+    padding-inline: 6px;
+    min-height: 38px;
+  }
+  .bot-actions {
+    flex: 1 1 100%;
+  }
+  .bot-status b {
+    font-size: 15px;
+  }
+}
+@media (max-width: 380px) {
+  .bot-actions button {
+    gap: 3px;
+    padding-inline: 4px;
+  }
+  .bot-actions .bot-toggle svg {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .modal:has(.bot-controls) {
+    overflow-y: auto;
+  }
+  .modal:has(.bot-controls) > :not(.modal-heading) {
+    flex-shrink: 0;
+  }
+}

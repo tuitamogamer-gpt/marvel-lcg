@@ -706,13 +706,24 @@ describe("complete expansion rules inventory", () => {
         "kree_militant",
       ]),
     );
-    // Civil War's competitive mode closed the last 44 faces; the Elektra
-    // and Iron Fist packs add 74, of which their three reprints of the core
-    // set's resources are already executable.
-    expect(coverage.executableFaces).toBe(4554);
-    expect(coverage.unsupportedFaces).toBe(71);
-    expect(coverage.dedicatedFaces).toBe(4116);
-    expect(coverage.registeredHeroIds).toHaveLength(69);
+    expect(coverage.executableFaces).toBe(4625);
+    expect(coverage.unsupportedFaces).toBe(0);
+    expect(coverage.dedicatedFaces).toBe(4187);
+    expect(coverage.registeredHeroIds).toHaveLength(71);
+    for (const [id, faces] of [
+      ["elektra", 40],
+      ["iron_fist", 34],
+    ] as const) {
+      expect(coverage.registeredHeroIds).toContain(id);
+      expect(
+        coverage.products.find((p: { code: string }) => p.code === id),
+      ).toMatchObject({
+        faceCount: faces,
+        executableFaces: faces,
+        unsupportedFaceCodes: [],
+        installedCardClosure: true,
+      });
+    }
     const mutant = coverage.products.find(
       (pack: { code: string }) => pack.code === "mut_gen",
     );
@@ -1729,8 +1740,8 @@ describe("complete expansion rules inventory", () => {
         12 -
         // Civil War's competitive mode.
         44 -
-        // The Elektra pack's reprints of the core set's resources.
-        3 -
+        // Elektra and Iron Fist, including the Core resource reprints.
+        74 -
         2135,
     ).toBe(137);
     expect(MODULES.slice(24, 26).map((module) => module.id)).toEqual([
@@ -2371,10 +2382,15 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(207);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(209);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
-        .update(readFileSync(new URL(`../${file}`, import.meta.url)))
+        .update(
+          readFileSync(new URL(`../${file}`, import.meta.url), "utf8").replace(
+            /\r\n/g,
+            "\n",
+          ),
+        )
         .digest("hex");
       expect(actual, file).toBe(expected);
     }

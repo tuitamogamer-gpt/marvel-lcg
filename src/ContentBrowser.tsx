@@ -8,6 +8,7 @@ import {
   BookOpen,
   Cards,
   CheckCircle,
+  Columns,
   Eye,
   MagnifyingGlass,
   Package,
@@ -35,6 +36,9 @@ import {
 } from "./game/catalog";
 import type { CatalogDeck, Product } from "./game/catalog";
 import "./content-browser.css";
+import { LocalLibrary } from "./LocalLibrary";
+import { localCards } from "./local-library";
+import { CompareTray } from "./CompareCards";
 
 const label = (value: string) => value.replaceAll("_", " ");
 const releaseDate = (value?: string) =>
@@ -398,7 +402,9 @@ export function ContentBrowser({
       Object.entries(deck?.supplementaryCards || {}).every(
         ([code, count]) => ["29002a", "29003a"].includes(code) && count === 1,
       )) ||
-    (["storm", "iceman", "daredevil"].includes(hero.id) &&
+    (["storm", "iceman", "daredevil", "hercules", "elektra"].includes(
+      hero.id,
+    ) &&
       Object.entries(deck?.supplementaryCards || {}).every(
         ([code, count]) => nativeSupplementary[code] === count,
       ) &&
@@ -484,8 +490,11 @@ export function ContentBrowser({
   return (
     <div className="content-browser">
       <p className="catalog-intro">
-        <b>{CATALOG_SUMMARY.heroes} heroes, every released product.</b> Explore
-        identities, starter decks and where their cards come from.
+        <b>
+          {CATALOG_SUMMARY.heroes} heroes across {CATALOG_SUMMARY.products}{" "}
+          imported products.
+        </b>{" "}
+        Explore identities, starter decks and where their cards come from.
       </p>
       <div className="catalog-layout">
         <section className="catalog-roster" aria-label="Browse imported heroes">
@@ -852,9 +861,11 @@ export function ContentBrowser({
 
 export function Collection({
   onInspect,
+  onCompare,
   renderCard,
 }: {
   onInspect: (code: string) => void;
+  onCompare: (codes: string[]) => void;
   renderCard: (code: string) => ReactNode;
 }) {
   const [query, setQuery] = useState("");
@@ -865,6 +876,17 @@ export function Collection({
   const [sort, setSort] = useState("default");
   const [favorites, setFavorites] = useState(readFavoriteCards);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [picks, setPicks] = useState<string[]>([]);
+  const local = localCards();
+  const textOnly = useMemo(
+    () =>
+      new Set(
+        CATALOG_CARDS.filter((c) => imageFor(c.code).startsWith("data:")).map(
+          (c) => c.code,
+        ),
+      ),
+    [local],
+  );
   const [storageBlocked, setStorageBlocked] = useState(false);
   const [page, setPage] = useState(0);
   const search = useRef<HTMLInputElement>(null);
@@ -883,7 +905,10 @@ export function Collection({
         (faction === "all" || c.faction_code === faction) &&
         (type === "all" || c.type_code === type) &&
         (product === "all" || cardProducts.get(c.code)?.code === product) &&
-        (support === "all" || supported === (support === "supported")) &&
+        (support === "all" ||
+          (support === "text"
+            ? textOnly.has(c.code)
+            : supported === (support === "supported"))) &&
         matchesSearch(text, terms),
     );
     if (sort === "name") {
@@ -912,6 +937,7 @@ export function Collection({
     type,
     product,
     support,
+    textOnly,
     favoritesOnly,
     favorites,
     sort,
@@ -1090,9 +1116,10 @@ export function Collection({
             }}
             aria-label="Filter rules support"
           >
-            <option value="all">All support</option>
+            <option value="all">Rules &amp; artwork</option>
             <option value="supported">Rules supported</option>
             <option value="catalog">Catalog only</option>
+            <option value="text">Text only ({textOnly.size})</option>
           </select>
         </div>
         <div className="collection-count">
@@ -1120,6 +1147,7 @@ export function Collection({
           </p>
         </details>
       </div>
+      <LocalLibrary />
       {storageBlocked && (
         <p role="status">
           Card favorites are temporary because device storage is unavailable.
@@ -1138,7 +1166,11 @@ export function Collection({
             {cards
               .slice(page * CARD_PAGE_SIZE, (page + 1) * CARD_PAGE_SIZE)
               .map(({ card: c, supported }, position) => (
-                <div key={c.code} className="collection-entry">
+                <div
+                  key={c.code}
+                  className="collection-entry"
+                  data-picked={picks.includes(c.code)}
+                >
                   <button
                     className="collection-card"
                     onClick={() => onInspect(c.code)}
@@ -1146,22 +1178,48 @@ export function Collection({
                     {renderCard(c.code)}
                     <strong>{c.name}</strong>
                     <span>
+                      <small
+                        title={supported ? "Rules supported" : "Catalog only"}
+                        className={`collection-support ${supported ? "supported" : ""}`}
+                      >
+                        {supported ? (
+                          <CheckCircle
+                            size={16}
+                            weight="fill"
+                            aria-label="Rules supported"
+                          />
+                        ) : (
+                          <BookOpen size={16} aria-label="Catalog only" />
+                        )}
+                      </small>
                       {label(c.type_code)}
                       <small>#{c.code}</small>
                     </span>
                     <small className="collection-product">
                       {cardProducts.get(c.code)?.name || "Product not listed"}
                     </small>
-                    <small
-                      className={`collection-support ${supported ? "supported" : ""}`}
-                    >
-                      {supported ? (
-                        <CheckCircle size={14} aria-hidden="true" />
-                      ) : (
-                        <BookOpen size={14} aria-hidden="true" />
-                      )}
-                      {supported ? "Rules supported" : "Catalog only"}
-                    </small>
+                  </button>
+                  <button
+                    type="button"
+                    className="compare-pick"
+                    data-code={c.code}
+                    aria-pressed={picks.includes(c.code)}
+                    aria-label={`Compare ${c.name} #${c.code}`}
+                    disabled={picks.length === 2 && !picks.includes(c.code)}
+                    onClick={() =>
+                      setPicks((current) =>
+                        current.includes(c.code)
+                          ? current.filter((x) => x !== c.code)
+                          : [...current, c.code].slice(0, 2),
+                      )
+                    }
+                  >
+                    {picks.includes(c.code) ? (
+                      <CheckCircle size={17} weight="fill" />
+                    ) : (
+                      <Columns size={17} />
+                    )}
+                    {picks.includes(c.code) ? "Selected" : "Compare"}
                   </button>
                   <button
                     className="collection-star"
@@ -1209,6 +1267,25 @@ export function Collection({
             Clear filters
           </button>
         </div>
+      )}
+      {!!picks.length && (
+        <CompareTray
+          codes={picks}
+          remove={(code) => {
+            setPicks(picks.filter((c) => c !== code));
+            requestAnimationFrame(() => {
+              const pick = document.querySelector<HTMLButtonElement>(
+                `.compare-pick[data-code="${code}"]`,
+              );
+              (pick ?? search.current)?.focus();
+            });
+          }}
+          find={() => {
+            search.current?.focus();
+            search.current?.select();
+          }}
+          show={() => onCompare(picks)}
+        />
       )}
     </main>
   );

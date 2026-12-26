@@ -1,0 +1,267 @@
+.team-builder .mission-files > .open-online {
+  background: var(--yellow);
+}
+.team-builder .mission-files > .open-online:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.lobby .team-builder .team-builder-top {
+  flex-wrap: wrap;
+}
+@media (min-width: 681px) and (max-width: 1120px) {
+  .team-builder .mission-files button span {
+    display: none;
+  }
+}
+.co-op-hub {
+  margin: 0 auto;
+  width: min(880px, calc(100% - 36px));
+  padding: 24px 0 80px;
+}
+.co-op-back,
+.co-op-leave {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font: 700 15px var(--display);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.co-op-panel {
+  background: var(--paper);
+  border-radius: var(--radius-panel);
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-panel);
+  overflow: hidden;
+  margin-top: 12px;
+}
+.co-op-panel > header {
+  display: grid;
+  gap: 10px;
+  padding: clamp(20px, 4vw, 40px);
+  background:
+    linear-gradient(90deg, #081527fa, #081527b8 69%, #08152733),
+    url(/art/operations-room.webp) center 42% / cover #081527;
+  color: white;
+  border-bottom: 3px solid var(--ink);
+}
+.co-op-panel > header > span,
+.co-op-watch small {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--yellow);
+  font: 800 13px var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.co-op-panel h1,
+.co-op-panel h2 {
+  font: italic 800 clamp(30px, 5vw, 50px)/1 var(--display);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.co-op-panel h2 {
+  font-size: 24px;
+}
+.co-op-panel p {
+  line-height: 1.4;
+  max-width: 46ch;
+}
+.co-op-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.co-op-grid > * {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  padding: clamp(18px, 3.5vw, 32px);
+}
+.co-op-grid > * + * {
+  border-left: 2px solid var(--ink);
+  background: #ece9dc;
+}
+.co-op-grid label,
+.co-op-invite > span {
+  font-weight: 700;
+}
+.co-op-grid input,
+.co-op-invite strong {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: white;
+  border-radius: var(--radius-control);
+  border: 2px solid var(--ink);
+  padding: 12px 6px;
+  font: 700 clamp(16px, 3vw, 22px)/1.2 monospace;
+  text-align: center;
+  text-transform: uppercase;
+  user-select: all;
+}
+.co-op-grid input::placeholder {
+  color: #64697b;
+}
+.co-op-invited {
+  max-width: 490px;
+  margin-inline: auto;
+}
+.co-op-invited .co-op-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.co-op-invited .co-op-grid form {
+  gap: 10px;
+}
+.co-op-invited .co-op-back {
+  justify-content: center;
+}
+.co-op-grid .co-op-manual {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.co-op-grid .co-op-manual input {
+  font: 500 16px/1.4 monospace;
+  text-align: start;
+  text-transform: none;
+}
+.co-op-loopback {
+  border-left: 4px solid var(--red);
+  padding-left: 10px;
+  font-size: 14px;
+}
+.co-op-invite [role="status"] {
+  font-size: 15px;
+  color: #075846;
+}
+.co-op-panel time {
+  font-weight: 700;
+}
+.co-op-seats {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+}
+.co-op-seats li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.co-op-seats img {
+  width: 41px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--ink);
+}
+.co-op-seats li div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.co-op-seats li strong {
+  font: 800 18px var(--display);
+}
+.co-op-seats li span {
+  color: var(--muted);
+  text-transform: capitalize;
+}
+.co-op-seats li b {
+  font: 700 14px var(--display);
+}
+.co-op-panel .co-op-note,
+.co-op-strip,
+.co-op-alert {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 15px;
+  padding: 14px clamp(18px, 3.5vw, 32px);
+  max-width: none;
+  border-top: 2px solid var(--ink);
+}
+.co-op-strip {
+  background: #10283c;
+  justify-content: center;
+  color: white;
+  border: 0;
+  border-bottom: 1px solid #48637d;
+  flex: 0 0 auto;
+  padding: 2px 12px;
+  gap: 10px;
+  font: 600 14px var(--display);
+}
+.co-op-strip svg,
+.co-op-strip strong {
+  color: var(--yellow);
+}
+.co-op-strip .co-op-leave {
+  min-height: 34px;
+  color: white;
+  font-size: 14px;
+}
+.co-op-watch {
+  border: 1px solid #48637d;
+  border-top: 3px solid var(--yellow);
+  border-radius: var(--radius-panel);
+  display: grid;
+  padding: 16px;
+  gap: 10px;
+  background: #10283c;
+  color: white;
+}
+.co-op-panel .co-op-alert,
+.app.playing .co-op-alert {
+  background: #ffdf72;
+  color: #152338;
+  font-weight: 700;
+  padding-block: 8px;
+}
+.app.playing .co-op-alert button {
+  color: var(--ink);
+}
+.co-op-alert button {
+  text-decoration: underline;
+  min-height: 34px;
+  min-width: 34px;
+}
+.app.playing .co-op-alert {
+  position: fixed;
+  top: 10px;
+  width: min(calc(100% - 18px), 480px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-panel);
+  z-index: 5000;
+}
+@media (max-width: 650px) {
+  .co-op-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .co-op-grid > * + * {
+    border-left: none;
+    border-top: 2px solid var(--ink);
+  }
+  .co-op-strip {
+    padding-block: 3px;
+    gap: 3px 10px;
+  }
+  .co-op-strip span {
+    order: 1;
+    width: 100%;
+    text-align: center;
+    padding-bottom: 6px;
+  }
+}

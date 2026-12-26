@@ -1,4 +1,6 @@
 import { Campaigns } from "./CampaignsView";
+import { useSyncExternalStore } from "react";
+import { listenForCards, localCards, refreshLibrary } from "./local-library";
 import {
   AreaSummary,
   CompetitiveSetup,
@@ -167,7 +169,15 @@ import { ResumeMission } from "./ResumeMission";
 import { SetupDeck } from "./SetupDeck";
 import { MissionCover } from "./MissionCover";
 import { SavedSetups } from "./SavedSetups";
+import { OnlineTable, OnlineWaiting } from "./OnlineTable";
+import { CompareCards } from "./CompareCards";
+import { useOnlineRoom } from "./useOnlineRoom";
+import { roomFinished } from "./online-room";
+import { Broadcast } from "@phosphor-icons/react";
 import { MissionRecords, ReportTotals } from "./MissionRecords";
+import { useAwards } from "./RecordInsights";
+import { useTeammates, TeammateControls } from "./Teammates";
+import { challenges } from "./record-insights";
 import { missionResults } from "./mission-records";
 import { Trophy } from "@phosphor-icons/react";
 import type { SetupDraft, SetupSeat } from "./saved-setups";
@@ -619,7 +629,13 @@ import type {
 } from "./game/types";
 
 type Screen =
-  "lobby" | "game" | "collection" | "account" | "campaigns" | "match";
+  | "lobby"
+  | "game"
+  | "collection"
+  | "account"
+  | "campaigns"
+  | "match"
+  | "online";
 /** The device's competitive match (Civil War), saved apart from the
  * cooperative mission. */
 const MATCH_KEY = "champions.competitive.v1";
@@ -1445,6 +1461,10 @@ const fanCards: Record<string, [string, string]> = {
 };
 export default function App() {
   const account = useAccount();
+  useSyncExternalStore(listenForCards, localCards);
+  useEffect(() => {
+    void refreshLibrary().catch(() => {});
+  }, []);
   const audio = useMilestoneAudio();
   const soundSettings = useRef<HTMLDetailsElement>(null);
   const [combat, setCombat] = useState<{
@@ -1454,6 +1474,12 @@ export default function App() {
   const combatId = useRef(0);
   const finishCombat = useCallback(() => setCombat(null), []);
   const [screen, setScreen] = useState<Screen>("lobby");
+  const online = useOnlineRoom(screen === "online", () => setScreen("online"));
+  const onlinePlaying =
+    screen === "online" &&
+    online.room &&
+    online.room.occupied.every(Boolean) &&
+    !roomFinished(online.room.game);
   const [game, setGame] = useState<GameState | null>(readSave);
   // Civil War's competitive mode: two game areas on one device.
   const [match, setMatch] = useState<CompetitiveMatch | null>(readMatch);
@@ -1593,6 +1619,7 @@ export default function App() {
       }),
     );
   function setTeamSize(size: number) {
+    bots.setSetupSeats(bots.setupSeats.filter((i) => i < size));
     setCaptureAllocation(["", "", ""]);
     setTeam((prev) => {
       const next = prev.slice(0, size);
@@ -1647,10 +1674,12 @@ export default function App() {
     setAdditionalModules(next.slice(1, moduleCount));
   }
   const [inspect, setInspect] = useState<Inspect | null>(null);
+  const [comparison, setComparison] = useState<string[] | null>(null);
   // Hand previews and their Play buttons belong to the table and seat being
   // inspected. A hot-seat match can coexist with a saved solo mission.
-  const inspectedTable =
-    screen === "match" && match
+  const inspectedTable = onlinePlaying
+    ? online.room?.game
+    : screen === "match" && match
       ? match.areas[competitiveActiveTeam(match)]
       : screen === "game"
         ? game
@@ -1661,9 +1690,17 @@ export default function App() {
     (inspect.playerId
       ? seatView(inspectedTable, inspect.playerId)
       : inspectedTable);
+  const controlsInspection =
+    screen !== "online" ||
+    (onlinePlaying &&
+      online.room &&
+      inspectedSeat?.activePlayerId ===
+        online.room.game.players[online.room.seat].id);
   const inspectedReason =
     inspect?.hand && inspect.piece && inspectedSeat
-      ? playable(inspectedSeat, inspect.piece)
+      ? controlsInspection
+        ? playable(inspectedSeat, inspect.piece)
+        : "This is your teammate’s hand."
       : undefined;
   const inspectedCard = inspect && card(inspect.piece || inspect.code);
   // Some stored events and revealed cards can be played as if in hand.
@@ -1678,6 +1715,7 @@ export default function App() {
   // abilityOptions also offers attacks, thwarts and support actions that
   // require a card to already be in play. Use the hand handlers here.
   const handActions =
+    controlsInspection &&
     inHand &&
     inspect?.piece &&
     inspectedSeat?.phase === "player" &&
@@ -1685,7 +1723,8 @@ export default function App() {
     !inspectedSeat.review
       ? nativeHeroAbilityOptions(inspectedSeat, inspect.piece.id)
       : [];
-  const sendInspected = screen === "match" ? sendMatch : send;
+  const sendInspected =
+    screen === "online" ? online.send : screen === "match" ? sendMatch : send;
   const inspectedEnergyForm =
     inspectedSeat && inspect?.piece
       ? spectrumEnergyFormInfo(inspectedSeat, inspect.piece)
@@ -1728,6 +1767,14 @@ export default function App() {
   const [seedText, setSeedText] = useState("");
   const [history, setHistory] = useState(emptyHistory);
   const [guestHistory, setGuestHistory] = useState<GuestRecord[]>(readHistory);
+  const results = missionResults(account.session, guestHistory);
+  const awards = useAwards(results, account.session?.user?.id ?? "guest");
+  const bots = useTeammates(
+    game,
+    screen === "game",
+    !!inspect || help || endTurn || restart,
+    send,
+  );
   const clearHistory = () => setHistory(emptyHistory);
   function choosePacing(next: Pacing) {
     setPacingState(next);
@@ -1901,24 +1948,63 @@ export default function App() {
   useEffect(() => {
     (window as any).render_game_to_text = () =>
       JSON.stringify(
-        gameRef.current && screen === "game"
-          ? summarize(gameRef.current)
-          : {
+        screen === "online" && online.room
+          ? {
               screen,
-              selectedHero: hero.name,
-              team,
-              selectedVillain: villain.name,
-              aspect,
-              difficulty,
-              catalogOpen: contentView,
-              catalogSummary: CATALOG_SUMMARY,
-            },
+              seat: online.room.seat,
+              revision: online.room.revision,
+              occupied: online.room.occupied,
+              game: summarize(online.room.game),
+            }
+          : gameRef.current && screen === "game"
+            ? {
+                ...summarize(gameRef.current),
+                aiTeammates: bots.seats.map(
+                  (i) => gameRef.current!.players[i].id,
+                ),
+                aiPaused: bots.paused,
+              }
+            : {
+                screen,
+                selectedHero: hero.name,
+                team,
+                aiSeats: bots.setupSeats.map((i) => i + 1),
+                selectedVillain: villain.name,
+                aspect,
+                difficulty,
+                catalogOpen: contentView,
+                comparing: comparison ?? undefined,
+                catalogSummary: CATALOG_SUMMARY,
+              },
       );
     (window as any).advanceTime = () => {};
-  }, [screen, hero, villain, aspect, difficulty, team, contentView]);
+  }, [
+    screen,
+    hero,
+    villain,
+    aspect,
+    difficulty,
+    team,
+    contentView,
+    comparison,
+    online.room,
+    bots.setupSeats,
+    bots.seats,
+    bots.paused,
+  ]);
   // Watch Me Play: opening the rules help or a keyword explanation during a
   // mission looks up a rule, and the penalty cannot be undone.
   function lookUpRule() {
+    if (screen === "online") {
+      const view = online.room;
+      if (
+        view &&
+        view.game.activePlayerId === view.game.players[view.seat].id &&
+        mojoGenreLooksUpRule(view.game)
+      )
+        online.send({ type: "LOOK_UP_RULE" });
+      return;
+    }
     if (screen === "match") {
       if (
         match &&
@@ -1956,6 +2042,7 @@ export default function App() {
   function restore(direction: "undo" | "redo") {
     const restored = game && restoreTurn(history, game, direction);
     if (!restored) return;
+    bots.stop();
     audio.stop();
     setHistory(restored.history);
     setCombat(null);
@@ -2011,6 +2098,7 @@ export default function App() {
     };
   }
   function applySetup(setup: SetupDraft) {
+    bots.setSetupSeats([]);
     setTeam(setup.heroes);
     setSetupSeat(0);
     chooseScenario(
@@ -2079,28 +2167,13 @@ export default function App() {
     const modules = scenarioModules(v.id);
     chooseScenario(v, modules.length ? [pick(modules).id] : []);
   }
+  function loadChallenge(draft: SetupDraft) {
+    setRecordsOpen(false);
+    applySetup(draft);
+    setToast("Challenge loaded. Win this matchup solo before the reset.");
+  }
   function dailySetup() {
-    const text = dailySeedText();
-    const n = parseSeed(text)!;
-    const h = HEROES[n % HEROES.length];
-    const a = ASPECTS[(n >>> 3) % ASPECTS.length].id;
-    const v = VILLAINS[(n >>> 5) % VILLAINS.length];
-    setTeam([{ heroId: h.id, aspect: a }]);
-    setAlternativeSets("original");
-    setExecutiveBoard(false);
-    setSetupSeat(0);
-    const choices = scenarioModules(v.id);
-    chooseScenario(
-      v,
-      choices.length ? [choices[(n >>> 8) % choices.length].id] : [],
-      1,
-    );
-    setDifficulty("standard");
-    setHeroic(0);
-    setSeedText(text);
-    setToast(
-      `Today's mission: ${h.name} (${ASPECTS.find((x) => x.id === a)!.name}) vs ${v.name}. Everyone playing the daily seed sees the same shuffles.`,
-    );
+    loadChallenge(challenges()[0].setup);
   }
   async function copyResult() {
     if (!game) return;
@@ -2212,6 +2285,7 @@ export default function App() {
       saveTutorial(null);
       setTutorialMissionId(null);
     }
+    bots.start(mission.accountMission.id, mission.playerCount, replay);
     setGame(mission);
     setTutorialRequested(false);
     setScreen("game");
@@ -2462,7 +2536,7 @@ export default function App() {
   const accountsAvailable = account.session?.storage !== "unavailable";
   return (
     <div
-      className={`app ${screen === "game" || screen === "match" ? "playing" : ""}`}
+      className={`app ${screen === "game" || screen === "match" || onlinePlaying ? "playing" : ""}`}
       style={
         {
           "--hero-color": (screen === "game" && game
@@ -2586,7 +2660,7 @@ export default function App() {
               </p>
             </div>
           </details>
-          {(screen === "game" || screen === "match") && (
+          {(screen === "game" || screen === "match" || onlinePlaying) && (
             <button
               className="icon-button"
               aria-label="Toggle battle log"
@@ -2874,6 +2948,18 @@ export default function App() {
               <div className="mission-files">
                 <button
                   type="button"
+                  className="open-online"
+                  aria-label={
+                    online.seat ? "Resume online co-op" : "Online co-op"
+                  }
+                  title={online.seat ? "Resume online co-op" : "Online co-op"}
+                  onClick={() => setScreen("online")}
+                >
+                  <Broadcast size={18} weight="bold" aria-hidden />
+                  <span>{online.seat ? "Resume online" : "Online co-op"}</span>
+                </button>
+                <button
+                  type="button"
                   className="open-records"
                   aria-label="Mission records"
                   title="Mission records"
@@ -2953,6 +3039,11 @@ export default function App() {
                 })}
               </div>
             )}
+            <TeammateControls
+              team={team}
+              seats={bots.setupSeats}
+              onChange={bots.setSetupSeats}
+            />
           </section>
           <div className="setup-grid">
             <section id="hero-setup" tabIndex={-1} className="hero-setup">
@@ -4443,8 +4534,73 @@ export default function App() {
       {screen === "collection" && (
         <Collection
           onInspect={(code) => setInspect({ code })}
+          onCompare={setComparison}
           renderCard={(code) => <CardImage code={code} lazy />}
         />
+      )}
+      {screen === "online" && (
+        <OnlineTable
+          online={online}
+          setup={currentSetup()}
+          pacing={pacing}
+          onTeamSize={setTeamSize}
+          onHome={() => setScreen("lobby")}
+        >
+          {(view, myTurn) => {
+            const area = view.game;
+            return (
+              <>
+                <Tabletop
+                  game={area}
+                  onlineView={view}
+                  saveLabel={
+                    online.offline
+                      ? "Reconnecting…"
+                      : "Saved in the shared room"
+                  }
+                  send={online.send}
+                  inspect={setInspect}
+                  logOpen={logOpen}
+                  onEnd={() => online.send({ type: "END_TURN" })}
+                  onHome={() => setScreen("lobby")}
+                  onHelp={() => setHelp(true)}
+                  pacing={pacingOf(area)}
+                  onPacing={(pacing) =>
+                    online.send({ type: "SET_PACING", pacing })
+                  }
+                  canUndo={false}
+                  onUndo={() => undefined}
+                />
+                {myTurn &&
+                  area.phase === "mulligan" &&
+                  !area.review &&
+                  !area.prompt && (
+                    <CardSelection
+                      key={area.activePlayerId}
+                      title={`${HEROES.find((h) => h.id === area.heroId)!.name} · opening hand`}
+                      text="Keep the cards you want. Select any cards to replace once before your first turn."
+                      pieces={area.player.hand}
+                      min={0}
+                      max={area.player.hand.length}
+                      mode="mulligan"
+                      onConfirm={(ids) =>
+                        online.send({ type: "MULLIGAN", ids })
+                      }
+                    />
+                  )}
+                {myTurn && area.prompt && !area.review && (
+                  <Decision
+                    key={view.revision}
+                    game={area}
+                    send={online.send}
+                    inspect={setInspect}
+                    covered={!!inspect}
+                  />
+                )}
+              </>
+            );
+          }}
+        </OnlineTable>
       )}
       {screen === "game" && game && (
         <Tabletop
@@ -4483,7 +4639,9 @@ export default function App() {
                   setTutorialMissionId(null);
                 }}
               />
-            ) : undefined
+            ) : (
+              bots.bar
+            )
           }
         />
       )}
@@ -4658,6 +4816,7 @@ export default function App() {
       )}
       {game?.error && <span className="sr-only">{game.error}</span>}
       {screen === "game" &&
+        !bots.playing &&
         game?.phase === "mulligan" &&
         !game.review &&
         !game.prompt && (
@@ -4672,7 +4831,7 @@ export default function App() {
             onConfirm={(ids) => send({ type: "MULLIGAN", ids })}
           />
         )}
-      {screen === "game" && game?.prompt && !game.review && (
+      {screen === "game" && !bots.playing && game?.prompt && !game.review && (
         <Decision
           key={`${game.prompt.title}-${game.prompt.kind}-${game.nextId}`}
           game={game}
@@ -4717,7 +4876,9 @@ export default function App() {
           {account.session || account.loadError ? (
             <MissionRecords
               key={account.session?.user?.id ?? "guest"}
-              entries={missionResults(account.session, guestHistory)}
+              entries={results}
+              awards={awards}
+              onChallenge={loadChallenge}
               onReplay={loadResult}
             />
           ) : (
@@ -4748,7 +4909,7 @@ export default function App() {
           title="All heroes & starter decks"
           wide
           className="content-browser-modal"
-          eyebrow="THE COMPLETE MARVEL CHAMPIONS CATALOG"
+          eyebrow="HERO CATALOG"
           onClose={() => setContentView(false)}
         >
           <ContentBrowser
@@ -4786,6 +4947,21 @@ export default function App() {
           />
         </Modal>
       )}
+      {screen === "collection" && comparison && (
+        <Modal
+          title="Compare cards"
+          eyebrow="CARD LIBRARY"
+          wide
+          className="comparison-modal"
+          hidden={!!inspect}
+          onClose={() => setComparison(null)}
+        >
+          <CompareCards
+            codes={comparison}
+            inspect={(code) => setInspect({ code })}
+          />
+        </Modal>
+      )}
       {inspect && inspectedCard && (
         <Modal
           title={inspectedCard.name}
@@ -4806,7 +4982,10 @@ export default function App() {
                 : undefined
             }
             onPlay={
-              inspect.hand && inspectedSeat && inspect.piece
+              controlsInspection &&
+              inspect.hand &&
+              inspectedSeat &&
+              inspect.piece
                 ? () => {
                     setInspect(null);
                     sendInspected({
@@ -4951,6 +5130,7 @@ export default function App() {
           )}
           <SetupDeck
             codes={setupDeckCards}
+            initialHand={card(hero.alter)?.hand_size}
             onInspect={(code) => setInspect({ code })}
           />
           <DeckProvenance
@@ -8387,6 +8567,7 @@ function JournalButton({
 
 function Tabletop({
   game,
+  onlineView,
   saveLabel,
   send,
   inspect,
@@ -8402,6 +8583,7 @@ function Tabletop({
   coach,
 }: {
   game: GameState;
+  onlineView?: import("./online-room").RoomView;
   saveLabel: string;
   send: (c: Command) => void;
   inspect: (c: Inspect) => void;
@@ -8416,7 +8598,8 @@ function Tabletop({
   onRedo?: () => void;
   coach?: ReactNode;
 }) {
-  const [viewId, setViewId] = useState(game.activePlayerId);
+  const onlineSeat = onlineView && game.players[onlineView.seat].id;
+  const [viewId, setViewId] = useState(onlineSeat ?? game.activePlayerId);
   const [playmatId, setPlaymatId] = useState(readPlaymat);
   const [tableStyleOpen, setTableStyleOpen] = useState(false);
   const selectPlaymat = (id: PlaymatPreference) => {
@@ -8432,9 +8615,9 @@ function Tabletop({
     game.players.some((p) => p.id === viewId) ? viewId : game.activePlayerId,
   );
   useEffect(() => {
-    setViewId(game.activePlayerId);
+    setViewId(onlineSeat ?? game.activePlayerId);
     setHandFilter("all");
-  }, [game.activePlayerId, game.review?.id]);
+  }, [game.activePlayerId, game.review?.id, onlineSeat]);
   const h = HEROES.find((h) => h.id === s.heroId)!;
   const playmat =
     playmatId === "match-hero"
@@ -8457,6 +8640,7 @@ function Tabletop({
       ? card(touchedHost).name
       : "a character";
   const acting =
+    (!onlineSeat || onlineSeat === s.activePlayerId) &&
     s.phase === "player" &&
     !s.prompt &&
     !s.review &&
@@ -8469,6 +8653,7 @@ function Tabletop({
   const recoverReason =
     acting && !heroActing && basicPower(s, "recover").reason;
   const canUseAction =
+    (!onlineSeat || onlineSeat === s.activePlayerId) &&
     game.phase === "player" &&
     !game.review &&
     !game.prompt &&
@@ -10774,6 +10959,40 @@ function Tabletop({
                       />
                     </div>
                   )}
+                  {s.heroId === "elektra" && s.elektra && (
+                    <div
+                      className="identity-stats stat-row"
+                      role="group"
+                      aria-label="Ninja deck and boost cards"
+                    >
+                      <StatToken
+                        kind="counter"
+                        value={s.elektra.ninja.length}
+                        label="NINJA"
+                        compact
+                      />
+                      <StatToken
+                        kind="counter"
+                        value={s.elektra.boosts.length}
+                        label="BOOST"
+                        compact
+                      />
+                    </div>
+                  )}
+                  {s.heroId === "iron_fist" && (
+                    <div
+                      className="identity-stats stat-row"
+                      role="group"
+                      aria-label="Chi counters"
+                    >
+                      <StatToken
+                        kind="counter"
+                        value={s.player.ironFistChi || 0}
+                        label="CHI"
+                        compact
+                      />
+                    </div>
+                  )}
                   {s.heroId === "gambit" && (
                     <div
                       className="identity-stats stat-row"
@@ -12266,15 +12485,19 @@ function Tabletop({
         </div>
         <aside className="mission-rail">
           {coach}
-          <ActionDirector
-            game={game}
-            saveLabel={saveLabel}
-            send={send}
-            inspect={inspect}
-            pacing={pacing}
-            onPacing={onPacing}
-            onEnd={onEnd}
-          />
+          {onlineView && game.activePlayerId !== onlineSeat ? (
+            <OnlineWaiting room={onlineView} />
+          ) : (
+            <ActionDirector
+              game={game}
+              saveLabel={saveLabel}
+              send={send}
+              inspect={inspect}
+              pacing={pacing}
+              onPacing={onPacing}
+              onEnd={onEnd}
+            />
+          )}
           {logOpen && (
             <section className="battle-log">
               <div className="log-heading">
@@ -12461,13 +12684,13 @@ function Help({
           },
           {
             icon: Users,
-            title: "One player. Up to three heroes.",
-            text: "Choose 1–3 heroes at mission setup. Each has a separate deck, hand, and health. The first-player token rotates each round. Click a team portrait to inspect that hero’s table.",
+            title: "One to three heroes",
+            text: "Control the team yourself, assign local AI teammates, or invite friends to Online co-op. Select a portrait to inspect that hero’s hand and play area.",
           },
           {
             icon: BookOpen,
             title: "Read. React. Repeat.",
-            text: "The action panel groups each action into one summary. Click Proceed (or press Enter) to continue; nothing advances on a timer. Set the Tempo to Brisk or Expert to pause only when something costs you.",
+            text: "The action panel summarizes each action. Click Proceed or press Enter to continue. Use Brisk or Expert for fewer pauses. Pause AI to take over a teammate’s decisions.",
           },
         ].map(({ icon: Icon, title, text }, i) => (
           <div className="help-step" key={title}>
@@ -12494,11 +12717,12 @@ function Help({
         </button>
       </div>
       <p className="help-scope">
-        Core-set missions support 1–3 heroes controlled by you.
+        Local missions support one to three heroes.
         {accounts
           ? " Create a player account to build and save decks, resume missions, and keep your results."
           : ""}{" "}
-        Online co-op is not included.
+        For online co-op, choose two or three heroes in Play. Open Online co-op
+        to create a room and share the invite link or code with your group.
       </p>
     </Modal>
   );

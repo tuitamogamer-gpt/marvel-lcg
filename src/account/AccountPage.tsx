@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DrawOdds } from "../DrawOdds";
 import type { FormEvent, KeyboardEvent } from "react";
 import {
   ArrowCounterClockwise,
@@ -858,6 +859,13 @@ export function DeckEditor({
         )}
         <div className="deck-glance-row">
           <DeckGlance codes={codes} />
+          <DrawOdds
+            key={heroId}
+            codes={codes}
+            initialHand={
+              card(HEROES.find((h) => h.id === heroId)!.alter)?.hand_size
+            }
+          />
         </div>
         <div className="deck-list-actions">
           <button type="button" className="text-button" onClick={copyList}>

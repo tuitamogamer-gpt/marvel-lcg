@@ -485,9 +485,11 @@ export function createAccountHandler(providedStore?: Store) {
           "Accounts are not available yet. Please try again later; you can still play as a guest.",
         );
       }
-      let user = await readSession(store, req);
       if (req.method === "GET")
-        return reply(200, sessionPayload(user, store.kind));
+        return reply(
+          200,
+          sessionPayload(await readSession(store, req), store.kind),
+        );
       const body = await readBody(req);
       requireValue(body && typeof body.action === "string", "Invalid request.");
       const ip = process.env.VERCEL
@@ -495,6 +497,27 @@ export function createAccountHandler(providedStore?: Store) {
             req.headers["x-vercel-forwarded-for"] || req.socket.remoteAddress,
           )
         : String(req.socket.remoteAddress);
+      if (body.action.startsWith("room.")) {
+        // A shared table has its own seat credentials and never reads or
+        // returns the signed-in player's library, even on the same device.
+        const entering =
+          body.action === "room.create" || body.action === "room.join";
+        await limited(
+          store,
+          `room-${entering ? "invite" : "sync"}:${hash(ip)}`,
+          entering ? 24 : 480,
+          60,
+        );
+        const { roomRequest, RoomError } = await import("./rooms.js");
+        try {
+          return reply(200, await roomRequest(store, body));
+        } catch (error) {
+          if (error instanceof RoomError)
+            return reply(error.status, { error: error.message });
+          throw error;
+        }
+      }
+      let user = await readSession(store, req);
       if (["register", "login", "recover"].includes(body.action)) {
         await limited(store, `auth-ip:${hash(ip)}`, 50, 900);
         const username =

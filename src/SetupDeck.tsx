@@ -8,12 +8,15 @@ import { countsFor } from "./game/decks";
 import { isPermanent } from "./game/hero-runtime";
 import { matchesSearch, searchTerms, searchText } from "./search";
 import "./setup-deck.css";
+import { DrawOdds } from "./DrawOdds";
 
 export function SetupDeck({
   codes,
+  initialHand,
   onInspect,
 }: {
   codes: string[];
+  initialHand?: number;
   onInspect: (code: string) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -53,6 +56,7 @@ export function SetupDeck({
   return (
     <>
       <DeckGlance codes={codes} />
+      <DrawOdds codes={codes} initialHand={initialHand} />
       <div className="setup-deck-tools">
         <div className="search-box">
           <MagnifyingGlass size={19} aria-hidden="true" />

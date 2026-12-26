@@ -16,6 +16,7 @@ export interface Card {
   traits?: string;
   quantity: number;
   cost?: number;
+  cost_star?: boolean;
   permanent?: boolean;
   health_per_hero?: boolean;
   health_per_group?: boolean;
@@ -229,6 +230,8 @@ export interface Attack {
   /** Determined Defense: this attack removes threat from the main scheme
    * instead of dealing damage. */
   mgcDetermined?: boolean;
+  tonfaRetaliate?: number;
+  tonfaPass?: boolean;
   mgcDeterminedHandled?: boolean;
   /** Brazen Defense was used against this attack. */
   mgcBrazen?: boolean;
@@ -382,6 +385,8 @@ export interface GameState {
   towerDefense?: import("./tower-defense.js").TowerDefenseState;
   /** Jessica Jones's pack: Run Them to Ground's lasting effects. */
   jessicaJones?: import("./jessica-jones.js").JessicaJonesState;
+  /** Extra encounter cards supplied by Elektra and Double-Cross. */
+  elektra?: import("./elektra.js").ElektraState;
   /** Original Thanos stages and main schemes, and the Infinity Stone deck. */
   thanos?: import("./thanos.js").ThanosState;
   /** Hela: Odin, the set-aside Journey Through Hel cards and the Victory
@@ -540,6 +545,8 @@ export interface GameState {
     hp: number;
     /** MojoMania: threat on this identity. */
     mojoThreat?: number;
+    /** Iron Fist keeps chi on the identity through both forms. */
+    ironFistChi?: number;
     exhausted: boolean;
     flipped: boolean;
     stunned: boolean;

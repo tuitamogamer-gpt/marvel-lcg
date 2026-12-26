@@ -39,6 +39,8 @@ export function normalizeRules(text = "") {
 }
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
+// Git can check out the same tracked text with LF or CRLF on Windows.
+const sourceHash = (text) => hash(text.replace(/\r\n/g, "\n"));
 const unique = (items) => [...new Set(items)].sort();
 const timingExpression =
   /\b(?:Alter-Ego (?:Action|Response|Interrupt|Resource)|Hero (?:Action|Response|Interrupt|Resource)|Forced (?:Response|Interrupt)|Action|Response|Interrupt|Resource|When Revealed|When Defeated|When Completed|Setup|Special|Boost)\b(?=\s*(?:\([^)]*\)\s*)?:)/g;
@@ -864,7 +866,7 @@ export async function generateAudit(
     provenanceFile: "src/data/catalog-provenance.json",
   };
   audit.sourceHashes = Object.fromEntries(
-    files.map((file, index) => [file, hash(source[index])]),
+    files.map((file, index) => [file, sourceHash(source[index])]),
   );
   // Compile the local, reviewed registry itself instead of inferring support
   // from inventory regexes. This audit operation does not execute game effects.
@@ -1059,7 +1061,7 @@ export async function generateAudit(
       };
     }),
     scope:
-      "Live hasExecutableScript registration including dedicated modules, separate from compiler recognition. Registered identities/scenarios still require legal deck/modular dependency closure and actual native mission tests. This does not certify the full imported collection, arbitrary interactions, or perfect rules behavior. No automated campaigns are installed.",
+      "Live hasExecutableScript registration including dedicated modules, separate from compiler recognition. Registered identities/scenarios still require legal deck/modular dependency closure and actual native mission tests. This does not certify the full imported collection, arbitrary interactions, or perfect rules behavior. See campaignSupport for installed campaigns.",
     faces: installedFaces,
   };
   for (const record of audit.cards) {
@@ -1116,6 +1118,8 @@ export async function generateAudit(
     "src/game/script-registry.ts",
     "src/game/keywords.ts",
     "src/game/engine-support.ts",
+    "src/game/elektra.ts",
+    "src/game/iron-fist.ts",
     "src/game/engine.ts",
     "src/game/cards.ts",
     "src/game/catalog.ts",
@@ -1311,7 +1315,7 @@ export async function generateAudit(
     "src/game/unique.ts",
     "src/data/core-errata.json",
   ]) {
-    audit.sourceHashes[file] = hash(
+    audit.sourceHashes[file] = sourceHash(
       await readFile(path.join(root, file), "utf8"),
     );
   }

@@ -64,6 +64,7 @@ import {
   herculesHeroStats,
   herculesMaxHP,
 } from "./hercules.js";
+import { ironFistDefense, ironFistHandSize } from "./iron-fist.js";
 import {
   lukeCageHealth,
   lukeCageHeroStats,
@@ -148,6 +149,8 @@ import {
 } from "./captain-pack.js";
 import { scriptedModifier } from "./script-registry.js";
 import catalogImages from "../data/catalog-images.json" with { type: "json" };
+import { privateArt } from "../local-library.js";
+import { textFace } from "../printed-face.js";
 import sourceDecks from "../data/catalog-decks.json" with { type: "json" };
 import type { Aspect, Card, GameState, Piece, Resource } from "./types.js";
 export const plain = (text = "") =>
@@ -184,7 +187,11 @@ export const imageFor = (code: string) =>
       ? `/cards/${code}.png`
       : (catalogImages as Record<string, string>)[
           identityImageCodes[code] || code
-        ] || missingArtwork;
+        ] ||
+        privateArt(code) ||
+        (card(code)
+          ? textFace(card(code), plain(card(code).text))
+          : missingArtwork);
 export const CORE_HEROES = [
   {
     id: "spider_man",
@@ -1128,6 +1135,20 @@ export const HEROES = [
     complexity: 3,
   },
   {
+    id: "iron_fist",
+    code: "64001a",
+    alter: "64001b",
+    name: "Iron Fist",
+    identity: "Danny Rand",
+    aspect: "protection" as Aspect,
+    color: "#425728",
+    tag: "Channel your chi.",
+    description:
+      "Build chi with every card you play. Spend it on Techniques, keep four for next round or switch to Danny Rand to preserve your training.",
+    style: "Chi and Techniques · Protection",
+    complexity: 2,
+  },
+  {
     id: "luke_cage",
     code: "62001a",
     alter: "62001b",
@@ -1153,6 +1174,20 @@ export const HEROES = [
     description:
       'Gather evidence on Alias Investigations with every basic power, spend it on "Big Mistake" and 4K Digital Camcorder, and defeat the villain outright once you have enough.',
     style: "Evidence counters · Justice",
+    complexity: 3,
+  },
+  {
+    id: "elektra",
+    code: "63001a",
+    alter: "63001b",
+    name: "Elektra",
+    identity: "Elektra Natchios",
+    aspect: "aggression" as Aspect,
+    color: "#a91e39",
+    tag: "Killer Instinct.",
+    description:
+      "Seed the encounter deck with Ninja cards and turn boost cards into more powerful attacks, thwarts and defenses.",
+    style: "Ninja deck · Aggression",
     complexity: 3,
   },
 ];
@@ -2594,8 +2629,10 @@ export function deckCodes(
       (hero === "winter_soldier" && aspect === "aggression") ||
       (hero === "wonder_man" && aspect === "justice") ||
       (hero === "hercules" && aspect === "leadership") ||
+      (hero === "iron_fist" && aspect === "protection") ||
       (hero === "luke_cage" && aspect === "leadership") ||
       (hero === "jessica_jones" && aspect === "justice") ||
+      (hero === "elektra" && aspect === "aggression") ||
       (hero === "colossus" && aspect === "protection") ||
       (hero === "shadowcat" && aspect === "aggression") ||
       (hero === "rogue" && aspect === "protection") ||
@@ -3002,6 +3039,7 @@ export function heroStats(s: GameState) {
         captainPackStats(s).thwart,
       defense:
         h.defense! +
+        ironFistDefense(s, h) +
         collectorIdentityStats(s).defense +
         stormStats(s).defense +
         psylockeStats(s).defense +
@@ -3087,7 +3125,10 @@ export function handSize(s: GameState) {
   return novaHandSize(
     s,
     base +
+      ironFistHandSize(s) +
       deadpoolHandBonus(s) +
+      s.player.inPlay.filter((p) => p.code === "63013" && !isTextBlank(s, p))
+        .length +
       extremeRiskHandSize(s) +
       rorsCampaignHandSize(s),
     { isTextBlank },

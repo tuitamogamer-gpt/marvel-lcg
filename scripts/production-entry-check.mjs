@@ -124,6 +124,14 @@ import { existsSync } from "node:fs";
 globalThis.fetch = () => { throw Error("Production entry smoke attempted a network request"); };
 const { default: handler } = await import("./api/account.js");
 assert.equal(typeof handler, "function");
+// Room actions load the engine lazily. Exercise that branch with isolated
+// in-memory storage, without connecting to configured cloud services.
+const { createAccountHandler } = await import("./server/account.js");
+const local = createAccountHandler({
+  kind: "local",
+  hit: async () => 1,
+  create: async (key, value, ttl) => key.startsWith("room:") && ttl === 86400 && !!value,
+});
 let body;
 const headers = {};
 const request = { method: "GET", headers: { host: "production-entry.test" }, socket: { remoteAddress: "127.0.0.1" } };
@@ -133,7 +141,21 @@ assert.equal(response.statusCode, 200);
 assert.deepEqual(body, { user: null, library: { decks: [], missions: [] }, storage: "unavailable" });
 assert.equal(headers["Cache-Control"], "no-store, private");
 assert.equal(existsSync(process.env.ACCOUNTS_DB_PATH), false, "Production request created local SQLite storage");
-console.log(JSON.stringify({ status: response.statusCode, available: false, configured: false, storage: body.storage }));
+const storage = body.storage;
+await local({
+  ...request, method: "POST",
+  headers: { ...request.headers, origin: "https://production-entry.test", "x-champions-client": "1", "content-type": "application/json" },
+  body: {
+    action: "room.create", token: "a".repeat(64), pacing: "guided",
+    setup: {
+      heroes: [{ heroId: "spider_man", aspect: "justice" }, { heroId: "captain_marvel", aspect: "leadership" }],
+      villainId: "rhino", difficulty: "standard", heroic: 0, modules: ["bomb_scare"], seedText: "1",
+    },
+  },
+}, response);
+assert.equal(response.statusCode, 200, body.error);
+assert.deepEqual(body.occupied, [true, false]);
+console.log(JSON.stringify({ status: response.statusCode, available: false, configured: false, storage, onlineRoom: true }));
 `,
   );
   const child = spawnSync(process.execPath, [runner], {

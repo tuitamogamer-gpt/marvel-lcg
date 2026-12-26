@@ -20,6 +20,9 @@ import {
   type MissionResult,
 } from "./mission-records";
 import "./mission-records.css";
+import { AwardBoard, ChallengeBoard, WinRates } from "./RecordInsights";
+import type { useAwards } from "./RecordInsights";
+import type { SetupDraft } from "./saved-setups";
 
 export function ReportTotals({ stats }: { stats: MissionStats }) {
   return (
@@ -96,9 +99,46 @@ function RecordDetails({
 export function MissionRecords({
   entries,
   onReplay,
+  onChallenge,
+  awards,
 }: {
   entries: MissionResult[];
   onReplay: (r: GuestRecord) => void;
+  onChallenge: (draft: SetupDraft) => void;
+  awards: ReturnType<typeof useAwards>;
+}) {
+  const [tab, setTab] = useState("History");
+  return (
+    <>
+      <div className="records-tabs" role="group" aria-label="Record views">
+        {["History", "Win rates", "Challenges", "Awards"].map((t) => (
+          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      {tab === "Challenges" ? (
+        <ChallengeBoard entries={entries} onLoad={onChallenge} />
+      ) : tab === "Awards" ? (
+        <AwardBoard awards={awards} />
+      ) : (
+        <History
+          entries={entries}
+          onReplay={onReplay}
+          compare={tab === "Win rates"}
+        />
+      )}
+    </>
+  );
+}
+function History({
+  entries,
+  onReplay,
+  compare,
+}: {
+  entries: MissionResult[];
+  onReplay: (r: GuestRecord) => void;
+  compare: boolean;
 }) {
   const [filters, setFilters] = useState(noFilters);
   const [expanded, setExpanded] = useState("");
@@ -191,6 +231,8 @@ export function MissionRecords({
             Show all missions
           </button>
         </div>
+      ) : compare ? (
+        <WinRates entries={matches} />
       ) : (
         <>
           <div className="record-overview">

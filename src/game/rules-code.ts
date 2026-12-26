@@ -14,6 +14,7 @@ const aliases = new Map<string, string>();
 // Exact non-Core reprints share an installed native handler while their
 // physical cards retain the actual printing code.
 const nativeAliases = new Map<string, string>([
+  ["63027", "60031"],
   ["48017", "32014"],
   ["48022", "38018"],
   ["50047", "08011"],
@@ -87,6 +88,10 @@ const nativeAliases = new Map<string, string>([
   ["59027", "31023"],
   ["59032", "58034"],
   ["59034", "08023"],
+  // Iron Fist reprints.
+  ["64015", "26018"],
+  ["64017", "09019"],
+  ["64024", "62023"],
   // Luke Cage: Innovation.
   ["62016", "21058"],
   // Jessica Jones: Lay Down the Law, Lay the Trap and Determination; her

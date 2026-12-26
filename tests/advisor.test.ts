@@ -223,6 +223,28 @@ describe("advisor", () => {
 
 describe("fair lookahead samples", () => {
   const sample = (s: GameState) => fairClone(s, () => 0);
+  it("keeps a Ninja deck independent and samples facedown identity boosts", () => {
+    const game = newGame({
+      heroId: "elektra",
+      aspect: "aggression",
+      villainId: "rhino",
+      seed: 731,
+    });
+    game.elektra!.boosts.push(game.encounter.deck.shift()!);
+    const changed = structuredClone(game);
+    changed.elektra!.ninja.reverse();
+    [changed.elektra!.boosts[0], changed.encounter.deck[0]] = [
+      changed.encounter.deck[0],
+      changed.elektra!.boosts[0],
+    ];
+    const first = sample(game);
+    const second = sample(changed);
+    expect(first.elektra).toEqual(second.elektra);
+    expect(first.encounter.deck).toEqual(second.encounter.deck);
+    expect(first.elektra!.ninja.map((p) => p.id).sort()).toEqual(
+      game.elektra!.ninja.map((p) => p.id).sort(),
+    );
+  });
   const encounterInventory = (s: GameState) =>
     [
       ...s.encounter.deck,

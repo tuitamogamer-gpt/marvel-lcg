@@ -5,17 +5,17 @@ import {
   deckCodes,
   scenarioModuleCount,
   scenarioModules,
-} from "./game/cards";
-import { cwSchemeChoices } from "./game/civil-war";
-import { deckErrors } from "./game/decks";
+} from "./game/cards.js";
+import { cwSchemeChoices } from "./game/civil-war.js";
+import { deckErrors } from "./game/decks.js";
 import {
   fneMission,
   KINGPIN_ID,
   UNDERLING_IDS,
   type Underling,
-} from "./game/fear-no-evil";
+} from "./game/fear-no-evil.js";
 import type { Aspect, GameState, MissionStats } from "./game/types";
-import { readStorage, writeStorage } from "./browser-storage";
+import { readStorage, writeStorage } from "./browser-storage.js";
 
 export const HISTORY_KEY = "champions.history.v1";
 type ReplayChoices = {

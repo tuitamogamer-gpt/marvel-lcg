@@ -1,0 +1,134 @@
+.draw-odds {
+  margin-top: 10px;
+  border: 1px solid #9cabb6;
+  color: #16263c;
+  background: #fffcf4;
+  border-radius: 5px;
+}
+.draw-odds summary {
+  font: italic 800 16px var(--display);
+  cursor: pointer;
+  padding: 11px 15px;
+}
+.draw-odds[open] summary {
+  background: #15263e;
+  color: var(--yellow);
+}
+.draw-odds .odds-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 85px 110px;
+  gap: 15px;
+  align-items: end;
+  padding: 12px 15px;
+}
+.odds-controls label,
+.draw-odds .draw-range {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.odds-controls select {
+  font: inherit;
+  font-size: 16px;
+  min-width: 0;
+  width: 100%;
+  padding: 6px;
+  color: var(--ink);
+  border: 1px solid #455976;
+  background: white;
+  border-radius: 4px;
+}
+.draw-odds .draw-range {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  margin: 4px 15px;
+}
+.draw-range input[type="range"] {
+  accent-color: #bd2134;
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  cursor: pointer;
+}
+.odds-controls output {
+  text-align: right;
+  font: italic 800 30px/1.25 var(--display);
+  color: #174877;
+}
+.draw-odds p {
+  margin: 8px 15px 13px;
+  color: #41546e;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.mulligan-plan {
+  margin: 14px;
+  background: #e6f2f1;
+  border: 1px solid #83a39e;
+  border-left: 4px solid #126451;
+  padding: 9px 13px;
+  border-radius: 4px;
+}
+.odds-heading,
+.odds-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 10px;
+}
+.odds-heading strong {
+  font: italic 800 18px var(--display);
+}
+.odds-heading output {
+  font: italic 850 25px var(--display);
+  color: #085b46;
+}
+.odds-ruler {
+  display: flex;
+  height: 13px;
+  border-radius: 3px;
+  background: #fff;
+  overflow: hidden;
+  margin: 7px 0;
+  outline: 1px solid #769091;
+}
+.odds-ruler i {
+  display: block;
+  background: #174877;
+}
+.odds-ruler i + i {
+  background: repeating-linear-gradient(-45deg, #117462 0 5px, #168e74 5px 9px);
+}
+.odds-legend {
+  font-size: 14px;
+  font-weight: 700;
+  color: #174877;
+}
+.odds-legend span + span {
+  color: #085b46;
+}
+.draw-odds .mulligan-plan .draw-range {
+  margin: 12px 0 3px;
+  gap: 8px;
+}
+.mulligan-plan .text-button {
+  font-size: 14px;
+  padding: 6px 0;
+  min-height: 32px;
+  color: #145475;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 580px) {
+  .draw-odds .odds-controls {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .odds-controls label:first-child {
+    grid-column: 1/-1;
+  }
+}

@@ -62,6 +62,7 @@ export function fairClone(s: GameState, random: () => number): GameState {
     ...c.encounter.deck,
     ...c.encounter.dealt,
     ...(c.encounter.storedBoosts || []),
+    ...(c.elektra?.boosts || []),
     ...(c.attack?.pendingBoosts || []),
     ...(c.scheming?.pendingBoosts || []),
   ]
@@ -86,6 +87,13 @@ export function fairClone(s: GameState, random: () => number): GameState {
   }));
   if (c.encounter.storedBoosts)
     c.encounter.storedBoosts = c.encounter.storedBoosts.map(takeEncounter);
+  if (c.elektra) {
+    // Facedown boosts came from the encounter deck. The Ninja deck is
+    // shuffled independently and must never reveal its actual order.
+    c.elektra.boosts = c.elektra.boosts.map(takeEncounter);
+    c.elektra.ninja.sort((a, b) => a.id.localeCompare(b.id));
+    shuffleWith(c.elektra.ninja, random);
+  }
   if (c.attack?.pendingBoosts)
     c.attack.pendingBoosts = c.attack.pendingBoosts.map(takeEncounter);
   if (c.scheming)

@@ -1,5 +1,22 @@
 Original prompt: I want to create fully playable and scripted Marvel Champions LCG. Check if there is API for cards and start building it. It need to be very beautiful designed and functional. Start with core set.
 
+## Card comparison, opening hands and co-op controls — 2026-12-26
+
+- Card library keeps two selected cards across searches, filters and pages. Compare printed values and rules, hide matching rows and open either card for a closer look. The 23 unscanned faces now show text and printed values. Use the Text only filter to find them. The hero catalog correctly loads the original Elektra and Hercules starters with their separate sets.
+- Personal card files can be exported with images and restored without overwriting entries. The unencrypted JSON files stay under the player's control. The missing image list supports searching, copying a code and adding an image to a specific card.
+- Draw probability compares the initial hand with a single mulligan that keeps matches. The player chooses the redraw limit. Tested the calculation against every order of matches and misses in a seven-card deck.
+- The local AI previews actions, remembers its speed and supports stepping through decisions during a pause. Online invites open the join form without claiming a seat. The host can copy a link or code. Internet hosting and production Redis remain untested.
+- The production build, native entry and formatting checks passed. 262 targeted tests passed and the optional slow planner test was skipped. The production preview passed all five browser checks for the library, comparison, personal files, teammate controls and team features. A separate check used two browser profiles on the local API for invites, seat control, reconnection and leaving a room. No deployment was made.
+
+## Hero packs, shared tables and player tools — 2026-12-26
+
+- Added Elektra's Ninja deck and Iron Fist's chi and Techniques using the existing local card data. The inventory now reports 71 selectable heroes and 4,625 registered card faces across 65 products. Registration alone cannot certify every interaction. The source mission list grew by 33,216 configurations to 1,096,128, keeping the existing seeds.
+- Online co-op supports two or three people with private invites, seat ownership, reconnection and a 24-hour lifetime. All players receive every hand and deck. Local browser tests used SQLite. Public hosting would require HTTPS and the configured Redis service. No deployment was made. See [online co-op](docs/online-coop.md).
+- For local missions, choose Manual or AI for each teammate. The player can pause the advisor or resolve a choice manually. Deck previews and the editor show draw probabilities. Records compares win rates, offers daily and weekly solo challenges and tracks eight achievements.
+- Card library now imports personal reference packs and missing images into this browser. The built-in catalog still lacks Shadowland and 23 scans. Personal packs do not run automated rules. See [personal card files](docs/local-card-files.md).
+- Verified TypeScript, formatting, the production build and the native API entry. The formatting command accepts native Windows and Unix line endings. Chromium checks covered a shared room, mobile layout, accessibility, AI turn handoff, both hero starts, draw odds, file import and removal, records, mission control and card selection.
+- The 4,615 seeded hero and scenario pairings produced one failure with Elektra against Sabretooth. Fixed the attachment logic so a player boost can attach to a minion independently of an enemy activation. All 406 affected pairings passed on rerun. The final focused suite passed 509 tests with one optional slow planner test skipped. Verified the source mission partition and played 228 selected missions on shard 7. The full 40-shard simulation was not run locally.
+
 ## Mission records, card selection, payments and resume — 2026-12-26
 
 - The trophy next to Mission setup opens a searchable history with win rate, best winning streak, fastest victory and an interactive chart. Filters apply to teammates as well as the lead. Device records and account summaries stay separate. New local wins and losses retain six counters while older games can still be replayed without them.

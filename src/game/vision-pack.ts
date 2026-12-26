@@ -175,7 +175,9 @@ const eventSource = (
   code: string,
   ports: TextPorts,
 ) =>
-  visionPackDefenseEvents(s, ports).find((p) => p.id === id && p.code === code);
+  visionPackDefenseEvents(s, ports).find(
+    (p) => p.id === id && rulesCode(p) === code,
+  );
 export function visionPackAllyEnter(
   s: GameState,
   p: Piece,
@@ -365,7 +367,7 @@ export function visionPackPlayRestriction(
       !meditationTargets(s, p, ports).length)
   )
     return "Meditation needs ready alter-ego and another playable hand card after its discount.";
-  if (["26018", "26019"].includes(p.code))
+  if (["26018", "26019"].includes(rulesCode(p)))
     return "Available in its printed native defense interrupt window.";
   return null;
 }
@@ -515,7 +517,7 @@ export function visionPackBoostOptions(
   return visionPackDefenseEvents(s, ports)
     .filter(
       (p) =>
-        p.code === "26018" &&
+        rulesCode(p) === "26018" &&
         ports.canUseDefense(s, p, true) &&
         ports.canPay(s, ports.cardCost(s, p), p.id, p.code),
     )

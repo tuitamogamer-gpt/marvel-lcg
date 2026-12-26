@@ -1,0 +1,215 @@
+.local-library {
+  color: #19283c;
+  margin: 9px 0;
+  font-size: 15px;
+}
+.local-library summary {
+  cursor: pointer;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+  padding: 10px 0;
+}
+.local-library summary:focus-visible {
+  outline: 3px solid #237096;
+  outline-offset: -3px;
+}
+.local-library > summary {
+  color: #174877;
+  width: fit-content;
+  padding: 6px 0;
+}
+.local-library > div {
+  padding: 14px 16px;
+  background: #fffdf6;
+  border: 1px solid #9eacbc;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.local-library p {
+  margin: 5px 0 10px;
+  max-width: 76ch;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+.local-library > div > p:first-child {
+  margin-top: 0;
+}
+.local-library [role="alert"] {
+  color: #911823;
+  font-weight: 700;
+}
+.local-library span[role="status"]:not(:empty) {
+  display: block;
+  color: #215369;
+  font-size: 14px;
+  font-weight: 700;
+  margin: 6px 0;
+}
+.local-actions,
+.local-search {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.local-actions {
+  flex-wrap: wrap;
+  padding: 1px 0 13px;
+}
+.local-actions button,
+.local-gaps button {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #8da1b4;
+  background: white;
+  color: #173657;
+  min-height: 42px;
+  padding: 6px 12px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.local-actions button:first-child {
+  background: #173657;
+  color: white;
+  border-color: #173657;
+}
+.local-actions button:hover:not(:disabled),
+.local-gaps button:hover:not(:disabled) {
+  background: #ffe391;
+  color: #172033;
+  border-color: #173657;
+}
+.local-search {
+  padding: 8px 0;
+}
+.local-search input {
+  min-width: 0;
+  display: block;
+  background: white;
+  color: var(--ink);
+  padding: 8px;
+  width: min(100%, 390px);
+  font-size: 16px;
+  min-height: 42px;
+  border: 1px solid #768ca1;
+  border-radius: 5px;
+}
+.local-search span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.local-library details,
+.local-saved {
+  border-top: 1px solid #bcc1c5;
+}
+.local-help,
+.missing-images > p {
+  font-size: 14px;
+}
+.local-help summary {
+  font-size: 15px;
+}
+.local-help > code {
+  display: block;
+  width: fit-content;
+  background: #eaf0f0;
+  padding: 6px;
+  user-select: all;
+}
+.missing-images > p {
+  margin: 0;
+}
+.local-gaps,
+.private-faces {
+  max-height: min(45vh, 400px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 4px;
+}
+.local-gaps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(385px, 100%), 1fr));
+  column-gap: 24px;
+  list-style: none;
+  margin: 0 0 12px;
+}
+.local-gaps li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid #d4ddd9;
+}
+.local-gaps small,
+.private-faces small {
+  display: block;
+  color: #495c70;
+  margin-top: 1px;
+}
+.local-gaps button {
+  padding: 6px 9px;
+}
+.local-gaps button:focus-visible {
+  outline-offset: 0;
+}
+.local-gaps code {
+  font-size: 14px;
+  font-weight: 650;
+  user-select: all;
+}
+.local-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.private-faces {
+  max-height: 55vh;
+}
+.private-faces img {
+  display: block;
+  width: min(100%, 360px);
+  margin: 10px 0;
+}
+.private-faces button {
+  margin-bottom: 10px;
+}
+@media (max-width: 540px) {
+  .local-library > div {
+    padding: 10px;
+  }
+  .local-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .local-actions button:first-child {
+    grid-column: 1 / -1;
+  }
+  .local-actions button {
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .local-gaps {
+    padding: 0 2px;
+  }
+  .local-gaps li {
+    gap: 5px;
+    font-size: 14px;
+  }
+  .local-gaps button {
+    padding: 6px;
+    min-width: 40px;
+  }
+  .local-image-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

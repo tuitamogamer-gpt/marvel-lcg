@@ -101,8 +101,10 @@ import { WHITEOUT_CODES } from "./whiteout.js";
 import { WONDER_ALL_SCRIPT_CODES } from "./wonder-man.js";
 import { HERCULES_ALL_SCRIPT_CODES } from "./hercules.js";
 import { ALL_VERSUS_ALL_CODES } from "./all-versus-all.js";
+import { IRON_FIST_ALL_SCRIPT_CODES } from "./iron-fist.js";
 import { LUKE_CAGE_ALL_SCRIPT_CODES } from "./luke-cage.js";
 import { JESSICA_JONES_ALL_SCRIPT_CODES } from "./jessica-jones.js";
+import { ELEKTRA_SCRIPT_CODES } from "./elektra.js";
 import { RORS_CAMPAIGN_SCRIPT_CODES } from "./rors-campaign.js";
 import { GMW_CAMPAIGN_SCRIPT_CODES } from "./gmw-campaign.js";
 import { MTS_CAMPAIGN_SCRIPT_CODES } from "./mts-campaign.js";
@@ -281,8 +283,10 @@ export const SCRIPTED_HERO_IDS = new Set([
   "winter_soldier",
   "wonder_man",
   "hercules",
+  "iron_fist",
   "luke_cage",
   "jessica_jones",
+  "elektra",
 ]);
 export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...NIGHTCRAWLER_SCRIPT_CODES,
@@ -493,8 +497,10 @@ export const EXPLICIT_CARD_SCRIPTS = new Set<string>([
   ...ALL_VERSUS_ALL_CODES,
   // Luke Cage, his starter deck and the pack's other cards.
   ...LUKE_CAGE_ALL_SCRIPT_CODES,
+  ...IRON_FIST_ALL_SCRIPT_CODES,
   // Jessica Jones, her starter deck and the pack's other cards.
   ...JESSICA_JONES_ALL_SCRIPT_CODES,
+  ...ELEKTRA_SCRIPT_CODES,
   // The Rise of Red Skull campaign's cards.
   ...RORS_CAMPAIGN_SCRIPT_CODES,
   ...GMW_CAMPAIGN_SCRIPT_CODES,

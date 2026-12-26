@@ -7,7 +7,10 @@ export function accountsPlugin(): Plugin {
   return {
     name: "champions-accounts",
     configureServer(server) {
-      const env = loadEnv(server.config.mode, server.config.root, "");
+      const env: Record<string, string> =
+        server.config.envDir === false
+          ? {}
+          : loadEnv(server.config.mode, server.config.envDir, "");
       for (const key of [
         "UPSTASH_REDIS_REST_URL",
         "UPSTASH_REDIS_REST_TOKEN",

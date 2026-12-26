@@ -29,7 +29,7 @@ jobs:
   missions:
     name: Source missions (shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
-    # Each of the forty shards runs 26,572 or 26,573 configurations. At twenty
+    # Each of the forty shards runs 27,403 or 27,404 configurations. At twenty
     # shards of 53,145 or 53,146, runners took from 111 minutes to over 180, and
     # eight of them reached this limit.
     timeout-minutes: 180
@@ -113,6 +113,8 @@ jobs:
             scripts: test:flow test:onboarding test:catalog test:expansion test:engine-continuation test:hero-packs
           - group: experience
             scripts: test:experience
+          - group: team-play
+            scripts: test:team-features test:teammate-controls test:online test:collection-tools test:local-library
           - group: ant-man-wasp
             scripts: test:ant-man test:wasp
           - group: quicksilver-scarlet-witch

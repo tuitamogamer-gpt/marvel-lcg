@@ -71,6 +71,7 @@ import {
   wonderResourceSources,
   wonderRichestSources,
 } from "./wonder-man.js";
+import * as fist from "./iron-fist.js";
 import { herculesResourceSources } from "./hercules.js";
 import { CARDS, card, heroCard, resources, maxHP } from "./cards.js";
 import { allInPlay, playerOrder, seatView } from "./team.js";
@@ -130,6 +131,9 @@ export function resourcesFor(
   target?: Card,
 ): Resource[] {
   const generated =
+    (p.code === fist.DEFENDERS
+      ? fist.resourcesForDefenders(s, p, heroCard(s))
+      : undefined) ??
     mariaHillOrgResources(s, p) ??
     deadpoolResources(s, p, maxHP(s)) ??
     mtsPlayerPackCardResources(s, p);
@@ -312,6 +316,7 @@ function localPaymentSources(
   );
   // Olympus: a wild resource for each Gift card.
   sources.push(...herculesResourceSources(s));
+  sources.push(...fist.resourceSources(s));
   sources.push(...hulkResourceSources(s));
   sources.push(
     ...captainPackResourceSources(s),
@@ -381,6 +386,8 @@ export function paymentSources(
         .filter(
           (source) =>
             alliance ||
+            (source.code === fist.DEFENDERS &&
+              heroCard(s).traits?.split(/\.\s*/).includes("Defender")) ||
             (source.kind === "card" &&
               novaIronheartPackCanShareResource(
                 view,

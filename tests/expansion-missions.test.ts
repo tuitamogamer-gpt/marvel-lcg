@@ -162,6 +162,8 @@ const heroIds = [
   // Luke Cage's hero pack.
   "luke_cage",
   "jessica_jones",
+  "elektra",
+  "iron_fist",
 ];
 interface MissionConfig {
   heroId: string;
@@ -241,12 +243,19 @@ const executiveBoardSets: MissionConfig[] = heroIds.flatMap((heroId, hi) =>
     })),
   ),
 );
-const missions = [
+const generated = [
   ...grid,
   ...alternativeSets,
   ...standardIIISets,
   ...executiveBoardSets,
 ];
+// Append new missions after the previous 64-hero manifest. This preserves
+// every earlier seed and CI shard, including the three alternative variants.
+const recentHero = (mission: MissionConfig) =>
+  mission.heroId === "elektra" || mission.heroId === "iron_fist";
+const retainedMissions = generated.filter((m) => !recentHero(m));
+const addedMissions = generated.filter(recentHero);
+const missions = [...retainedMissions, ...addedMissions];
 
 // Build the complete grid before partitioning so every existing configuration
 // keeps the original global hero/scenario/module indexes and seeded shuffle.
@@ -301,6 +310,9 @@ function ownedPieces(s: GameState, originalIds?: Set<string>): Piece[] {
   });
   const actual = [
     ...playerZones,
+    ...(s.elektra?.ninja || []),
+    ...(s.elektra?.boosts || []),
+    ...(s.elektra?.linked || []),
     ...s.encounter.deck,
     ...s.encounter.discard,
     ...s.encounter.dealt,
@@ -447,6 +459,10 @@ function scenarioPhysicalPieces(s: GameState): Piece[] {
         ...(p.encounterTucked || []),
       ];
     }),
+    // Acrobatic Prowess can hold a scenario card as a facedown boost.
+    ...(s.elektra?.boosts || []),
+    ...(s.elektra?.ninja || []),
+    ...(s.elektra?.linked || []),
     ...s.encounter.deck,
     ...s.encounter.discard,
     ...s.encounter.dealt,
@@ -619,6 +635,8 @@ function runMission(config: (typeof missions)[number]) {
     nick_fury: 41,
     daredevil: 40,
     echo: 40,
+    elektra: 40,
+    iron_fist: 40,
   };
   if (Object.hasOwn(physicalSourceCounts, hero.id)) {
     expect(codes).toHaveLength(physicalSourceCounts[hero.id]);
@@ -655,6 +673,7 @@ function runMission(config: (typeof missions)[number]) {
   ];
   expect(initial.map((p) => p.code).sort()).toEqual([...codes].sort());
   const supplementary = [
+    ...(s.elektra?.ninja || []),
     ...(s.player.invocationDeck || []),
     ...(s.player.invocationDiscard || []),
     ...(s.player.senseDeck || []),
@@ -1109,8 +1128,13 @@ describe("published expansion starters across every supported mission setting", 
     );
     expect(VILLAINS).toHaveLength(65);
     expect(MODULES).toHaveLength(131);
-    expect(heroIds).toHaveLength(64);
-    expect(missions).toHaveLength(1062912);
+    expect(heroIds).toHaveLength(66);
+    expect(new Set(heroIds)).toEqual(new Set(HEROES.slice(5).map((h) => h.id)));
+    expect(missions).toHaveLength(1096128);
+    expect(retainedMissions).toHaveLength(1062912);
+    for (const id of ["elektra", "iron_fist"]) {
+      expect(addedMissions.filter((m) => m.heroId === id)).toHaveLength(16608);
+    }
     const redSkullModules = ["hydra_assault", "weap_master", "hydra_patrol"];
     const key = (mission: (typeof missions)[number]) =>
       [
@@ -1126,10 +1150,10 @@ describe("published expansion starters across every supported mission setting", 
     // and supported encounter module. Every earlier name and seed stays in
     // place: the 1,046,304 configurations before her hash identically to the
     // complete grid of f1c1671.
-    expect(missions.filter((m) => m.heroId === "jessica_jones")).toHaveLength(
-      16608,
-    );
-    const jessicaJonesGrid = missions.filter(
+    expect(
+      retainedMissions.filter((m) => m.heroId === "jessica_jones"),
+    ).toHaveLength(16608);
+    const jessicaJonesGrid = retainedMissions.filter(
       (m) => m.heroId !== "jessica_jones",
     );
     expect(jessicaJonesGrid).toHaveLength(1046304);
@@ -2105,7 +2129,7 @@ describe("published expansion starters across every supported mission setting", 
     // sets before that, with one configuration per hero, difficulty and
     // scenario that uses the Standard set: the 387,712 configurations before
     // them hash identically to the complete grid of 8387e99.
-    expect(missions.filter((m) => m.variant === "iii")).toHaveLength(8064);
+    expect(missions.filter((m) => m.variant === "iii")).toHaveLength(8316);
     expect(jessicaJonesGrid.filter((m) => m.variant === "iii")).toHaveLength(
       7938,
     );
@@ -2977,11 +3001,11 @@ describe("published expansion starters across every supported mission setting", 
     expect(heroGrid.filter((m) => m.variant === "board")).toHaveLength(5824);
     expect(echoGrid.filter((m) => m.variant === "ii")).toHaveLength(6042);
     expect(echoGrid.filter((m) => m.variant === "board")).toHaveLength(5936);
-    expect(missions.filter((m) => m.variant === "ii")).toHaveLength(8064);
+    expect(missions.filter((m) => m.variant === "ii")).toHaveLength(8316);
     expect(jessicaJonesGrid.filter((m) => m.variant === "ii")).toHaveLength(
       7938,
     );
-    expect(missions.filter((m) => m.variant === "board")).toHaveLength(7936);
+    expect(missions.filter((m) => m.variant === "board")).toHaveLength(8184);
     expect(jessicaJonesGrid.filter((m) => m.variant === "board")).toHaveLength(
       7812,
     );
@@ -3431,8 +3455,11 @@ describe("published expansion starters across every supported mission setting", 
         .update(manifest(experimentalWeaponsImport).join("\n"))
         .digest("hex"),
     ).toBe("bfd15ff0e1081015f5b01d55beb096051c63af39d842c8342b0a8e70ad1f6b9e");
+    const retainedPartitions = partitions.map((partition) =>
+      partition.filter((m) => !recentHero(m)),
+    );
     const perShard = (keep: (mission: MissionConfig) => boolean) =>
-      partitions.map((partition) => partition.filter(keep).length);
+      retainedPartitions.map((partition) => partition.filter(keep).length);
     // Each shard runs 409, 410, 422 or 423 of the 16,768 configurations of a
     // scenario with all 131 modular sets or of the 16,640 of a scenario whose
     // fixed or reserved set leaves 130, 409 or 410 of Dark Beast's 16,384, and
@@ -3442,7 +3469,7 @@ describe("published expansion starters across every supported mission setting", 
       const counts = perShard(
         (mission) => !mission.variant && mission.villainId === scenario.id,
       );
-      const total = heroIds.length * 2 * scenarioModules(scenario.id).length;
+      const total = 64 * 2 * scenarioModules(scenario.id).length;
       const allowed: Record<number, number[]> = {
         16768: [409, 410, 422, 423],
         16640: [409, 410, 422, 423],
@@ -3730,15 +3757,19 @@ describe("published expansion starters across every supported mission setting", 
       198, 199, 199, 199, 199, 199, 199, 199, 199, 199, 199, 199, 199, 199, 199,
       199, 199, 198, 198, 198, 198, 198, 198, 198, 198,
     ]);
-    expect(new Set(missions.map(key)).size).toBe(1062912);
-    expect(new Set(combined.map(key)).size).toBe(1062912);
+    expect(new Set(missions.map(key)).size).toBe(1096128);
+    expect(new Set(combined.map(key)).size).toBe(1096128);
     expect(manifest(combined)).toEqual(manifest(missions));
-    expect(partitions.map((partition) => partition.length)).toEqual([
+    expect(retainedPartitions.map((partition) => partition.length)).toEqual([
       ...Array(32).fill(26573),
       ...Array(8).fill(26572),
     ]);
+    expect(partitions.map((p) => p.length)).toEqual([
+      ...Array(8).fill(27404),
+      ...Array(32).fill(27403),
+    ]);
     for (const partition of partitions)
-      expect(new Set(partition.map((mission) => mission.heroId)).size).toBe(64);
+      expect(new Set(partition.map((mission) => mission.heroId)).size).toBe(66);
     for (const heroId of heroIds) {
       const perShard = partitions.map(
         (partition) =>
@@ -3749,9 +3780,9 @@ describe("published expansion starters across every supported mission setting", 
       expect(perShard.reduce((total, count) => total + count, 0)).toBe(16608);
     }
     expect(selectedMissions).toHaveLength(
-      isSharded ? partitions[Number(shardIndex)].length : 1062912,
+      isSharded ? partitions[Number(shardIndex)].length : 1096128,
     );
-    // Hashing every layer of the 1,062,912-configuration manifest takes a few
+    // Hashing every layer of the 1,096,128-configuration manifest takes a few
     // seconds on its own, and the layers' scans about a minute in all.
   }, 120000);
   for (const mission of selectedMissions)

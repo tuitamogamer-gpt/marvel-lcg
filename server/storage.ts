@@ -99,7 +99,7 @@ export function redisStore(url: string, token: string): Store {
       return (
         (await command(
           "EVAL",
-          "if redis.call('GET',KEYS[1]) == ARGV[1] then redis.call('SET',KEYS[1],ARGV[2]); return 1 else return 0 end",
+          "if redis.call('GET',KEYS[1]) == ARGV[1] then redis.call('SET',KEYS[1],ARGV[2],'KEEPTTL'); return 1 else return 0 end",
           1,
           PREFIX + key,
           previous,
