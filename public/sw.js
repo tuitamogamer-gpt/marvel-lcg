@@ -8,6 +8,11 @@ const ART = /^\/(cards|art|icons|audio|motion)\//;
 // These landing images normally load before the first worker takes control.
 // Like all art they are optional: a renamed image must not stop installation.
 const LANDING_ART = [
+  "/art/golden-hour.webp",
+  "/art/daybreak.webp",
+  "/art/operations-room.webp",
+  "/art/trophy-room.webp",
+  "/art/red-storm.webp",
   "/art/showdown.webp",
   "/cards/01094.png",
   "/art/core-banner.jpg",
@@ -180,6 +185,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/"))
     return;
+  // Optional silent scenes stream with byte ranges. The complete WebP is
+  // available offline and doesn't require a second copy of the video.
+  if (url.pathname.endsWith(".mp4")) return;
   if (ASSET.test(url.pathname) || ART.test(url.pathname)) {
     event.respondWith(
       caches.open(VERSION).then(

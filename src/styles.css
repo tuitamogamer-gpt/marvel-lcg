@@ -2879,51 +2879,67 @@ option {
   margin-top: 24px;
   line-height: 1.7;
 }
+.mission-report .modal-heading {
+  position: relative;
+  overflow: hidden;
+  min-height: clamp(135px, 22vh, 194px);
+  background: #081525;
+  margin-bottom: 18px;
+}
+.mission-report.lost .modal-heading {
+  border-bottom-color: var(--red);
+}
+.mission-report .city-scene::after {
+  background: linear-gradient(
+    90deg,
+    #041121f5 0%,
+    #07121f99 37%,
+    transparent 72%
+  );
+}
+.mission-report .city-scene + div {
+  position: relative;
+  text-shadow: 2px 3px 0 #071528;
+  text-transform: uppercase;
+}
+.mission-report .modal-eyebrow {
+  color: var(--yellow);
+  font: 800 clamp(11px, 1.9vw, 14px) var(--display);
+}
+.mission-report .modal-heading h2 {
+  color: white;
+  font-size: clamp(29px, 7.5vw, 54px);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+  max-width: 6em;
+}
 .result-banner {
-  padding: 15px 0 5px;
   text-align: center;
 }
-.result-icon {
-  border-radius: var(--radius-small);
-  display: grid;
-  place-items: center;
-  width: 100px;
-  height: 100px;
-  margin: 0 auto 26px;
-  background: var(--yellow);
-  color: var(--ink);
-  border: 3px solid var(--ink);
-  box-shadow: 5px 5px 0 var(--red);
-  transform: rotate(-5deg);
-}
-.result-banner.lost .result-icon {
-  background: #e44a55;
-  color: var(--paper);
-  box-shadow: var(--shadow-panel);
-}
-.result-banner > .small-label {
-  color: #a52b37;
-}
-.result-banner h3 {
-  font-size: 48px;
+.mission-report .result-banner h3 {
+  font-size: clamp(20px, 4vw, 29px);
   font-style: italic;
   text-transform: uppercase;
-  margin: 7px 0 12px;
-  line-height: 1;
+  margin: 0 0 7px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
-.result-banner p {
-  color: #525f6a;
-  font-size: 13px;
-  line-height: 1.8;
-  max-width: 440px;
-  margin: 0 auto;
+.result-banner h3 em {
+  color: var(--red);
+  font-size: 0.8em;
+}
+.mission-report .result-banner p {
+  color: #37485b;
+  font-size: 16px;
+  line-height: 1.4;
+  margin: 8px auto;
 }
 .result-rounds {
   display: block;
-  margin-top: 18px;
-  font-size: 10px;
-  color: #687382;
-  text-transform: capitalize;
+  margin-top: 12px;
+  color: #43546a;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 .result-banner .modal-actions {
   justify-content: center;
@@ -5983,47 +5999,53 @@ option {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 18px auto 0;
-  max-width: 480px;
 }
 .result-stats > div {
-  display: grid;
-  gap: 2px;
-  padding: 10px 8px;
-  border: 1px solid #d5d0c4;
-  border-radius: var(--radius-small);
-  background: #fbfaf6;
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 5px;
+  padding: 11px 4px;
+  border: 1px solid #b7c8d1;
+  border-radius: var(--radius-control);
+  background: #ecf4f7;
 }
 .result-stats dd {
   margin: 0;
-  font-family: var(--display);
-  font-size: 26px;
+  font: italic 800 30px var(--display);
   line-height: 1;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .result-stats dt {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
-  color: #687382;
+  color: #3c5265;
 }
 .result-banner .modal-actions {
-  flex-wrap: wrap;
-  gap: 8px;
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.result-banner .modal-actions > button {
+  padding: 10px 6px;
+  font-size: 14px;
+  justify-content: center;
+  white-space: normal;
+}
+.result-banner .modal-actions > :first-child:nth-last-child(5) {
+  grid-column: 1 / -1;
 }
 @media (max-width: 520px) {
-  /* Phones: two short actions share a row; the longer ones span it. */
-  .result-banner .modal-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .result-banner .modal-actions > button {
-    justify-content: center;
-    white-space: nowrap;
+    font-size: 13px;
+    gap: 4px;
   }
-  .result-banner .modal-actions > :nth-child(n + 3) {
-    grid-column: 1 / -1;
+  .result-banner .modal-actions svg {
+    display: none;
   }
 }
 
@@ -6111,8 +6133,36 @@ option {
   text-transform: capitalize;
 }
 @media (max-width: 600px) {
-  .result-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .mission-report .result-stats {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .result-stats > div {
+    padding: 8px 3px;
+  }
+  .result-stats dd {
+    font-size: 24px;
+  }
+  .result-stats dt {
+    font-size: 11px;
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+  .mission-report .modal-heading {
+    min-height: clamp(107px, 18vh, 146px);
+    margin-bottom: 14px;
+  }
+  .mission-report .result-banner p {
+    font-size: 14px;
+  }
+  .mission-report .modal-actions {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .mission-report .modal-actions > button {
+    min-height: 44px;
+    padding: 5px 4px;
+    line-height: 1.1;
   }
   .recent-missions li {
     grid-template-columns: 44px minmax(0, 1fr);

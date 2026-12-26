@@ -11,8 +11,11 @@ import {
   Eye,
   MagnifyingGlass,
   Package,
+  SortAscending,
+  Star,
   X,
 } from "@phosphor-icons/react";
+import { readStorage, writeStorage } from "./browser-storage";
 import { ASPECTS, CATALOG_CARDS, card, imageFor, plain } from "./game/cards";
 import { deckErrors } from "./game/decks";
 import { hasExecutableScript } from "./game/script-registry";
@@ -65,11 +68,17 @@ const heroSearchIndex = new Map(
 );
 // Build the larger text index only when the card library is first opened.
 let cardSearchIndex:
-  | { card: (typeof CATALOG_CARDS)[number]; text: string; supported: boolean }[]
+  | {
+      card: (typeof CATALOG_CARDS)[number];
+      name: string;
+      text: string;
+      supported: boolean;
+    }[]
   | undefined;
 function indexedCards() {
   return (cardSearchIndex ??= CATALOG_CARDS.map((card) => ({
     card,
+    name: searchText(card.name),
     text: searchText(
       `${card.code} ${card.name} ${card.subname || ""} ${card.traits || ""} ${plain(card.text)} ${cardProducts.get(card.code)?.name || ""}`,
     ),
@@ -78,6 +87,19 @@ function indexedCards() {
 }
 const HERO_PAGE_SIZE = 14;
 const CARD_PAGE_SIZE = 36;
+const CARD_FAVORITES = "champions.card-favorites.v1";
+function readFavoriteCards(): Set<string> {
+  try {
+    const codes: unknown = JSON.parse(readStorage(CARD_FAVORITES) ?? "[]");
+    return new Set(
+      Array.isArray(codes)
+        ? codes.filter((code) => cardProducts.has(code))
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
 
 function ProductDetails({
   product,
@@ -179,11 +201,29 @@ function Pagination({
       >
         <ArrowLeft size={16} /> Previous
       </button>
-      <span aria-live="polite">
-        {count
-          ? `${page * size + 1}–${Math.min((page + 1) * size, count)} of ${count}`
-          : "0 results"}
-      </span>
+      {noun === "card" && pages > 1 ? (
+        <label className="catalog-jump">
+          <span>Page</span>
+          <select
+            aria-label="Card page"
+            value={page}
+            onChange={(event) => onChange(Number(event.target.value))}
+          >
+            {Array.from({ length: pages }, (_, i) => (
+              <option key={i} value={i}>
+                {i + 1}
+              </option>
+            ))}
+          </select>
+          of {pages}
+        </label>
+      ) : (
+        <span aria-live="polite">
+          {count
+            ? `${page * size + 1}–${Math.min((page + 1) * size, count)} of ${count}`
+            : "0 results"}
+        </span>
+      )}
       <button
         className="secondary-button"
         disabled={page >= pages - 1}
@@ -544,6 +584,14 @@ export function ContentBrowser({
                     );
                   }}
                 >
+                  <span className="catalog-portrait" aria-hidden="true">
+                    <img
+                      src={imageFor(h.code)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </span>
                   <span>
                     <b>{h.name}</b>
                     <small>{h.identity}</small>
@@ -814,7 +862,13 @@ export function Collection({
   const [type, setType] = useState("all");
   const [product, setProduct] = useState("all");
   const [support, setSupport] = useState("all");
+  const [sort, setSort] = useState("default");
+  const [favorites, setFavorites] = useState(readFavoriteCards);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [storageBlocked, setStorageBlocked] = useState(false);
   const [page, setPage] = useState(0);
+  const search = useRef<HTMLInputElement>(null);
+  const favoritesButton = useRef<HTMLButtonElement>(null);
   const [index] = useState(indexedCards);
   // Counted from the registry, so the note below never goes out of date.
   const supportedCount = useMemo(
@@ -823,24 +877,75 @@ export function Collection({
   );
   const cards = useMemo(() => {
     const terms = searchTerms(query);
-    return index
-      .filter(
-        ({ card: c, text, supported }) =>
-          (faction === "all" || c.faction_code === faction) &&
-          (type === "all" || c.type_code === type) &&
-          (product === "all" || cardProducts.get(c.code)?.code === product) &&
-          (support === "all" || supported === (support === "supported")) &&
-          matchesSearch(text, terms),
-      )
-      .map(({ card }) => card);
-  }, [index, query, faction, type, product, support]);
+    const matches = index.filter(
+      ({ card: c, text, supported }) =>
+        (!favoritesOnly || favorites.has(c.code)) &&
+        (faction === "all" || c.faction_code === faction) &&
+        (type === "all" || c.type_code === type) &&
+        (product === "all" || cardProducts.get(c.code)?.code === product) &&
+        (support === "all" || supported === (support === "supported")) &&
+        matchesSearch(text, terms),
+    );
+    if (sort === "name") {
+      matches.sort((a, b) => a.name.localeCompare(b.name, "en"));
+    } else if (sort === "cost") {
+      // Cards without a numeric printed cost (including X) go last.
+      const cost = (n?: number) => (n !== undefined && n >= 0 ? n : Infinity);
+      matches.sort((a, b) => cost(a.card.cost) - cost(b.card.cost));
+    } else if (terms.length) {
+      // Put title matches before mentions in rules, preserving catalog
+      // order within each group.
+      const queryName = terms.join("");
+      const rank = ({ card, name }: (typeof matches)[number]) =>
+        name.replaceAll(" ", "") === queryName || card.code === queryName
+          ? 0
+          : matchesSearch(name, terms)
+            ? 1
+            : 2;
+      matches.sort((a, b) => rank(a) - rank(b));
+    }
+    return matches;
+  }, [
+    index,
+    query,
+    faction,
+    type,
+    product,
+    support,
+    favoritesOnly,
+    favorites,
+    sort,
+  ]);
+  const toggleFavorite = (code: string, position: number) => {
+    const next = new Set(favorites);
+    if (next.has(code)) next.delete(code);
+    else next.add(code);
+    setFavorites(next);
+    setStorageBlocked(!writeStorage(CARD_FAVORITES, JSON.stringify([...next])));
+    if (favoritesOnly) {
+      // Removing the last item on a page should never strand an empty grid.
+      if (cards.length === page * CARD_PAGE_SIZE + 1 && page > 0)
+        setPage(page - 1);
+      requestAnimationFrame(() => {
+        const buttons =
+          document.querySelectorAll<HTMLButtonElement>(".collection-star");
+        (
+          buttons[position] ??
+          buttons[buttons.length - 1] ??
+          favoritesButton.current
+        )?.focus();
+      });
+    }
+  };
   const reset = () => {
     setQuery("");
     setFaction("all");
     setType("all");
     setProduct("all");
     setSupport("all");
+    setFavoritesOnly(false);
     setPage(0);
+    search.current?.focus();
   };
   const changePage = (next: number) => {
     setPage(next);
@@ -856,23 +961,34 @@ export function Collection({
       <div className="collection-title">
         <span className="comic-caption">THE S.H.I.E.L.D. ARCHIVES</span>
         <h1>
-          KNOW YOUR <span>SUPERPOWERS.</span>
+          CARD <span>LIBRARY</span>
         </h1>
         <p>
           {CATALOG_SUMMARY.cardFaces.toLocaleString()} card faces across{" "}
-          {CATALOG_SUMMARY.products} released products. Player cards, encounters
-          and campaign content.
+          {CATALOG_SUMMARY.products} released products
         </p>
       </div>
       <div id="catalog-cards-heading" className="collection-toolbar">
-        <label className="search-box">
+        <div className="search-box">
           <MagnifyingGlass size={19} />
           <input
-            placeholder="Search name, card code, trait or rules…"
+            ref={search}
+            placeholder="Name, code, trait or rules…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setPage(0);
+            }}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Escape" && query) {
+                e.preventDefault();
+                setQuery("");
+                setPage(0);
+              } else if (e.key === "Enter" && cards.length === 1) {
+                e.preventDefault();
+                onInspect(cards[0].card.code);
+              }
             }}
             aria-label="Search cards"
           />
@@ -882,94 +998,133 @@ export function Collection({
               onClick={() => {
                 setQuery("");
                 setPage(0);
+                search.current?.focus();
               }}
               aria-label="Clear search"
             >
               <X size={16} />
             </button>
           )}
+        </div>
+        <button
+          className="secondary-button collection-favorites"
+          ref={favoritesButton}
+          aria-pressed={favoritesOnly}
+          onClick={() => {
+            setFavoritesOnly(!favoritesOnly);
+            setPage(0);
+          }}
+          title="Show only your favorite cards on this device"
+        >
+          <Star size={17} weight={favoritesOnly ? "fill" : "bold"} />
+          Favorites <b>{favorites.size}</b>
+        </button>
+        <label className="collection-sort">
+          <SortAscending size={18} aria-hidden="true" />
+          <select
+            aria-label="Sort cards"
+            value={sort}
+            onChange={(e) => {
+              setSort(e.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="default">
+              {query.trim() ? "Best match" : "Catalog order"}
+            </option>
+            <option value="name">Name A–Z</option>
+            <option value="cost">Lowest cost</option>
+          </select>
         </label>
-        <select
-          value={product}
-          onChange={(e) => {
-            setProduct(e.target.value);
-            setPage(0);
-          }}
-          aria-label="Filter card product"
-        >
-          <option value="all">All products</option>
-          {PRODUCTS.map((p) => (
-            <option key={p.code} value={p.code}>
-              {p.name} · {p.typeLabel}
-            </option>
-          ))}
-        </select>
-        <select
-          value={faction}
-          onChange={(e) => {
-            setFaction(e.target.value);
-            setPage(0);
-          }}
-          aria-label="Filter card faction"
-        >
-          <option value="all">All aspects & factions</option>
-          {cardFactions.map((f) => (
-            <option key={f} value={f}>
-              {label(f)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={type}
-          onChange={(e) => {
-            setType(e.target.value);
-            setPage(0);
-          }}
-          aria-label="Filter card type"
-        >
-          <option value="all">All card types</option>
-          {cardTypes.map((t) => (
-            <option key={t} value={t}>
-              {label(t)}
-            </option>
-          ))}
-        </select>
-        <select
-          value={support}
-          onChange={(event) => {
-            setSupport(event.target.value);
-            setPage(0);
-          }}
-          aria-label="Filter rules support"
-        >
-          <option value="all">All rules support</option>
-          <option value="supported">Rules supported</option>
-          <option value="catalog">Catalog only</option>
-        </select>
-        <span aria-live="polite">
-          {cards.length.toLocaleString()} card{" "}
-          {cards.length === 1 ? "face" : "faces"}
-        </span>
-        {(query ||
-          faction !== "all" ||
-          type !== "all" ||
-          product !== "all" ||
-          support !== "all") && (
-          <button className="text-button" onClick={reset}>
-            Clear filters <X size={14} />
-          </button>
-        )}
+        <div className="collection-filters">
+          <select
+            value={product}
+            onChange={(e) => {
+              setProduct(e.target.value);
+              setPage(0);
+            }}
+            aria-label="Filter card product"
+          >
+            <option value="all">All products</option>
+            {PRODUCTS.map((p) => (
+              <option key={p.code} value={p.code}>
+                {p.name} · {p.typeLabel}
+              </option>
+            ))}
+          </select>
+          <select
+            value={faction}
+            onChange={(e) => {
+              setFaction(e.target.value);
+              setPage(0);
+            }}
+            aria-label="Filter card faction"
+          >
+            <option value="all">All factions</option>
+            {cardFactions.map((f) => (
+              <option key={f} value={f}>
+                {label(f)}
+              </option>
+            ))}
+          </select>
+          <select
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value);
+              setPage(0);
+            }}
+            aria-label="Filter card type"
+          >
+            <option value="all">All card types</option>
+            {cardTypes.map((t) => (
+              <option key={t} value={t}>
+                {label(t)}
+              </option>
+            ))}
+          </select>
+          <select
+            value={support}
+            onChange={(event) => {
+              setSupport(event.target.value);
+              setPage(0);
+            }}
+            aria-label="Filter rules support"
+          >
+            <option value="all">All support</option>
+            <option value="supported">Rules supported</option>
+            <option value="catalog">Catalog only</option>
+          </select>
+        </div>
+        <div className="collection-count">
+          <span aria-live="polite">
+            {cards.length.toLocaleString()} card{" "}
+            {cards.length === 1 ? "face" : "faces"}
+          </span>
+          {(favoritesOnly ||
+            query ||
+            faction !== "all" ||
+            type !== "all" ||
+            product !== "all" ||
+            support !== "all") && (
+            <button className="text-button" onClick={reset}>
+              Clear filters <X size={14} />
+            </button>
+          )}
+        </div>
+        <details className="collection-catalog-note">
+          <summary>Rules support</summary>
+          <p>
+            {supportedCount.toLocaleString()} card faces have rules in the game.
+            Your hero, aspect and deckbuilding rules determine which cards you
+            can use. You can read catalog-only cards here.
+          </p>
+        </details>
       </div>
-      <div className="collection-catalog-note">
-        <BookOpen size={17} />
-        <span>
-          Rules supported means this card’s effects are implemented:{" "}
-          {supportedCount.toLocaleString()} of {index.length.toLocaleString()}{" "}
-          card faces so far. Your hero, aspect and deckbuilding rules still
-          determine which cards you can use. Catalog-only cards are available to
-          read while their rules are being added.
-        </span>
-      </div>
+      {storageBlocked && (
+        <p role="status">
+          Card favorites are temporary because device storage is unavailable.
+        </p>
+      )}
       {cards.length ? (
         <>
           <Pagination
@@ -982,34 +1137,49 @@ export function Collection({
           <div className="collection-grid">
             {cards
               .slice(page * CARD_PAGE_SIZE, (page + 1) * CARD_PAGE_SIZE)
-              .map((c) => (
-                <button
-                  key={c.code}
-                  className="collection-card"
-                  onClick={() => onInspect(c.code)}
-                >
-                  {renderCard(c.code)}
-                  <strong>{c.name}</strong>
-                  <span>
-                    {label(c.type_code)}
-                    <small>#{c.code}</small>
-                  </span>
-                  <small className="collection-product">
-                    {cardProducts.get(c.code)?.name || "Product not listed"}
-                  </small>
-                  <small
-                    className={`collection-support ${hasExecutableScript(c) ? "supported" : ""}`}
+              .map(({ card: c, supported }, position) => (
+                <div key={c.code} className="collection-entry">
+                  <button
+                    className="collection-card"
+                    onClick={() => onInspect(c.code)}
                   >
-                    {hasExecutableScript(c) ? (
-                      <CheckCircle size={14} aria-hidden="true" />
-                    ) : (
-                      <BookOpen size={14} aria-hidden="true" />
-                    )}
-                    {hasExecutableScript(c)
-                      ? "Rules supported"
-                      : "Catalog only"}
-                  </small>
-                </button>
+                    {renderCard(c.code)}
+                    <strong>{c.name}</strong>
+                    <span>
+                      {label(c.type_code)}
+                      <small>#{c.code}</small>
+                    </span>
+                    <small className="collection-product">
+                      {cardProducts.get(c.code)?.name || "Product not listed"}
+                    </small>
+                    <small
+                      className={`collection-support ${supported ? "supported" : ""}`}
+                    >
+                      {supported ? (
+                        <CheckCircle size={14} aria-hidden="true" />
+                      ) : (
+                        <BookOpen size={14} aria-hidden="true" />
+                      )}
+                      {supported ? "Rules supported" : "Catalog only"}
+                    </small>
+                  </button>
+                  <button
+                    className="collection-star"
+                    aria-label={`Favorite ${c.name} #${c.code}`}
+                    aria-pressed={favorites.has(c.code)}
+                    title={
+                      favorites.has(c.code)
+                        ? "Remove from favorites"
+                        : "Save to favorites on this device"
+                    }
+                    onClick={() => toggleFavorite(c.code, position)}
+                  >
+                    <Star
+                      size={19}
+                      weight={favorites.has(c.code) ? "fill" : "bold"}
+                    />
+                  </button>
+                </div>
               ))}
           </div>
           <Pagination
@@ -1022,9 +1192,19 @@ export function Collection({
         </>
       ) : (
         <div className="empty-results">
-          <MagnifyingGlass size={40} />
-          <h2>No cards found</h2>
-          <p>Try a different name or clear the filters.</p>
+          {favoritesOnly && !favorites.size ? (
+            <>
+              <Star size={40} />
+              <h2>No favorites yet</h2>
+              <p>Use the star on a card to save it here on this device.</p>
+            </>
+          ) : (
+            <>
+              <MagnifyingGlass size={40} />
+              <h2>No cards found</h2>
+              <p>Try a different name or clear the filters.</p>
+            </>
+          )}
           <button className="secondary-button" onClick={reset}>
             Clear filters
           </button>

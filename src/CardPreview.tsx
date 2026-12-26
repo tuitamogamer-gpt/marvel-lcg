@@ -51,6 +51,9 @@ export function CardPreview() {
     };
     const candidate = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return null;
+      // The reader already shows enlarged art alongside its rules. A second
+      // preview would cover the rules and swallow Escape in the dialog.
+      if (target.closest(".card-inspector")) return null;
       const direct = target.closest<HTMLElement>("[data-card-preview]");
       return (
         direct ||

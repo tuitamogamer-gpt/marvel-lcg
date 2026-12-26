@@ -1,5 +1,28 @@
 Original prompt: I want to create fully playable and scripted Marvel Champions LCG. Check if there is API for cards and start building it. It need to be very beautiful designed and functional. Start with core set.
 
+## Mission records, card selection, payments and resume — 2026-12-26
+
+- The trophy next to Mission setup opens a searchable history with win rate, best winning streak, fastest victory and an interactive chart. Filters apply to teammates as well as the lead. Device records and account summaries stay separate. New local wins and losses retain six counters while older games can still be replayed without them.
+- The Trophy Room uses a Nano Banana 3 still and a four-second Muse Video 2.0 clip generated in Higgsfield. The local H.264 file has no audio. The offline cache includes the still.
+- Opening hand and end-of-turn selections show what stays, what goes and how many slots open up. Payments preview the remaining hand, allow removing excess resources and support keyboard undo. The deck viewer preserves filters and focus after reading a card. The resume banner identifies the team and the pending action.
+- Ran the build and 87 targeted unit tests. Checked the deck and resume flows, competitive handoff, payment changes and accessibility across phone, tablet and desktop viewports. The production design check passed all 11 audits. The scene check matches all six saved counters against the original win and loss reports and opens both records offline. The records check uses a simulated account session to test isolation and a separate guest history to verify filtering and replay.
+
+## Saved setups, attack review and campaign room — 2026-12-26
+
+- Added named local setups to Play. Loading a lineup restores custom decks, scenario options and the original seed field without replacing the active table. Validation is shared with mission history. Damaged entries are isolated and the editor checks for changes from other tabs before saving.
+- Added a searchable mission journal to Mission Comms and both outcomes. It filters the latest 350 public entries by round and supports both reading orders. Attack reviews show combatants, the boost and defense calculation, and signed changes to the table. Holding Enter no longer advances through consecutive reviews.
+- Created the Operations Room still and four-second silent campaign clip with Nano Banana 3 and Muse Video 2.0 in Higgsfield. The campaign cover displays saved and completed totals. The saved setups dialog and offline cache use the still.
+- The build and 66 targeted unit tests passed. Browser checks covered a team of three, restored scenario options, the 350-entry log, the two report dialogs, offline startup, reduced motion, saves, undo and redo. The combat flow passed for hero and ally defense and prevention, with six axe checks and a layout pass from mobile through 1920 × 1080. Re-run with `test:flow` against the Vite development server and `test:setups`, `test:mission-control` and `test:scenes` against preview.
+
+- The production preview also passed all ten campaign flows, nine layout checks and nine accessibility audits. These cover resuming play, completion, backup recovery and retrying a failed write.
+
+## City scenes and table polish — 2026-12-26
+
+- Created three original city scenes with Nano Banana 3 and Muse Video 2.0 in Higgsfield. Local silent clips play once on the cover and mission reports. Cached stills serve reduced motion, data saving, offline play and the playmat picker. The old cover is a fourth new playmat.
+- Added setup shortcuts, local scenario favorites and keyboard browsing. Updated the library, hand layout, card reader, mission log and mobile controls. The results dialog opens with focus on the report and keeps all campaign and replay options.
+- Added Playwright checks for the library, card reader, responsive setup, animation controls, live attack and both outcomes. Asset handling and manual checks are documented in docs/visual-direction.md.
+- Validation included 73 targeted unit tests, the production build and type check, the 59-layout tabletop pass, and browser checks for card browsing, setup, turn history, scene playback, the 350-entry log, save integrity, mobile navigation and offline startup. The production design check reported no browser errors or axe violations across 11 audits.
+
 ## Post-Claude project review — 2026-09-30
 
 - User authorized a new full project pass, improvements, commit, push and deploy. Started from clean `12d267b` and preserved the existing physical-table identity and explicit decision pacing.

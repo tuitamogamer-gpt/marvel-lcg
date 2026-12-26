@@ -326,7 +326,7 @@ const costOrder = (c: Card) => {
 };
 const cards = (n: number) => `${n} ${n === 1 ? "card" : "cards"}`;
 
-function DeckGlance({ codes }: { codes: string[] }) {
+export function DeckGlance({ codes }: { codes: string[] }) {
   const summary = deckSummary(codes);
   const tallest = Math.max(1, ...Object.values(summary.curve));
   const resources = [

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   BookOpen,
   CalendarBlank,
@@ -7,11 +7,13 @@ import {
   DiceFive,
   Play,
   Shield,
+  SlidersHorizontal,
   Sword,
   Users,
 } from "@phosphor-icons/react";
 import { imageFor } from "./game/cards";
 import { jumpToRegion } from "./jump-to-region";
+import { CityScene } from "./CityScene";
 
 type Contender = { name: string; code: string };
 
@@ -30,6 +32,7 @@ function CoverCard({
       title={`Inspect ${card.name}`}
     >
       <img
+        key={card.code}
         src={imageFor(card.code)}
         alt=""
         width={300}
@@ -37,6 +40,97 @@ function CoverCard({
         fetchPriority="high"
       />
     </button>
+  );
+}
+
+/** Keep setup actions in reach between the two launch buttons. */
+function SetupShortcuts({
+  hero,
+  villain,
+  aspect,
+  difficulty,
+  blocked,
+  onPlay,
+}: {
+  hero: Contender;
+  villain: Contender;
+  aspect: string;
+  difficulty: string;
+  blocked: boolean;
+  onPlay: () => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const cover = document.querySelector(".hero-banner")!;
+    const launch = document.getElementById("start-btn")!;
+    const sync = () =>
+      setVisible(
+        cover.getBoundingClientRect().bottom <= 0 &&
+          launch.getBoundingClientRect().bottom > innerHeight,
+      );
+    const observer = new ResizeObserver(sync);
+    observer.observe(document.getElementById("main-content")!);
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    sync();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+  if (!visible) return null;
+  return (
+    <nav className="setup-dock" aria-label="Mission shortcuts">
+      {[
+        {
+          id: "hero-setup",
+          label: "Hero",
+          detail: hero.name,
+          icon: Users,
+          code: hero.code,
+        },
+        { id: "aspect-setup", label: "Aspect", detail: aspect, icon: Cards },
+        {
+          id: "scenario-setup",
+          label: "Villain",
+          detail: villain.name,
+          icon: Sword,
+          code: villain.code,
+        },
+        {
+          id: "mission-settings",
+          label: "Settings",
+          detail: difficulty,
+          icon: SlidersHorizontal,
+        },
+      ].map(({ id, label, detail, icon: Icon, code }) => (
+        <button
+          key={id}
+          onClick={() => jumpToRegion(id)}
+          aria-label={`${label} · ${detail}`}
+        >
+          {code && (
+            <span className="dock-face">
+              <img src={imageFor(code)} alt="" />
+            </span>
+          )}
+          <Icon size={22} weight="fill" aria-hidden="true" />
+          <span>
+            <small>{label}</small>
+            <b>{detail}</b>
+          </span>
+        </button>
+      ))}
+      <button
+        className="dock-play"
+        onClick={onPlay}
+        disabled={blocked}
+        aria-label="Play this setup"
+      >
+        <Play weight="fill" size={18} /> Play
+      </button>
+    </nav>
   );
 }
 
@@ -74,6 +168,7 @@ export function MissionCover({
   return (
     <>
       <section className="hero-banner" aria-label="Mission preview">
+        <CityScene name="golden-hour" />
         <div className="cover-inner">
           <div className="cover-brief">
             <span className="cover-label">
@@ -168,6 +263,14 @@ export function MissionCover({
           <BookOpen weight="fill" /> Play your first mission
         </button>
       </div>
+      <SetupShortcuts
+        hero={{ ...hero, name: lead }}
+        villain={villain}
+        aspect={aspect}
+        difficulty={difficulty}
+        blocked={blocked}
+        onPlay={onPlay}
+      />
     </>
   );
 }

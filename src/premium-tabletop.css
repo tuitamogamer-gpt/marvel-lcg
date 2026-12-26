@@ -19,6 +19,17 @@
 .physical-table .illustrated-playmat[data-playmat="helicarrier"] {
   background-image: linear-gradient(#07111e60, #07111e60), var(--playmat-art);
 }
+/* Tame the bright sky behind the white labels without dimming the cards. */
+.physical-table
+  .illustrated-playmat:is(
+    [data-playmat="golden-hour"],
+    [data-playmat="daybreak"],
+    [data-playmat="showdown"]
+  ) {
+  background-image:
+    linear-gradient(180deg, #061425aa, #061425ad 36%, #06142581 63%, #06142550),
+    var(--playmat-art);
+}
 .illustrated-playmat::after {
   content: "";
   position: absolute;

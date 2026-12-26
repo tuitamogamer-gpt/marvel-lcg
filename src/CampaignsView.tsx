@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { CityScene } from "./CityScene";
 import { HEROES, VILLAINS, card, scenarioModules } from "./game/cards";
 import {
   AOA_CAMPAIGN_VILLAINS,
@@ -1622,28 +1623,43 @@ export function Campaigns({
     setStages((list) => list.map((s, i) => (i === index ? stage : s)));
   return (
     <main id="main-content" className="page-width campaigns-page">
-      <header className="campaign-heading">
-        <div>
-          <span className="small-label">YOUR NEXT CHAPTER</span>
+      <header className="campaign-cover">
+        <CityScene name="operations-room" />
+        <div className="campaign-cover-title">
+          <span className="small-label">OPERATIONS ROOM</span>
           <h1>Campaigns</h1>
+          <span>
+            {campaigns.length} saved ·{" "}
+            {
+              campaigns.filter(
+                (c) =>
+                  campaignStage(c) === c.stages.length &&
+                  c.official?.status !== "lost",
+              ).length
+            }{" "}
+            completed
+          </span>
+          <button className="secondary-button" onClick={onBack}>
+            Choose team & decks
+          </button>
         </div>
-        <button className="secondary-button" onClick={onBack}>
-          Choose team & decks
-        </button>
       </header>
-      <p>
-        Build a sequence of standalone missions with the same heroes and decks.
-        Win to advance, retry after a defeat, and resume your table at any time.
-      </p>
-      <p className="campaign-help">
-        Saved on this device, including when signed in. A standalone sequence
-        starts each mission fresh: official campaign rewards, obligations and
-        carry-over rules are not applied. The Rise of Red Skull, The Galaxy's
-        Most Wanted, The Mad Titan's Shadow, Sinister Motives, NeXt Evolution,
-        Mutant Genesis, Age of Apocalypse, Fear No Evil and Agents of
-        S.H.I.E.L.D. can also be played with their official campaign rules: the
-        campaign log, its rewards and the expert campaign's carry-over.
-      </p>
+      <div className="campaign-notes">
+        <span>Campaigns are saved on this device, even when signed in.</span>
+        <details className="campaign-help">
+          <summary>How campaigns work</summary>
+          <p>
+            Build a sequence of missions with the same heroes and decks. Each
+            standalone mission starts fresh. Win to advance or try again after a
+            defeat.
+          </p>
+          <p>
+            Choose an official campaign to use its rewards, obligations and
+            campaign log. In Expert mode, some effects carry over between
+            missions.
+          </p>
+        </details>
+      </div>
       {warning && (
         <p role="alert" className="campaign-error">
           {warning}

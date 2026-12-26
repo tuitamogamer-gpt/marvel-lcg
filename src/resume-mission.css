@@ -1,0 +1,120 @@
+.lobby .resume-banner.resume-mission {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 10px 20px;
+  padding: 10px 14px;
+  background:
+    radial-gradient(#17203318 0.8px, transparent 1px) 0 0 / 5px 5px,
+    var(--yellow);
+}
+.resume-mission .resume-portraits {
+  gap: 0;
+}
+.resume-portraits > span {
+  width: 52px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-control);
+  box-shadow: 2px 2px var(--ink);
+  background: var(--ink);
+  transform: rotate(-4deg);
+}
+.resume-portraits > span + span {
+  margin-left: -9px;
+  transform: rotate(3deg);
+}
+.resume-portraits img {
+  width: 180%;
+  max-width: none;
+  margin: -26% 0 0 -40%;
+}
+.resume-mission .resume-matchup {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.resume-matchup small {
+  font: 800 12px var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.resume-mission .resume-matchup strong {
+  font: italic 800 clamp(17px, 1.6vw, 24px)/1.12 var(--display);
+  margin-top: 2px;
+}
+.resume-matchup em {
+  color: #92222c;
+}
+.resume-mission .resume-checkpoint {
+  max-width: 260px;
+  font-size: 15px;
+  gap: 6px;
+}
+.resume-mission .resume-cta {
+  justify-content: center;
+  gap: 9px;
+  font: 800 15px var(--display);
+  padding: 11px 16px;
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: white;
+}
+.resume-mission:is(:hover, :focus-visible) .resume-cta {
+  background: var(--red);
+}
+@media (max-width: 950px) {
+  .lobby .resume-banner.resume-mission {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 14px;
+  }
+  .resume-mission .resume-portraits,
+  .resume-mission .resume-cta {
+    grid-row: 1 / 3;
+  }
+  .resume-mission .resume-cta {
+    grid-column: 3;
+  }
+  .resume-mission .resume-checkpoint {
+    max-width: none;
+    font-size: 14px;
+  }
+}
+@media (max-width: 620px) {
+  .lobby .resume-banner.resume-mission {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 10px;
+  }
+  .resume-mission .resume-portraits {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .resume-portraits > span {
+    width: clamp(34px, 10vw, 46px);
+  }
+  .resume-mission .resume-matchup {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding-right: clamp(96px, 30vw, 132px);
+  }
+  .resume-mission .resume-matchup strong {
+    font-size: 16px;
+    text-wrap: balance;
+  }
+  .resume-mission .resume-checkpoint {
+    font-size: 13px;
+    text-wrap: balance;
+  }
+  .resume-mission .resume-cta {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 9px 7px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .resume-mission .resume-cta svg,
+  .resume-mission .resume-checkpoint svg {
+    width: 16px;
+  }
+}

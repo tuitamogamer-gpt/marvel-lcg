@@ -15,6 +15,172 @@
   transform: none;
   z-index: auto;
 }
+/* Keep every card reachable when a large hand overflows its lane. Filters
+   and the full hand's symbols have their own space, outside the fan. */
+.physical-table .illustrated-playmat .hand-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(180deg, #071524df, #07152488);
+}
+.physical-table .hand-section > .zone-label {
+  gap: 3px;
+  margin: 0;
+  justify-content: flex-start;
+}
+.app .physical-table .hand-section > .zone-label > span {
+  font: italic 800 13px/1 var(--display);
+  letter-spacing: 0.3px;
+}
+.physical-table .hand-section .zone-label .icon-button {
+  color: #c0d9ee;
+}
+.physical-table .hand-symbols {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: white;
+  font: 700 13px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.physical-table .hand-symbols > span {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.physical-table .hand-section > .hand-tools,
+.physical-table .hand-section > .hand-layout {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+}
+.physical-table .hand-filter {
+  width: 100%;
+  gap: 6px;
+}
+.app .physical-table .hand-filter button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-height: 32px;
+  padding: 4px 8px;
+  color: #f0f6ff;
+  border-color: #6b92ac;
+  background: #132943;
+  font: 700 12px/1 var(--body);
+}
+.app .physical-table .hand-filter button b {
+  color: inherit;
+  margin: 0;
+  font: 800 14px/1 var(--display);
+}
+.physical-table .hand-filter button.selected {
+  background: #d6edfc;
+  color: #10243a;
+  border-color: white;
+  box-shadow: inset 3px 0 #458dbc;
+}
+.physical-table .hand-filter button:hover:not(.selected) {
+  background: #264c70;
+}
+.physical-table .hand-section .hand-cards {
+  justify-content: safe center;
+}
+.physical-table .hand-card.playable .card-image {
+  border-color: #ffe796;
+  box-shadow:
+    0 0 0 1px #ffd74c,
+    2px 4px 6px #030a16b3;
+}
+.physical-table .hand-card:focus-visible .card-image {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.physical-table .hand-slot .hand-play {
+  background: var(--yellow);
+  border-radius: 4px;
+  font-family: var(--display);
+  font-style: italic;
+  min-height: 24px;
+  padding: 3px 7px;
+  right: 1px;
+}
+.physical-table .hand-play:is(:hover, :focus-visible) {
+  background: #fff4bc;
+}
+.physical-table .hand-card .hand-card-footer {
+  padding-inline: 1px;
+}
+.physical-table .basic-actions > .recover-action {
+  --action-accent: #13604b;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #87b4a9;
+  border-left: 4px solid var(--action-accent);
+  min-width: 158px;
+}
+.physical-table .basic-actions > button:disabled {
+  --action-accent: #aac3d8;
+  opacity: 1;
+  color: #bccede;
+  background: #202f40;
+  border-color: #637d98;
+  box-shadow: none;
+}
+.physical-table .basic-actions > button:disabled .action-emblem {
+  background: #41576b;
+  color: #c4d6e3;
+}
+.physical-table .basic-actions > button:disabled .action-copy small {
+  color: inherit;
+}
+.physical-table .table-play-area .tableau-group > .table-group-label {
+  justify-content: flex-start;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.physical-table .tableau-group > .table-group-label b {
+  color: #bddffa;
+}
+.physical-table .illustrated-playmat .table-empty-slot {
+  border-color: #a9cae275;
+  background: #0f263e8a;
+  color: #d5e8f9;
+}
+.app .physical-table .tableau-group .table-empty-slot small {
+  font-size: 10.5px;
+}
+.app .physical-table .mission-rail .log-entry p,
+.app .physical-table .mission-rail .log-phase {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.physical-table .log-entry.bad {
+  color: #ffb9b8;
+}
+.physical-table .log-entry.phase {
+  border-left: 3px solid var(--yellow);
+  background: #244563;
+  padding: 4px 8px;
+  margin-block: 4px;
+}
+.physical-table .log-entry .log-round {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a7c3de;
+}
+.physical-table .action-director .director-idle {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.physical-table .mission-rail .director-idle > span,
+.app .physical-table .mission-rail .log-footer,
+.app .physical-table .action-director .director-actor {
+  font-size: 11px;
+}
 @media (max-width: 999px) {
   .physical-table .opposition > .encounter-field {
     grid-column: 1 / -1;
@@ -87,6 +253,27 @@
   .app .physical-table .tabletop-top {
     min-height: 26px;
   }
+  .app .physical-table .back-button,
+  .app .physical-table .mission-objectives b,
+  .app .physical-table .round-tracker > span:not(.round-number) {
+    font-size: 12px;
+  }
+  .app .physical-table .round-tracker .current {
+    background: var(--yellow);
+    color: var(--ink);
+    font: italic 800 12px/1 var(--display);
+    padding: 5px 12px;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0 100%);
+  }
+  .app .physical-table .table-game-meta {
+    font-size: 11px;
+  }
+  .app .physical-table .solo-heading .mission-brief h1 {
+    font-size: 24px;
+  }
+  .app .physical-table .mission-brief h1 span {
+    color: #ff7880;
+  }
   .app .physical-table .solo-heading {
     margin: 0 0 4px;
   }
@@ -153,6 +340,19 @@
   }
   .app .physical-table .table-play-area > .zone-label {
     padding: 2px 16px;
+  }
+  .app .physical-table .table-play-area > .zone-label > span,
+  .app .physical-table .table-play-area .battle-divider > span {
+    font-size: 11px;
+    letter-spacing: 0.7px;
+  }
+  .app .physical-table .table-play-area .table-group-label,
+  .app .physical-table .table-play-area .scheme-heading .small-label {
+    font-size: 10.5px;
+    letter-spacing: 0.55px;
+  }
+  .app .physical-table .table-play-area .table-group-label b {
+    font-size: 10.5px;
   }
   .app .physical-table .opposition {
     grid-template-columns: 240px minmax(145px, 1fr) 130px;
@@ -412,6 +612,11 @@
   .app .physical-table .turn-action .undo-button {
     min-height: 34px;
     padding: 5px 9px;
+    font-size: 12px;
+  }
+  .app .physical-table .action-bar .turn-action > .primary-button {
+    min-height: 36px;
+    font-size: 12px;
   }
   .app .physical-table .basic-actions > button {
     min-height: 36px;
@@ -424,63 +629,54 @@
     zoom: 0.72;
   }
   .app .physical-table .hand-section {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 12px;
-    padding: 4px 18px 0;
+    grid-template-columns: 136px minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    gap: 6px 12px;
+    padding: 4px 12px 3px 16px;
   }
   .app .physical-table .hand-section > .zone-label {
-    position: absolute;
-    left: 18px;
-    top: 6px;
-    z-index: 4;
+    justify-content: space-between;
+    align-self: end;
+  }
+  .app .physical-table .hand-section > .hand-symbols {
+    min-height: 17px;
   }
   .app .physical-table .hand-section > .hand-tools {
-    position: absolute;
-    right: 18px;
-    top: 6px;
-    z-index: 4;
-    margin: 0;
+    grid-column: 1;
+    align-self: start;
+  }
+  .app .physical-table .hand-filter {
+    flex-direction: column;
   }
   .app .physical-table .hand-section > .hand-layout {
-    grid-column: 1 / -1;
-  }
-  .app .physical-table .hand-filter button {
-    font-size: 10px;
+    grid-column: 2;
+    grid-row: 1 / -1;
   }
   .app .physical-table .hand-cards {
-    padding: 8px 14px 4px;
-    gap: 8px;
-  }
-  .app .physical-table .hand-section:has(.hand-slot:nth-child(7)) > .zone-label,
-  .app
-    .physical-table
-    .hand-section:has(.hand-slot:nth-child(7))
-    > .hand-tools {
-    position: static;
+    padding: 10px 14px 4px;
+    gap: 10px;
   }
   .app .physical-table .hand-slot {
-    flex-basis: var(--hand-card-width);
+    flex: 1 1 var(--hand-card-width);
+    min-width: 68px;
     max-width: var(--hand-card-width);
     margin-left: 0;
   }
   .app .physical-table .hand-card-name {
     display: block;
     margin-top: 4px;
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.2;
   }
   .app .physical-table .hand-card-footer {
     margin-top: 2px;
     min-height: 15px;
   }
-  .app .physical-table .hand-card-footer > span:last-child {
-    font-size: 8px;
+  .app .physical-table .hand-card .hand-card-footer > span:last-child {
+    font-size: 10px;
   }
   .app .physical-table .hand-play {
-    bottom: 33px;
-    font-size: 9px;
+    bottom: 34px;
   }
   .app .physical-table .empty-hand {
     min-height: 90px;
@@ -760,21 +956,13 @@
   .app .physical-table .identity-resource .ability-button svg {
     display: none;
   }
-}
-@media (min-width: 1200px) and (min-height: 640px) {
-  .app
-    .physical-table
-    .hand-section:has(.hand-slot:nth-child(7)):not(
-      :has(.hand-slot:nth-child(11))
-    )
-    > .zone-label,
-  .app
-    .physical-table
-    .hand-section:has(.hand-slot:nth-child(7)):not(
-      :has(.hand-slot:nth-child(11))
-    )
-    > .hand-tools {
-    position: absolute;
+  .app .physical-table .hand-section {
+    gap: 5px;
+    padding-inline: 8px;
+  }
+  .app .physical-table .hand-cards {
+    gap: 5px;
+    padding-inline: 9px;
   }
 }
 @media (min-width: 1000px) and (min-height: 640px) and (max-height: 800px) {
@@ -882,6 +1070,27 @@
     height: 20px;
     color: #b5dafb;
   }
+  .table-jumps button > span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #b5dafb;
+    font: 700 12px/1 var(--body);
+    font-variant-numeric: tabular-nums;
+  }
+  .table-jumps button:first-child > span {
+    color: #ffadb3;
+  }
+  .table-jumps button:last-child > span {
+    color: var(--yellow);
+  }
+  .physical-table:has(#table-villain:focus) .table-jumps button:nth-child(1),
+  .physical-table:has(#table-hero:focus) .table-jumps button:nth-child(2),
+  .physical-table:has(#table-hand:focus) .table-jumps button:nth-child(3),
+  .physical-table:has(#table-director:focus) .table-jumps button:nth-child(4) {
+    background: #203953;
+    box-shadow: inset 0 2px #9fdcff;
+  }
   .table-jumps button:first-child svg {
     color: #ff8791;
   }
@@ -908,8 +1117,10 @@
     overflow: hidden;
   }
   .physical-table .hand-slot .hand-play {
-    bottom: 41px;
-    min-height: 30px;
+    bottom: 36px;
+    min-height: 34px;
+    min-width: 60px;
+    justify-content: center;
     font-size: 11px;
   }
   .physical-table .hand-slot {
@@ -933,6 +1144,117 @@
     gap: 6px;
     flex-wrap: wrap;
     justify-content: flex-end;
+  }
+  .app .physical-table .hand-filter button {
+    min-height: 38px;
+    font-size: 13px;
+  }
+  .physical-table .basic-actions > .recover-action {
+    min-height: 52px;
+  }
+  .physical-table .action-bar .turn-action > button {
+    min-height: 40px;
+  }
+  /* Phones use a complete second row for an ordinary opening hand instead
+     of clipping a card and its Play control at the edge of the screen. */
+  .physical-table .hand-section .hand-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 92px), 1fr));
+    gap: 14px 9px;
+    padding: 8px 3px 12px;
+  }
+  .physical-table .hand-cards .hand-slot {
+    width: 100%;
+    max-width: 130px;
+    justify-self: center;
+    transform: none;
+  }
+  .physical-table .hand-cards .empty-hand {
+    grid-column: 1 / -1;
+  }
+  .physical-table .tableau-group .table-empty-slot {
+    width: 100%;
+    min-height: 72px;
+    gap: 4px;
+    padding: 6px 4px;
+  }
+  .physical-table .identity-stats .stat-token.compact {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 4px;
+  }
+  .physical-table .identity-stats .stat-token.compact .token-emblem {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .app .physical-table .identity-area {
+    width: 100%;
+  }
+  .app .physical-table .identity-info {
+    flex: 1;
+  }
+  .app .physical-table .hero-form-button {
+    min-height: 46px;
+    padding: 6px;
+  }
+  .app .physical-table .action-bar .turn-action {
+    flex: 1 0 100%;
+  }
+  .app .physical-table .turn-action .primary-button {
+    flex: 1;
+  }
+  .app .physical-table .basic-actions {
+    width: 100%;
+    gap: 7px;
+  }
+  .app .physical-table .basic-actions > button {
+    flex: 1;
+    min-width: 0;
+    min-height: 50px;
+    padding: 6px;
+    gap: 6px;
+  }
+  .app .physical-table .basic-actions .action-copy {
+    font-size: 15px;
+  }
+  .app .physical-table .basic-actions .action-emblem {
+    width: 25px;
+    height: 25px;
+  }
+  .app .physical-table .basic-actions .action-emblem svg {
+    width: 18px;
+    height: 18px;
+  }
+  .app .physical-table .basic-actions > button b.action-value {
+    font-size: 21px;
+  }
+  .app .physical-table .basic-actions .defense-plaque {
+    min-height: 34px;
+    padding: 2px 8px;
+  }
+  .app .physical-table .defense-plaque .defense-plaque-value {
+    flex-basis: 28px;
+    height: 32px;
+  }
+  .app .physical-table .defense-plaque-value b {
+    font-size: 17px;
+  }
+  .app .physical-table .defense-plaque-copy strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .physical-table .hand-section .zone-label > span svg {
+    display: none;
+  }
+  .physical-table .hand-section .hand-symbols {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .app .physical-table .basic-actions .action-emblem {
+    display: none;
   }
 }
 @media (max-width: 500px) {

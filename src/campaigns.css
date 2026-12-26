@@ -1,9 +1,81 @@
 .campaigns-page {
-  padding-block: 32px 64px;
+  padding-block: 24px 64px;
 }
-.campaigns-page h1 {
-  font-size: clamp(32px, 5vw, 56px);
-  margin: 6px 0;
+.campaign-cover {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+  padding: clamp(19px, 3vw, 36px);
+  background: #071425;
+  color: white;
+}
+.campaign-cover .city-scene::after {
+  background: linear-gradient(95deg, #041120f5, #051422bb 30%, transparent 61%);
+}
+.campaign-cover .city-scene :is(img, video) {
+  object-position: 68% 57%;
+}
+.campaign-cover-title {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  font-size: 16px;
+}
+.campaign-cover-title .small-label {
+  font: 800 12px var(--display);
+  letter-spacing: 0.17em;
+  color: var(--yellow);
+}
+.campaign-cover-title h1 {
+  font: italic 800 clamp(33px, 6.5vw, 72px)/1 var(--display);
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  text-shadow: 3px 4px #041021;
+  margin: 5px 0 9px;
+}
+.campaign-cover .secondary-button {
+  margin-top: 17px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 14px;
+}
+.campaign-cover .secondary-button:hover {
+  background: #fff298;
+}
+.campaign-notes {
+  margin-top: 18px;
+  display: flex;
+  justify-content: space-between;
+  gap: 0 20px;
+  flex-wrap: wrap;
+  color: #34465a;
+  font-size: 15px;
+}
+.campaign-notes > span {
+  padding-top: 10px;
+}
+.campaign-notes summary {
+  font-weight: 700;
+  color: var(--champions-blue);
+}
+.campaign-notes details[open] {
+  flex-basis: 100%;
+}
+.campaign-notes p + p {
+  margin-top: 8px;
+}
+@media (max-width: 620px) {
+  .campaign-cover .city-scene::after {
+    background: linear-gradient(90deg, #041120da, #05142288 58%, transparent);
+  }
+  .campaign-cover-title {
+    font-size: 14px;
+  }
+  .campaign-cover-title .small-label {
+    font-size: 11px;
+  }
 }
 .campaigns-page h2,
 .campaigns-page h3 {
@@ -28,10 +100,10 @@
   grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.3fr);
   gap: 24px;
   align-items: start;
-  margin-top: 28px;
+  margin-top: 14px;
 }
 .campaign-panel {
-  border: 1px solid #ccd1d9;
+  border: 2px solid var(--ink);
   border-radius: 8px;
   padding: clamp(16px, 3vw, 28px);
   background: #fffdf8;
@@ -39,6 +111,16 @@
   border-top: 4px solid #cf1534;
   box-shadow: 4px 4px 0 #172033;
   min-width: 0;
+}
+.campaign-panel h2,
+.campaign-library > .campaign-heading h2,
+.campaign-library article > h3 {
+  text-transform: uppercase;
+  font-style: italic;
+  line-height: 1.08;
+}
+.campaign-library .campaign-panel {
+  border-top-color: var(--champions-blue);
 }
 .campaign-panel h3 {
   font-size: 26px;

@@ -14,7 +14,7 @@ import {
   UNDERLING_IDS,
   type Underling,
 } from "./game/fear-no-evil";
-import type { Aspect, GameState } from "./game/types";
+import type { Aspect, GameState, MissionStats } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
 
 export const HISTORY_KEY = "champions.history.v1";
@@ -28,9 +28,7 @@ type ReplayChoices = {
   cwStageTwo?: string;
 };
 
-export type GuestRecord = ReplayChoices & {
-  id: string;
-  date: string;
+export type MissionSetup = ReplayChoices & {
   heroes: {
     heroId: string;
     aspect: Aspect;
@@ -45,10 +43,39 @@ export type GuestRecord = ReplayChoices & {
   captureAllocation?: number[];
   difficulty: "standard" | "expert";
   heroic: number;
+};
+
+export type GuestRecord = MissionSetup & {
+  id: string;
+  date: string;
   round: number;
   outcome: "won" | "lost";
   seed: number;
+  stats?: MissionStats;
 };
+
+export const resultLabels = {
+  damageDealt: "Damage dealt",
+  damageTaken: "Damage taken",
+  threatRemoved: "Threat removed",
+  threatPlaced: "Threat placed",
+  cardsPlayed: "Cards played",
+  enemiesDefeated: "Enemies defeated",
+} as const satisfies Record<keyof MissionStats, string>;
+
+export const resultMetrics = Object.keys(
+  resultLabels,
+) as (keyof MissionStats)[];
+
+// Old saves have no totals. A partial or damaged summary must never prevent a replay.
+export function hasTotals(stats?: MissionStats): stats is MissionStats {
+  return (
+    !!stats &&
+    resultMetrics.every(
+      (key) => Number.isSafeInteger(stats[key]) && stats[key] >= 0,
+    )
+  );
+}
 
 // Keep legacy records free of inferred choices. An omitted scheme or
 // Underling lets newGame use the same seed-based fallback as before.
@@ -64,19 +91,15 @@ function replayChoices(options: ReplayChoices): ReplayChoices {
   };
 }
 
-function validRecord(value: unknown): value is GuestRecord {
+export function validMissionSetup(value: unknown): value is MissionSetup {
   if (!value || typeof value !== "object") return false;
-  const record = value as GuestRecord;
+  const record = value as MissionSetup;
   const scenario = VILLAINS.find((v) => v.id === record.villainId);
   if (!scenario || !Array.isArray(record.heroes)) return false;
   const count = scenarioModuleCount(scenario, record.heroes.length);
   const legal = scenarioModules(scenario.id).map((set) => set.id);
   const schemes = cwSchemeChoices(scenario.id);
   return (
-    typeof record.id === "string" &&
-    !!record.id &&
-    typeof record.date === "string" &&
-    Number.isFinite(Date.parse(record.date)) &&
     (record.module === undefined ||
       (count === 0 ? record.module === "" : legal.includes(record.module))) &&
     (record.modules === undefined ||
@@ -115,12 +138,6 @@ function validRecord(value: unknown): value is GuestRecord {
           record.heroes.length + 2)) &&
     ["standard", "expert"].includes(record.difficulty) &&
     [0, 1, 2, 3].includes(record.heroic) &&
-    Number.isInteger(record.round) &&
-    record.round >= 1 &&
-    ["won", "lost"].includes(record.outcome) &&
-    Number.isInteger(record.seed) &&
-    record.seed >= 0 &&
-    record.seed <= 0xffffffff &&
     record.heroes.length >= 1 &&
     record.heroes.length <= 3 &&
     record.heroes.every(
@@ -143,6 +160,23 @@ function validRecord(value: unknown): value is GuestRecord {
     ) &&
     new Set(record.heroes.map((seat) => seat.heroId)).size ===
       record.heroes.length
+  );
+}
+
+function validRecord(value: unknown): value is GuestRecord {
+  if (!validMissionSetup(value)) return false;
+  const record = value as GuestRecord;
+  return (
+    typeof record.id === "string" &&
+    !!record.id &&
+    typeof record.date === "string" &&
+    Number.isFinite(Date.parse(record.date)) &&
+    Number.isInteger(record.round) &&
+    record.round >= 1 &&
+    ["won", "lost"].includes(record.outcome) &&
+    Number.isInteger(record.seed) &&
+    record.seed >= 0 &&
+    record.seed <= 0xffffffff
   );
 }
 
@@ -196,6 +230,7 @@ export function missionRecord(game: GameState): GuestRecord {
     round: game.round,
     outcome: game.phase as "won" | "lost",
     seed: game.startSeed || 0,
+    ...(hasTotals(game.stats) && { stats: { ...game.stats } }),
   };
 }
 

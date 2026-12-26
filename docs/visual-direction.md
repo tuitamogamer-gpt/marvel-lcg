@@ -15,6 +15,32 @@ The [official Learn to Play PDF](https://images-cdn.fantasyflightgames.com/filer
 
 ## References and artwork
 
+### City scenes — 2026-12-26
+
+The cover looks across the river at sunset. The mission report shows the same city at dawn after a win or in a red storm after a loss. Campaigns open in an operations room overlooking the city. The saved setups dialog uses the still of this room. The records room looks out on the city at night, with a glint across a gold cup. These five environments were generated in Higgsfield with Nano Banana 3. Each illustration was the reference for its own Muse Video 2.0 clip. All cards, names, numbers and actions are rendered separately from the scenery.
+
+| Scene | WebP print in `public/art` | Silent H.264 in `public/motion` |
+| --- | --- | --- |
+| Golden Hour | `golden-hour.webp` · 2240 × 960 | `golden-hour.mp4` · 1568 × 672 · 5 s |
+| Daybreak | `daybreak.webp` · 1792 × 768 | `daybreak.mp4` · 1008 × 432 · 4 s |
+| Red Storm | `red-storm.webp` · 1792 × 768 | `red-storm.mp4` · 1008 × 432 · 4 s |
+| Operations Room | `operations-room.webp` · 1792 × 768 | `operations-room.mp4` · 1008 × 432 · 4 s |
+| Trophy Room | `trophy-room.webp` · 1493 × 640 | `trophy-room.mp4` · 1008 × 432 · 4 s |
+
+The cover plays once with pause and replay controls. Reports and the campaign header play once without interrupting input. Static artwork stays visible offline, when the browser reports reduced motion or data saving, and when playback fails. The service worker primes the prints and leaves video range requests to the browser. Golden Hour, Daybreak, Red Storm and the previous Showdown cover can be selected as static playmats.
+
+Mission shortcuts stay within reach between the two launch buttons. A star saves the selected scenario locally. Arrow keys browse the list, Enter selects, and Escape returns focus to search. The card library has its own favorites, filters and sort order. In the hand, arrow keys or a horizontal swipe inside the reader move between visible cards. Resource totals include cards outside the current hand filter.
+
+Saved setups sits next to the team size buttons. Loading an entry restores the lobby choices and leaves any game in progress available to resume. A blank seed gives a fresh shuffle. Attack reviews break out the calculation and show actual health changes separately. The journal opens from Mission Comms and the results screen. It filters up to 350 public messages by text and round without changing the game.
+
+The trophy button opens Mission records. The chart shows round counts for up to ten matching games, most recent on the right. Both letters and color distinguish wins from losses. Selecting a bar opens the matching result. The streak and fastest win use the entire filtered sample. Guests can load setups from their last 30 games. Accounts show up to 100 completed results separately. Local reports saved after this update retain the six counters from the end screen.
+
+The deck viewer groups cards by aspect, shows the cost curve and printed resources, and retains the search and list position when a card closes. The opening hand and discard dialogs use a fixed confirmation row on narrow screens. The payment screen previews the cards left after spending resources, before further costs and effects. Trim excess only removes sources that are already selected. Ctrl+Z or ⌘Z reverses a payment edit while the dialog is open.
+
+Run `npm run test:scenes`, `npm run test:setups`, `npm run test:records`, `npm run test:mission-control`, `npm run test:payment-plan`, `npm run test:card-reader` and `npm run test:card-library` against the game server to exercise these flows.
+
+### Earlier artwork
+
 - [Marvel Champions, Fantasy Flight Games](https://www.fantasyflightgames.com/en/products/marvel-champions-the-card-game/): existing official banner artwork, hero identities, card presentation, and the core-set palette. The banner is cached at `public/art/core-banner.jpg`; card scans retain their existing provenance in `src/data/provenance.json`.
 - [Marvel Champions Learn to Play](https://images-cdn.fantasyflightgames.com/filer_public/ab/be/abbef836-d5ef-4241-b2bd-1062df73f367/mvc01_learn_to_play_eng-compressed.pdf): primary reference for lettering, panel colors, printed frames, and physical components. General superhero videogame interfaces are secondary to the original card game.
 

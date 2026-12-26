@@ -53,6 +53,20 @@ try {
   await button("Inspect Rhino card").click();
   await page.getByRole("dialog").waitFor();
   await page.keyboard.press("Escape");
+  await button("View 40-card deck").click();
+  const searchDeck = page.getByLabel("Search this deck");
+  await searchDeck.fill("backflip");
+  assert.equal(await page.locator(".setup-deck .deck-list button").count(), 1);
+  await searchDeck.press("Enter");
+  const reader = page.getByRole("dialog", { name: "Backflip", exact: true });
+  await reader.waitFor();
+  await page.keyboard.press("Escape");
+  await reader.waitFor({ state: "detached" });
+  assert.equal(await searchDeck.inputValue(), "backflip");
+  assert.ok(await searchDeck.evaluate((el) => document.activeElement === el));
+  await searchDeck.press("Escape");
+  assert.equal(await searchDeck.inputValue(), "");
+  await page.keyboard.press("Escape");
   await button("Customize").click();
   assert.equal(
     await page.evaluate(() => document.activeElement.id),
@@ -109,6 +123,11 @@ try {
   );
   await page.locator("#mission-seed").fill("101");
   await button("Play now").click();
+  const firstHand = await saved();
+  await page.locator(".selection-card").first().click();
+  await button("Reset card selection").click();
+  assert.equal(await page.locator(".selection-card.selected").count(), 0);
+  assert.deepEqual(await saved(), firstHand);
   await button("Keep hand & begin").click();
   await settle();
   const before = await saved();
@@ -160,6 +179,7 @@ try {
   await capture("phone-hand");
   assert.deepEqual(await saved(), after);
   await page.reload();
+  await page.locator(".resume-checkpoint").getByText("Hero phase").waitFor();
   await button("Play now").click();
   await button("Resume current mission").click();
   assert.deepEqual(await saved(), after);

@@ -43,6 +43,11 @@ function worker() {
     ["/assets/table-font.woff2", "table font"],
   ]);
   for (const path of [
+    "/art/golden-hour.webp",
+    "/art/daybreak.webp",
+    "/art/operations-room.webp",
+    "/art/trophy-room.webp",
+    "/art/red-storm.webp",
     "/art/showdown.webp",
     "/art/tabletop/night-train.webp",
     "/art/tabletop/eclipse.webp",
@@ -208,6 +213,11 @@ describe("offline tabletop", () => {
     );
     for (const asset of [
       "/art/core-banner.jpg",
+      "/art/golden-hour.webp",
+      "/art/daybreak.webp",
+      "/art/operations-room.webp",
+      "/art/trophy-room.webp",
+      "/art/red-storm.webp",
       "/art/showdown.webp",
       "/art/tabletop/night-train.webp",
       "/art/tabletop/eclipse.webp",

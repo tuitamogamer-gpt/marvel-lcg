@@ -55,10 +55,56 @@
   overflow: hidden;
   color: white;
   position: relative;
-  background:
-    linear-gradient(90deg, #07111ff2, #071322d9 24%, #06111d00 56%),
-    url(/art/showdown.webp) center 51% / cover no-repeat #0d192b;
+  background: #091728;
+  isolation: isolate;
   border-bottom: 4px solid #0b1526;
+}
+.city-scene,
+.city-scene::after,
+.city-scene img,
+.city-scene video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.city-scene video {
+  opacity: 0;
+  transition: opacity 380ms ease;
+}
+.city-scene video.on-air {
+  opacity: 1;
+}
+.city-scene::after {
+  content: "";
+  background: linear-gradient(
+    95deg,
+    #061222f7 0%,
+    #09182ede 24%,
+    #0c1b3155 43%,
+    transparent 56%
+  );
+}
+.scene-playback {
+  pointer-events: auto;
+  position: absolute;
+  z-index: 2;
+  bottom: 16px;
+  right: 18px;
+  color: white;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ffffff80;
+  background-color: #061222da;
+}
+.scene-playback:hover {
+  background-color: var(--yellow);
+  color: var(--ink);
 }
 .hero-banner :focus-visible,
 .app:not(.playing) .topbar :focus-visible {
@@ -167,8 +213,11 @@
   box-shadow: 2px 4px #060c17;
 }
 .cover-actions .cover-play {
-  background: #ffe04d;
+  background: linear-gradient(165deg, #ffeb68 20%, #ffd335 80%);
   border-color: #ffe04d;
+  box-shadow:
+    inset 0 -4px #f1a90c,
+    2px 4px #060c17;
   color: #0b1526;
   font-size: 19px;
   padding-inline: 35px;
@@ -177,6 +226,11 @@
 }
 .cover-actions .cover-play:hover:not(:disabled) {
   background: #fff296;
+  transform: translateY(-2px);
+}
+.cover-actions button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 1px 2px #060c17;
 }
 .cover-actions .cover-customize:hover {
   background: #234465;
@@ -185,20 +239,62 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: clamp(40px, 6vw, 108px);
-  margin-right: 6%;
+  gap: clamp(46px, 7vw, 108px);
+  margin-right: 13%;
+  position: relative;
 }
 .cover-card {
-  width: clamp(148px, 14.6vw, 226px);
+  width: clamp(148px, 15vw, 234px);
   position: relative;
   flex: none;
-  transform: rotate(-10deg);
+  --tilt: -10deg;
+  transform: rotate(var(--tilt));
+  cursor: zoom-in;
   border-radius: 5% / 3.6%;
   box-shadow:
     0 0 0 2px #0b1120,
-    3px 6px 0 1px #040912,
-    8px 14px 26px #01060dad;
+    0 2px 0 2px #fff3c8,
+    1px 5px 0 2px #071120,
+    8px 17px 24px #01060dbf;
   background-color: #11192b;
+}
+.cover-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+      118deg,
+      transparent 38%,
+      #fff9ce42 45%,
+      #fff8c80f 51%,
+      transparent 54%
+    )
+    103% center / 300% 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cover-card img {
+    animation: cover-print 300ms var(--ease);
+  }
+  .cover-card:is(:hover, :focus-visible)::after {
+    animation: cover-shine 650ms ease-out;
+  }
+  @keyframes cover-print {
+    from {
+      opacity: 0.65;
+      transform: translateY(-5px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes cover-shine {
+    to {
+      background-position: -5% center;
+    }
+  }
 }
 .cover-card img {
   width: 100%;
@@ -207,7 +303,7 @@
   aspect-ratio: 300 / 419;
 }
 .cover-card + .cover-card {
-  transform: rotate(10deg);
+  --tilt: 10deg;
 }
 .cover-card:hover,
 .cover-card:focus-visible {
@@ -249,11 +345,123 @@
 .quick-modes button:hover {
   background: #fff0ae;
 }
+.quick-modes svg {
+  transition: transform 200ms var(--ease);
+}
+.quick-modes button:hover svg {
+  transform: rotate(-10deg) scale(1.12);
+}
 .quick-modes button:focus-visible {
   outline-offset: -3px;
 }
 .lobby [tabindex="-1"] {
   scroll-margin-top: 12px;
+}
+.setup-dock {
+  position: fixed;
+  z-index: 12;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1.25fr 1fr auto;
+  background: #0d1b30;
+  color: #fff;
+  border-top: 2px solid #45617c;
+  box-shadow: 0 -4px 22px #0b15262b;
+  padding: 8px var(--gutter) calc(8px + env(safe-area-inset-bottom));
+}
+html:has(.setup-dock) {
+  scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom));
+}
+.setup-dock button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 3px 10px;
+  text-align: left;
+  min-width: 0;
+}
+.setup-dock button:hover {
+  background: #213958;
+}
+.setup-dock button:focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: 0;
+}
+.setup-dock small {
+  display: block;
+  color: #b5d0e5;
+  font: 700 11px var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.setup-dock span {
+  min-width: 0;
+}
+.setup-dock b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 800 16px var(--display);
+}
+.setup-dock .dock-face {
+  overflow: hidden;
+  flex: none;
+  width: 41px;
+  height: 41px;
+  border: 1px solid #8198b3;
+  border-radius: var(--radius-control);
+}
+.dock-face img {
+  width: 175%;
+  max-width: none;
+  margin: -29% 0 0 -37%;
+}
+.dock-face + svg {
+  display: none;
+}
+.setup-dock .dock-play {
+  justify-content: center;
+  background: var(--yellow);
+  color: var(--ink);
+  padding-inline: clamp(25px, 4vw, 65px);
+  font: italic 800 18px var(--display);
+  text-transform: uppercase;
+}
+.setup-dock .dock-play:hover {
+  background: #fff397;
+}
+@media (max-width: 760px) {
+  .setup-dock {
+    grid-template-columns: repeat(4, 1fr) auto;
+    padding: 5px 7px calc(5px + env(safe-area-inset-bottom));
+  }
+  .setup-dock button {
+    gap: 2px;
+    padding: 0;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .setup-dock .dock-face,
+  .setup-dock b {
+    display: none;
+  }
+  .setup-dock .dock-play {
+    flex-direction: row;
+    padding-inline: 12px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .dock-face + svg {
+    display: block;
+  }
+  .setup-dock small {
+    text-transform: none;
+    font-size: clamp(11px, 3vw, 13px);
+    letter-spacing: normal;
+    color: white;
+  }
 }
 .lobby .team-builder {
   background: none;
@@ -353,11 +561,73 @@
   height: 36px;
 }
 .scenario-filters {
-  justify-content: space-between;
   flex-wrap: wrap;
   margin: 12px 0;
   color: #deeaff;
   font-size: 14px;
+}
+.scenario-filters [role="status"] {
+  margin-left: auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.scenario-selection,
+.scenario-favorites,
+.scenario-selection button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.scenario-favorites,
+.scenario-selection button:first-child {
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid #7188a3;
+  color: #fff;
+  font-weight: 700;
+}
+.scenario-favorites {
+  padding: 0 10px;
+}
+.scenario-selection {
+  color: #d5e3f3;
+  margin: 10px 0 17px;
+  gap: 10px;
+  font-size: 14px;
+}
+.scenario-selection button + button {
+  min-height: 36px;
+  text-align: left;
+}
+.scenario-selection b {
+  color: white;
+}
+.scenario-selection svg,
+.scenario-favorites svg,
+.villain-tab-name svg {
+  color: var(--yellow);
+}
+.villain-tab-name svg {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.scenario-favorites:hover,
+.scenario-selection button:first-child:hover {
+  border-color: var(--yellow);
+}
+.scenario-selection button + button:hover b {
+  text-decoration: underline;
+}
+.scenario-selection button[aria-pressed="true"],
+.scenario-favorites[aria-pressed="true"] {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--yellow);
+}
+.scenario-selection button[aria-pressed="true"] svg,
+.scenario-favorites[aria-pressed="true"] svg {
+  color: inherit;
 }
 .mission-panel .scenario-filters select {
   width: auto;
@@ -608,10 +878,24 @@
   }
 }
 @media (max-width: 580px) {
-  .lobby .hero-banner {
-    background:
-      linear-gradient(0deg, #07111f 0%, #07111ff0 31%, #07111f00 64%),
-      url(/art/showdown.webp) 78% top / auto 72% no-repeat #0b1526;
+  .hero-banner .city-scene img,
+  .hero-banner .city-scene video {
+    object-position: 81% center;
+    height: 70%;
+  }
+  .hero-banner .city-scene::after {
+    background: linear-gradient(
+      0deg,
+      #091728 30%,
+      #091728f5 36%,
+      transparent 63%
+    );
+  }
+  .scene-playback {
+    top: 8px;
+    right: 8px;
+    width: 32px;
+    height: 32px;
   }
   .cover-inner {
     display: flex;

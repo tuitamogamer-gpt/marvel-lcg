@@ -71,6 +71,28 @@ try {
   await reset.click();
   await suggest.click();
 
+  // Playing a card and spending two single-resource cards removes three
+  // physical cards from this tutorial hand. Inspecting is reversible.
+  await page.locator(".payment-hand-toggle").click();
+  const preview = page.locator(".payment-hand-preview button");
+  assert.equal(await preview.count(), before.player.hand.length - 3);
+  await preview.first().click();
+  await button("Back to payment").click();
+  assert.ok(
+    await preview.first().evaluate((el) => document.activeElement === el),
+  );
+  await page.locator(".payment-hand-toggle").click();
+  await page.locator(".payment-source:not(.selected)").first().click();
+  const overpaid = await tray.allTextContents();
+  assert.equal(overpaid.length, 3);
+  await button("Trim excess").click();
+  assert.equal(await tray.count(), 2);
+  assert.ok(await confirm.isEnabled());
+  await page.keyboard.press("Control+z");
+  assert.deepEqual(await tray.allTextContents(), overpaid);
+  await undo.click();
+  assert.equal(await tray.count(), 2);
+
   await page.evaluate(
     await readFile(require.resolve("axe-core/axe.min.js"), "utf8"),
   );

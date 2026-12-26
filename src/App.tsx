@@ -123,6 +123,8 @@ import {
   useState,
 } from "react";
 import { CardPreview } from "./CardPreview";
+import { CardReader, PrintedRules, PrintedStats } from "./CardReader";
+import { MissionJournal } from "./MissionJournal";
 import {
   Collection,
   ContentBrowser,
@@ -131,7 +133,8 @@ import {
 } from "./ContentBrowser";
 import { CATALOG_SUMMARY, productForCard } from "./game/catalog";
 import { captainAbilityOptions } from "./game/captain-america";
-import { hulkAbilityOptions } from "./game/hulk";
+import { hulkAbilityOptions, hulkTurnEnds } from "./game/hulk";
+import "./hand-selection.css";
 import { AccountPage } from "./account/AccountPage";
 import { useAccount, useMissionSync } from "./account/useAccount";
 import type { SavedDeck, MissionRecord } from "./account/types";
@@ -160,7 +163,15 @@ class MilestoneBoundary extends Component<
   }
 }
 import { HeroEmblem } from "./HeroEmblem";
+import { ResumeMission } from "./ResumeMission";
+import { SetupDeck } from "./SetupDeck";
 import { MissionCover } from "./MissionCover";
+import { SavedSetups } from "./SavedSetups";
+import { MissionRecords, ReportTotals } from "./MissionRecords";
+import { missionResults } from "./mission-records";
+import { Trophy } from "@phosphor-icons/react";
+import type { SetupDraft, SetupSeat } from "./saved-setups";
+import { CityScene } from "./CityScene";
 import { jumpToRegion } from "./jump-to-region";
 import { emptyHistory, recordTurn, restoreTurn } from "./turn-history";
 import { matchesSearch, searchTerms, searchText } from "./search";
@@ -172,6 +183,7 @@ import {
   replaySetup,
   writeHistory,
   type GuestRecord,
+  type MissionSetup,
 } from "./mission-history";
 import { KeywordGuide, TutorialCoach } from "./Onboarding";
 import { readTutorial, saveTutorial, TUTORIAL_SETUP } from "./tutorial";
@@ -187,6 +199,7 @@ import {
   ArrowsClockwise,
   ArrowsOut,
   BookOpen,
+  BookmarkSimple,
   Check,
   CheckCircle,
   CaretDown,
@@ -625,6 +638,7 @@ type Inspect = {
   piece?: Piece;
   hand?: boolean;
   playerId?: string;
+  visibleIds?: string[];
 };
 const resIcon = {
   energy: Lightning,
@@ -907,6 +921,7 @@ function Modal({
   wide = false,
   className = "",
   eyebrow = "MARVEL CHAMPIONS",
+  headingArt,
   initialFocus = "first",
   hidden = false,
 }: {
@@ -916,6 +931,7 @@ function Modal({
   wide?: boolean;
   className?: string;
   eyebrow?: string;
+  headingArt?: ReactNode;
   /**
    * "dialog" focuses the dialog itself, so a held or repeated Enter from the
    * previous step cannot activate the first choice unseen.
@@ -993,6 +1009,7 @@ function Modal({
         ref={ref}
       >
         <div className="modal-heading">
+          {headingArt}
           <div>
             <span className="modal-eyebrow">{eyebrow}</span>
             <h2>{title}</h2>
@@ -1055,6 +1072,21 @@ const SCENARIO_LEVELS = [
   "An all-out war",
   "A brutal showdown",
 ];
+const SCENARIO_FAVORITES = "champions.scenario-favorites.v1";
+
+function readFavoriteScenarios() {
+  try {
+    const saved: unknown = JSON.parse(readStorage(SCENARIO_FAVORITES) ?? "[]");
+    if (Array.isArray(saved))
+      return new Set(
+        VILLAINS.filter((v) => saved.includes(v.id)).map((v) => v.id),
+      );
+  } catch {
+    // A damaged preference must not block mission setup.
+  }
+  return new Set<string>();
+}
+
 /** The lobby's scenario list: one row per scenario under its product. */
 function ScenarioPicker({
   selected,
@@ -1067,12 +1099,24 @@ function ScenarioPicker({
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState(0);
+  const [favorites, setFavorites] = useState(readFavoriteScenarios);
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const selectedName = VILLAINS.find((v) => v.id === selected)!.name;
+  const toggleFavorite = () => {
+    const next = new Set(favorites);
+    if (next.has(selected)) next.delete(selected);
+    else next.add(selected);
+    setFavorites(next);
+    setSaveFailed(!writeStorage(SCENARIO_FAVORITES, JSON.stringify([...next])));
+  };
   const terms = searchTerms(query);
   const groups = SCENARIO_GROUPS.map((group) => ({
     ...group,
     scenarios: group.scenarios.filter(
       (v) =>
         (!level || v.difficulty === level) &&
+        (!onlyFavorites || favorites.has(v.id)) &&
         matchesSearch(
           searchText([v.name, v.title, v.location, group.name].join(" ")),
           terms,
@@ -1080,9 +1124,15 @@ function ScenarioPicker({
     ),
   })).filter((group) => group.scenarios.length > 0);
   const count = groups.reduce((sum, group) => sum + group.scenarios.length, 0);
+  const tabStop = groups.some((group) =>
+    group.scenarios.some((v) => v.id === selected),
+  )
+    ? selected
+    : groups[0]?.scenarios[0]?.id;
   const clear = () => {
     setQuery("");
     setLevel(0);
+    setOnlyFavorites(false);
     input.current?.focus();
   };
   // A scenario chosen elsewhere (a saved setup, a campaign) may sit outside
@@ -1102,7 +1152,7 @@ function ScenarioPicker({
       box.scrollTop -= frame.top + label - row.top;
     else if (row.bottom > frame.bottom - 14)
       box.scrollTop += row.bottom - frame.bottom + 14;
-  }, [selected, query, level]);
+  }, [selected, query, level, onlyFavorites, favorites]);
   return (
     <>
       <div className="scenario-tools">
@@ -1116,6 +1166,19 @@ function ScenarioPicker({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
+              if (
+                event.nativeEvent.isComposing ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.altKey
+              )
+                return;
+              if (event.key === "ArrowDown" && count) {
+                event.preventDefault();
+                list.current
+                  ?.querySelector<HTMLButtonElement>("button")
+                  ?.focus();
+              }
               if (event.key === "Enter" && count === 1)
                 onSelect(groups[0].scenarios[0]);
               if (event.key === "Escape") {
@@ -1149,8 +1212,17 @@ function ScenarioPicker({
               </option>
             ))}
           </select>
+          <button
+            className="scenario-favorites"
+            aria-pressed={onlyFavorites}
+            aria-label="Favorite scenarios"
+            onClick={() => setOnlyFavorites(!onlyFavorites)}
+          >
+            <Star size={16} weight={favorites.size ? "fill" : "bold"} />{" "}
+            Favorites
+          </button>
           <span role="status">
-            {count} of {VILLAINS.length} scenarios
+            {count} / {VILLAINS.length} scenarios
           </span>
         </div>
       </div>
@@ -1159,10 +1231,37 @@ function ScenarioPicker({
         role="group"
         aria-label="Scenario"
         ref={list}
+        onKeyDown={(event) => {
+          if (event.ctrlKey || event.metaKey || event.altKey || !count) return;
+          if (event.key === "Escape") {
+            input.current?.focus();
+            return;
+          }
+          const items = Array.from(
+            event.currentTarget.querySelectorAll("button"),
+          );
+          const index = items.indexOf(event.target as HTMLButtonElement);
+          if (index < 0) return;
+          const next = {
+            ArrowDown: index + 1,
+            ArrowUp: index - 1,
+            ArrowRight: index + 1,
+            ArrowLeft: index - 1,
+            Home: 0,
+            End: items.length - 1,
+          }[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          items[next]?.focus();
+        }}
       >
         {!count && (
           <div className="scenario-empty">
-            <p>No matching scenarios.</p>
+            <p>
+              {onlyFavorites && favorites.size === 0
+                ? "Use the star below to save a scenario."
+                : "No matching scenarios."}
+            </p>
             <button onClick={clear}>Show all scenarios</button>
           </div>
         )}
@@ -1176,6 +1275,7 @@ function ScenarioPicker({
               {group.scenarios.map((v) => (
                 <button
                   key={v.id}
+                  tabIndex={v.id === tabStop ? 0 : -1}
                   className={v.id === selected ? "active" : ""}
                   aria-pressed={v.id === selected}
                   title={`${v.title} · ${SCENARIO_LEVELS[v.difficulty] || ""}`}
@@ -1189,7 +1289,12 @@ function ScenarioPicker({
                       decoding="async"
                     />
                   </span>
-                  <span className="villain-tab-name">{v.name}</span>
+                  <span className="villain-tab-name">
+                    {v.name}
+                    {favorites.has(v.id) && (
+                      <Star size={14} weight="fill" aria-hidden="true" />
+                    )}
+                  </span>
                   <Difficulty level={v.difficulty} max={4} />
                 </button>
               ))}
@@ -1197,6 +1302,41 @@ function ScenarioPicker({
           </div>
         ))}
       </div>
+      <div className="scenario-selection">
+        <button
+          aria-label="Favorite selected scenario"
+          aria-pressed={favorites.has(selected)}
+          onClick={toggleFavorite}
+          title={
+            favorites.has(selected)
+              ? "Remove from favorites"
+              : "Add to favorites"
+          }
+        >
+          <Star size={20} weight={favorites.has(selected) ? "fill" : "bold"} />
+        </button>
+        <button
+          aria-label="Find selected scenario"
+          onClick={() => {
+            if (tabStop !== selected) clear();
+            requestAnimationFrame(() =>
+              list.current
+                ?.querySelector<HTMLButtonElement>("button.active")
+                ?.focus(),
+            );
+          }}
+        >
+          <span>
+            Selected <b>{selectedName}</b>
+          </span>{" "}
+          <Crosshair size={17} />
+        </button>
+      </div>
+      {saveFailed && (
+        <span role="status">
+          Favorites are only available while this picker is open.
+        </span>
+      )}
     </>
   );
 }
@@ -1377,16 +1517,11 @@ export default function App() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [campaignSaveError]);
-  const [team, setTeam] = useState<
-    {
-      heroId: string;
-      aspect: Aspect;
-      deckCards?: string[];
-      deckAspects?: Aspect[];
-      deckName?: string;
-      deckOrigin?: "source";
-    }[]
-  >([{ heroId: HEROES[0].id, aspect: "justice" }]);
+  const [team, setTeam] = useState<SetupSeat[]>([
+    { heroId: HEROES[0].id, aspect: "justice" },
+  ]);
+  const [setupLibrary, setSetupLibrary] = useState(false);
+  const [recordsOpen, setRecordsOpen] = useState(false);
   const [setupSeat, setSetupSeat] = useState(0);
   const hero = HEROES.find((h) => h.id === team[setupSeat].heroId)!;
   const aspect = team[setupSeat].aspect;
@@ -1530,6 +1665,26 @@ export default function App() {
     inspect?.hand && inspect.piece && inspectedSeat
       ? playable(inspectedSeat, inspect.piece)
       : undefined;
+  const inspectedCard = inspect && card(inspect.piece || inspect.code);
+  // Some stored events and revealed cards can be played as if in hand.
+  // Only browse the actual hand of the inspected seat, respecting its filter.
+  const inspectedHand =
+    inspect?.hand && inspectedSeat
+      ? inspectedSeat.player.hand.filter(
+          (p) => !inspect.visibleIds || inspect.visibleIds.includes(p.id),
+        )
+      : [];
+  const inHand = inspectedHand.some((p) => p.id === inspect?.piece?.id);
+  // abilityOptions also offers attacks, thwarts and support actions that
+  // require a card to already be in play. Use the hand handlers here.
+  const handActions =
+    inHand &&
+    inspect?.piece &&
+    inspectedSeat?.phase === "player" &&
+    !inspectedSeat.prompt &&
+    !inspectedSeat.review
+      ? nativeHeroAbilityOptions(inspectedSeat, inspect.piece.id)
+      : [];
   const sendInspected = screen === "match" ? sendMatch : send;
   const inspectedEnergyForm =
     inspectedSeat && inspect?.piece
@@ -1821,6 +1976,93 @@ export default function App() {
     setSenatorDamage("");
     setCaptureAllocation(["", "", ""]);
   }
+  function currentSetup(): SetupDraft {
+    const alternate = villain.moduleCount !== 0 && villain.id !== "fne_kingpin";
+    return {
+      heroes: team,
+      villainId: villain.id,
+      difficulty,
+      heroic,
+      modules: selectedModules,
+      seedText,
+      ...(villain.id === "sabretooth" && senatorDamage !== ""
+        ? { senatorDamage: Number(senatorDamage) }
+        : {}),
+      ...(villain.id === "project_wideawake"
+        ? {
+            captureAllocation: resolvedCaptureAllocation,
+            captureInputs: team.map((_, i) => captureAllocation[i] || ""),
+          }
+        : {}),
+      ...(alternate && alternativeSets === "ii"
+        ? { standardII: true, expertII: difficulty === "expert" }
+        : {}),
+      ...(alternate && alternativeSets === "iii" ? { standardIII: true } : {}),
+      ...(villain.moduleCount !== 0 &&
+      villain.id !== "baron_zemo" &&
+      executiveBoard
+        ? { executiveBoard: true }
+        : {}),
+      ...(fneMission(villain.id) && underling
+        ? { underling: underling as MissionSetup["underling"] }
+        : {}),
+      ...(cwScenario(villain.id) && cwStageOne ? { cwStageOne } : {}),
+      ...(cwScenario(villain.id) && cwStageTwo ? { cwStageTwo } : {}),
+    };
+  }
+  function applySetup(setup: SetupDraft) {
+    setTeam(setup.heroes);
+    setSetupSeat(0);
+    chooseScenario(
+      VILLAINS.find((v) => v.id === setup.villainId)!,
+      setup.modules,
+      setup.heroes.length,
+    );
+    setDifficulty(setup.difficulty);
+    setHeroic(setup.heroic);
+    setAlternativeSets(
+      setup.standardIII
+        ? "iii"
+        : setup.standardII || setup.expertII
+          ? "ii"
+          : "original",
+    );
+    setExecutiveBoard(!!setup.executiveBoard);
+    setSenatorDamage(
+      setup.senatorDamage === undefined ? "" : String(setup.senatorDamage),
+    );
+    setCaptureAllocation(
+      setup.captureInputs ??
+        setup.captureAllocation?.map(String) ?? ["", "", ""],
+    );
+    setUnderling(setup.underling || "");
+    setCwStageOne(setup.cwStageOne || "");
+    setCwStageTwo(setup.cwStageTwo || "");
+    setSeedText(setup.seedText);
+    requestAnimationFrame(() => jumpToRegion("mission-setup"));
+  }
+  function loadResult(r: GuestRecord) {
+    setRecordsOpen(false);
+    const setup = replaySetup(r);
+    applySetup({
+      ...setup,
+      heroes: setup.heroes.map((seat) => ({
+        ...seat,
+        ...(seat.deckCards ? { deckName: "Replayed deck" } : {}),
+      })),
+      modules: setup.modules || [setup.module],
+      seedText: r.seed ? String(r.seed) : "",
+    });
+    setToast(
+      r.seed &&
+        (r.modules ||
+          r.module ||
+          VILLAINS.find((v) => v.id === r.villainId)?.moduleCount === 0) &&
+        r.heroes.every((seat) => seat.deckCards)
+        ? "Original team, decks, modular encounters and seed loaded. Start the mission to replay it."
+        : "Loaded the recorded setup. Missing details use the defaults.",
+    );
+  }
   function randomizeSetup() {
     const pick = <T,>(list: readonly T[]) =>
       list[Math.floor(Math.random() * list.length)];
@@ -1929,48 +2171,12 @@ export default function App() {
                   seed: sameSeed ? game.startSeed || undefined : undefined,
                 }
               : {
+                  ...currentSetup(),
                   heroId: hero.id,
                   aspect,
-                  heroes: team,
                   guided: true,
-                  villainId: villain.id,
-                  difficulty,
                   module,
-                  modules: selectedModules,
-                  ...(villain.id === "sabretooth"
-                    ? {
-                        senatorDamage:
-                          senatorDamage === ""
-                            ? undefined
-                            : Number(senatorDamage),
-                      }
-                    : {}),
-                  ...(villain.id === "project_wideawake"
-                    ? { captureAllocation: resolvedCaptureAllocation }
-                    : {}),
                   pacing,
-                  heroic,
-                  ...(villain.moduleCount !== 0 &&
-                  villain.id !== "fne_kingpin" &&
-                  alternativeSets === "ii"
-                    ? { standardII: true, expertII: true }
-                    : villain.moduleCount !== 0 &&
-                        villain.id !== "fne_kingpin" &&
-                        alternativeSets === "iii"
-                      ? { standardIII: true }
-                      : {}),
-                  ...(villain.moduleCount !== 0 &&
-                  villain.id !== "baron_zemo" &&
-                  executiveBoard
-                    ? { executiveBoard: true }
-                    : {}),
-                  ...(fneMission(villain.id) && underling ? { underling } : {}),
-                  ...(cwScenario(villain.id) && cwStageOne
-                    ? { cwStageOne }
-                    : {}),
-                  ...(cwScenario(villain.id) && cwStageTwo
-                    ? { cwStageTwo }
-                    : {}),
                   seed: parseSeed(seedText),
                 },
         ),
@@ -2596,29 +2802,14 @@ export default function App() {
       )}
       {screen === "lobby" && (
         <main id="main-content" className="lobby page-width">
-          {active && (
-            <button
-              className="resume-banner"
-              onClick={() => {
+          {active && game && (
+            <ResumeMission
+              game={game}
+              onResume={() => {
                 audio.resetSession();
                 setScreen("game");
               }}
-            >
-              <div>
-                <Clock size={18} />
-                <span>
-                  Unfinished business{" "}
-                  <strong>
-                    {HEROES.find((h) => h.id === game!.heroId)!.name} vs.{" "}
-                    {VILLAINS.find((v) => v.id === game!.villainId)!.name} ·
-                    Round {game!.round}
-                  </strong>
-                </span>
-              </div>
-              <span>
-                Resume mission <ArrowRight size={18} />
-              </span>
-            </button>
+            />
           )}
           {match && !match.result && (
             <button
@@ -2680,6 +2871,29 @@ export default function App() {
           >
             <div className="team-builder-top">
               <h2>Mission setup</h2>
+              <div className="mission-files">
+                <button
+                  type="button"
+                  className="open-records"
+                  aria-label="Mission records"
+                  title="Mission records"
+                  aria-haspopup="dialog"
+                  onClick={() => setRecordsOpen(true)}
+                >
+                  <Trophy size={18} weight="fill" aria-hidden />
+                  <span>Records</span>
+                </button>
+                <button
+                  className="open-setups"
+                  aria-label="Saved setups"
+                  title="Saved setups"
+                  aria-haspopup="dialog"
+                  onClick={() => setSetupLibrary(true)}
+                >
+                  <BookmarkSimple size={18} weight="fill" />{" "}
+                  <span>Saved setups</span>
+                </button>
+              </div>
               <div className="team-size" aria-label="Number of heroes">
                 {[1, 2, 3].map((n) => (
                   <button
@@ -4064,100 +4278,56 @@ export default function App() {
               </span>
             </section>
           </div>
-          {!account.session?.user && guestHistory.length > 0 && (
-            <section className="recent-missions" aria-label="Recent missions">
-              <div>
-                <span className="small-label">ON THIS DEVICE</span>
-                <h2>
-                  RECENT MISSIONS{" "}
-                  <span>
-                    {guestHistory.filter((r) => r.outcome === "won").length} /{" "}
-                    {guestHistory.length} won
-                  </span>
-                </h2>
-              </div>
-              <ol>
-                {guestHistory.slice(0, 5).map((r) => (
-                  <li key={r.id} className={r.outcome}>
-                    <b>{r.outcome === "won" ? "WIN" : "LOSS"}</b>
+          {(account.session || account.loadError) &&
+            !account.session?.user &&
+            guestHistory.length > 0 && (
+              <section className="recent-missions" aria-label="Recent missions">
+                <div>
+                  <span className="small-label">ON THIS DEVICE</span>
+                  <h2>
+                    RECENT MISSIONS{" "}
                     <span>
-                      {r.heroes
-                        .map((p) => HEROES.find((h) => h.id === p.heroId)?.name)
-                        .join(", ")}{" "}
-                      vs {VILLAINS.find((v) => v.id === r.villainId)?.name}
-                      <small>
-                        {r.difficulty}
-                        {r.heroic ? ` · Heroic ${r.heroic}` : ""} · {r.round}{" "}
-                        round{r.round === 1 ? "" : "s"} ·{" "}
-                        {new Date(r.date).toLocaleDateString()}
-                      </small>
+                      {guestHistory.filter((r) => r.outcome === "won").length} /{" "}
+                      {guestHistory.length} won
                     </span>
-                    <button
-                      className="text-button"
-                      title="Load this mission's team, decks, modular set and seed"
-                      onClick={() => {
-                        const setup = replaySetup(r);
-                        setTeam(
-                          setup.heroes.map((seat) => ({
-                            ...seat,
-                            ...(seat.deckCards
-                              ? { deckName: "Replayed deck" }
-                              : {}),
-                          })),
-                        );
-                        selectScenarioModules(
-                          VILLAINS.find((v) => v.id === r.villainId) ||
-                            VILLAINS[0],
-                          setup.modules || [setup.module],
-                          setup.heroes.length,
-                        );
-                        setSenatorDamage(
-                          setup.senatorDamage === undefined
-                            ? ""
-                            : String(setup.senatorDamage),
-                        );
-                        setCaptureAllocation(
-                          setup.captureAllocation
-                            ? setup.captureAllocation.map(String)
-                            : ["", "", ""],
-                        );
-                        setSetupSeat(0);
-                        setVillain(
-                          VILLAINS.find((v) => v.id === r.villainId) ||
-                            VILLAINS[0],
-                        );
-                        setDifficulty(r.difficulty);
-                        setHeroic(r.heroic);
-                        setAlternativeSets(
-                          setup.standardIII
-                            ? "iii"
-                            : setup.standardII || setup.expertII
-                              ? "ii"
-                              : "original",
-                        );
-                        setExecutiveBoard(!!setup.executiveBoard);
-                        setUnderling(setup.underling || "");
-                        setCwStageOne(setup.cwStageOne || "");
-                        setCwStageTwo(setup.cwStageTwo || "");
-                        setSeedText(r.seed ? String(r.seed) : "");
-                        jumpToRegion("mission-setup");
-                        setToast(
-                          (r.module ||
-                            VILLAINS.find((v) => v.id === r.villainId)
-                              ?.moduleCount === 0) &&
-                            r.heroes.every((seat) => seat.deckCards)
-                            ? "Original team, decks, modular encounters and seed loaded. Start the mission to replay it."
-                            : "This older result did not record full setup details. Starter decks and the recommended modular set are loaded with its original seed.",
-                        );
-                      }}
-                    >
-                      Replay <ArrowRight size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
+                  </h2>
+                  <button
+                    className="text-button"
+                    onClick={() => setRecordsOpen(true)}
+                  >
+                    View all results <ArrowRight size={15} />
+                  </button>
+                </div>
+                <ol>
+                  {guestHistory.slice(0, 5).map((r) => (
+                    <li key={r.id} className={r.outcome}>
+                      <b>{r.outcome === "won" ? "WIN" : "LOSS"}</b>
+                      <span>
+                        {r.heroes
+                          .map(
+                            (p) => HEROES.find((h) => h.id === p.heroId)?.name,
+                          )
+                          .join(", ")}{" "}
+                        vs {VILLAINS.find((v) => v.id === r.villainId)?.name}
+                        <small>
+                          {r.difficulty}
+                          {r.heroic ? ` · Heroic ${r.heroic}` : ""} · {r.round}{" "}
+                          round{r.round === 1 ? "" : "s"} ·{" "}
+                          {new Date(r.date).toLocaleDateString()}
+                        </small>
+                      </span>
+                      <button
+                        className="text-button"
+                        title="Load this mission's team, decks, modular set and seed"
+                        onClick={() => loadResult(r)}
+                      >
+                        Replay <ArrowRight size={14} />
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
           <section className="field-guide">
             <div>
               <BookOpen size={29} />
@@ -4409,6 +4579,9 @@ export default function App() {
                   title="Ready for the other team?"
                   text={`Choose any cards to discard, then draw up to your ${handSize(area)}-card hand size. The ${competitiveTeamName(other).toLowerCase()} team plays its phase next.`}
                   pieces={area.player.hand.filter(mtsCampaignCanChooseDiscard)}
+                  handCount={area.player.hand.length}
+                  handLimit={handSize(area)}
+                  enraged={hulkTurnEnds(area).length > 0}
                   min={Math.min(
                     area.player.hand.filter(mtsCampaignCanChooseDiscard).length,
                     Math.max(0, area.player.hand.length - handSize(area)),
@@ -4513,6 +4686,9 @@ export default function App() {
           title="Ready for the villain?"
           text={`Choose any cards to discard, then draw up to your ${handSize(game)}-card hand size and ready your cards. The villain will ${game.player.form === "hero" ? "attack" : "scheme"}.`}
           pieces={game.player.hand.filter(mtsCampaignCanChooseDiscard)}
+          handCount={game.player.hand.length}
+          handLimit={handSize(game)}
+          enraged={hulkTurnEnds(game).length > 0}
           min={Math.min(
             game.player.hand.filter(mtsCampaignCanChooseDiscard).length,
             Math.max(0, game.player.hand.length - handSize(game)),
@@ -4525,6 +4701,47 @@ export default function App() {
           }}
           mode="end"
         />
+      )}
+      {recordsOpen && screen === "lobby" && (
+        <Modal
+          title="Mission records"
+          eyebrow={
+            account.session?.user
+              ? "Account · Last 100 results"
+              : "On this device · Last 30 results"
+          }
+          className="records-modal"
+          headingArt={<CityScene name="trophy-room" />}
+          onClose={() => setRecordsOpen(false)}
+        >
+          {account.session || account.loadError ? (
+            <MissionRecords
+              key={account.session?.user?.id ?? "guest"}
+              entries={missionResults(account.session, guestHistory)}
+              onReplay={loadResult}
+            />
+          ) : (
+            <p role="status">Loading results…</p>
+          )}
+        </Modal>
+      )}
+      {setupLibrary && (
+        <Modal
+          title="Saved setups"
+          eyebrow="MISSION CONTROL"
+          className="setup-library"
+          onClose={() => setSetupLibrary(false)}
+        >
+          <SavedSetups
+            current={currentSetup()}
+            blocked={villain.id === "project_wideawake" && !captureSetupValid}
+            onLoad={(preset) => {
+              applySetup(preset);
+              setSetupLibrary(false);
+              setToast(preset.name + " loaded.");
+            }}
+          />
+        </Modal>
       )}
       {contentView && (
         <Modal
@@ -4569,12 +4786,38 @@ export default function App() {
           />
         </Modal>
       )}
-      {inspect && (
+      {inspect && inspectedCard && (
         <Modal
-          title={card(inspect.piece || inspect.code).name}
+          title={inspectedCard.name}
+          className="card-inspector"
+          eyebrow={inHand ? "YOUR HAND" : "CARD DETAILS"}
           onClose={() => setInspect(null)}
         >
-          <div className="inspect-content">
+          <CardReader
+            hand={inspectedHand}
+            current={inspect.piece}
+            onBrowse={(piece) =>
+              setInspect({ ...inspect, code: piece.code, piece })
+            }
+            reason={inspectedReason}
+            cost={
+              inspect.hand && inspectedSeat && inspect.piece && !inspectedReason
+                ? cardCost(inspectedSeat, inspectedCard, inspect.piece)
+                : undefined
+            }
+            onPlay={
+              inspect.hand && inspectedSeat && inspect.piece
+                ? () => {
+                    setInspect(null);
+                    sendInspected({
+                      type: "PLAY",
+                      id: inspect.piece!.id,
+                      playerId: inspect.playerId,
+                    });
+                  }
+                : undefined
+            }
+          >
             {inspect.piece?.mariaControlled ? (
               <CardBack kind="hero" />
             ) : (
@@ -4582,10 +4825,7 @@ export default function App() {
             )}
             <div>
               <span className="card-type">
-                {[
-                  card(inspect.piece || inspect.code).faction_code,
-                  card(inspect.piece || inspect.code).type_code,
-                ]
+                {[inspectedCard.faction_code, inspectedCard.type_code]
                   .filter(
                     (value, index, all) =>
                       value && all.indexOf(value) === index,
@@ -4593,6 +4833,9 @@ export default function App() {
                   .join(" · ")
                   .replace(/_/g, " ") || "card"}
               </span>
+              {!inspect.piece?.mariaControlled && (
+                <PrintedStats face={inspectedCard} />
+              )}
               {inspectedEnergyForm && (
                 <p className="modal-intro" role="status">
                   {inspectedEnergyForm.faceup ? "Faceup" : "Facedown"} energy
@@ -4607,99 +4850,79 @@ export default function App() {
                 </p>
               )}
               <p className="rules-text">
-                {plain(card(inspect.piece || inspect.code).text) ||
-                  (card(inspect.piece || inspect.code).type_code === "resource"
-                    ? "A resource card. Spend it when paying a resource cost."
-                    : "No printed rules text on this face.")}
+                {inspectedCard.text ? (
+                  <PrintedRules text={inspectedCard.text} />
+                ) : inspectedCard.type_code === "resource" ? (
+                  "A resource card. Spend it when paying a resource cost."
+                ) : (
+                  "No printed rules text on this face."
+                )}
               </p>
-              <KeywordGuide
-                text={card(inspect.piece || inspect.code).text}
-                onLookUp={lookUpRule}
-              />
+              {handActions.map((action) => (
+                <button
+                  key={action.id}
+                  className="secondary-button"
+                  onClick={() => {
+                    setInspect(null);
+                    sendInspected({
+                      type: "ABILITY",
+                      id: inspect.piece!.id,
+                      action: action.id,
+                      playerId: inspect.playerId,
+                    });
+                  }}
+                >
+                  {action.label}
+                </button>
+              ))}
+              <KeywordGuide text={inspectedCard.text} onLookUp={lookUpRule} />
+              <div className="inspect-resources">
+                <ResourceIcons
+                  items={
+                    inHand && inspectedSeat && inspect.piece
+                      ? resourcesFor(inspectedSeat, inspect.piece)
+                      : resources(inspectedCard)
+                  }
+                />
+                <span>{inspectedCard.traits}</span>
+              </div>
               {!inspect.piece?.mariaControlled && (
-                <ProductSource code={inspect.code} />
-              )}
-              {card(inspect.piece || inspect.code).errata && (
-                <p className="hint">
-                  Updated card text ·{" "}
+                <>
+                  {inspectedCard.errata && (
+                    <p className="hint">
+                      Updated card text ·{" "}
+                      <a
+                        className="text-link"
+                        href={inspectedCard.errata.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {inspectedCard.errata.reference}
+                      </a>
+                      . The card image shows the original printing.
+                    </p>
+                  )}
+                  <ProductSource code={inspect.code} />
                   <a
                     className="text-link"
-                    href={card(inspect.piece || inspect.code).errata!.url}
+                    href={`https://marvelcdb.com/card/${inspect.code}`}
                     target="_blank"
                     rel="noreferrer"
                   >
-                    {card(inspect.piece || inspect.code).errata!.reference}
+                    View on MarvelCDB <ArrowUpRight size={15} />
                   </a>
-                  . The card image shows the original printing.
-                </p>
-              )}
-              <div className="inspect-resources">
-                <ResourceIcons
-                  items={resources(card(inspect.piece || inspect.code))}
-                />
-                <span>{card(inspect.piece || inspect.code).traits}</span>
-              </div>
-              {!inspect.piece?.mariaControlled && (
-                <a
-                  className="text-link"
-                  href={`https://marvelcdb.com/card/${inspect.code}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View on MarvelCDB <ArrowUpRight size={15} />
-                </a>
-              )}
-              {inspect.hand && inspectedSeat && inspect.piece && (
-                <>
-                  <p className="hint">
-                    {inspectedReason ||
-                      `Pay ${plural(cardCost(inspectedSeat, card(inspect.piece), inspect.piece), "resource")} to play this card.`}
-                  </p>
-                  <button
-                    className="primary-button"
-                    disabled={!!inspectedReason}
-                    onClick={() => {
-                      const id = inspect.piece!.id;
-                      setInspect(null);
-                      sendInspected({
-                        type: "PLAY",
-                        id,
-                        playerId: inspect.playerId,
-                      });
-                    }}
-                  >
-                    Play card <ArrowRight size={18} />
-                  </button>
-                  {/* Actions taken from the hand: Hellcat and Slingshot. */}
-                  {abilityOptions(inspectedSeat, inspect.piece).map((a) => (
-                    <button
-                      key={a.id}
-                      className="secondary-button"
-                      disabled={!!a.disabled}
-                      onClick={() => {
-                        const id = inspect.piece!.id;
-                        setInspect(null);
-                        sendInspected({
-                          type: "ABILITY",
-                          id,
-                          action: a.id,
-                          playerId: inspect.playerId,
-                        });
-                      }}
-                    >
-                      {a.label}
-                    </button>
-                  ))}
                 </>
               )}
             </div>
-          </div>
+          </CardReader>
         </Modal>
       )}
       {deckView && (
         <Modal
           title={`${hero.name} / ${chosenAspects.map((value) => ASPECTS.find((a) => a.id === value)?.name).join(" + ")}`}
           wide
+          eyebrow="YOUR DECK"
+          className="setup-deck"
           onClose={() => setDeckView(false)}
         >
           <p className="modal-intro">
@@ -4710,11 +4933,11 @@ export default function App() {
           {setupCardCount > 0 && (
             <p className="modal-intro">
               {hero.id === "vision"
-                ? "One reversible Intangible / Dense mass card stays outside the 40-card deck and enters play after you keep your opening hand."
+                ? `One reversible Intangible / Dense mass card stays outside the ${setupDeckSize}-card deck and enters play after you keep your opening hand.`
                 : hero.id === "shadowcat"
-                  ? "One reversible Solid / Phased mass card stays outside the 40-card deck and enters play Solid after you keep your opening hand."
+                  ? `One reversible Solid / Phased mass card stays outside the ${setupDeckSize}-card deck and enters play Solid after you keep your opening hand.`
                   : hero.id === "psylocke"
-                    ? "Your two reversible Psi-Energy upgrades stay outside the 40-card deck and enter play Psi-Knife side up after your mulligan."
+                    ? `Your two reversible Psi-Energy upgrades stay outside the ${setupDeckSize}-card deck and enter play Psi-Knife side up after your mulligan.`
                     : hero.id === "spectrum"
                       ? `${setupCardCount} Permanent energy forms start in play and stay outside the deck count.`
                       : `${setupCardCount} Permanent cards start in play and stay outside the deck count.`}
@@ -4726,8 +4949,12 @@ export default function App() {
               hand and mulligan; setup does not draw a replacement card.
             </p>
           )}
+          <SetupDeck
+            codes={setupDeckCards}
+            onInspect={(code) => setInspect({ code })}
+          />
           <DeckProvenance
-            codes={team[setupSeat].deckCards || deckCodes(hero.id, aspect)}
+            codes={setupDeckCards}
             custom={!!team[setupSeat].deckCards}
             sourceName={
               team[setupSeat].deckOrigin === "source"
@@ -4735,46 +4962,6 @@ export default function App() {
                 : undefined
             }
           />
-          <div className="deck-list">
-            {[
-              "hero",
-              ...new Set(
-                (team[setupSeat].deckCards || deckCodes(hero.id, aspect))
-                  .map((code) => card(code).faction_code)
-                  .filter((faction) => faction !== "hero"),
-              ),
-            ].map((f) => {
-              const counts = (
-                team[setupSeat].deckCards || deckCodes(hero.id, aspect)
-              ).reduce(
-                (a, c) => ({ ...a, [c]: (a[c] || 0) + 1 }),
-                {} as Record<string, number>,
-              );
-              return (
-                <section key={f}>
-                  <h3>{f.toUpperCase()}</h3>
-                  {Object.entries(counts)
-                    .filter(([c]) => card(c).faction_code === f)
-                    .map(([code, n]) => (
-                      <button
-                        key={code}
-                        data-card-preview={code}
-                        onClick={() => {
-                          setDeckView(false);
-                          setInspect({ code });
-                        }}
-                      >
-                        <span className="deck-card-source">
-                          {card(code).name}
-                          <small>{productForCard(code)?.name}</small>
-                        </span>
-                        <b>×{n}</b>
-                      </button>
-                    ))}
-                </section>
-              );
-            })}
-          </div>
           <div className="modal-actions">
             <button
               className="primary-button"
@@ -4823,55 +5010,34 @@ export default function App() {
         ["won", "lost"].includes(game.phase) &&
         !game.review && (
           <Modal
-            title={
-              game.phase === "won" ? "THE CITY IS SAFE." : "EVERY HERO FALLS."
+            className={`mission-report ${game.phase}`}
+            initialFocus="dialog"
+            title={game.phase === "won" ? "MISSION COMPLETE" : "MISSION FAILED"}
+            eyebrow={`Round ${game.round} · ${game.difficulty}${game.heroic ? " · Heroic " + game.heroic : ""}`}
+            headingArt={
+              <CityScene
+                name={game.phase === "won" ? "daybreak" : "red-storm"}
+              />
             }
           >
             <div className={`result-banner ${game.phase}`}>
-              <div className="result-icon">
-                {game.phase === "won" ? (
-                  <ShieldCheck size={60} weight="fill" />
-                ) : (
-                  <Skull size={60} />
-                )}
-              </div>
-              <span className="small-label">
-                {game.phase === "won" ? "MISSION COMPLETE" : "MISSION FAILED"}
-              </span>
               <h3>
-                {game.phase === "won"
-                  ? "A true champion."
-                  : "Rise. And try again."}
-              </h3>
-              <p>{game.result}</p>
-              {game.stats && (
-                <dl className="result-stats">
-                  {(
-                    [
-                      ["Damage dealt", game.stats.damageDealt],
-                      ["Damage taken", game.stats.damageTaken],
-                      ["Threat removed", game.stats.threatRemoved],
-                      ["Threat placed", game.stats.threatPlaced],
-                      ["Cards played", game.stats.cardsPlayed],
-                      ["Enemies defeated", game.stats.enemiesDefeated],
-                    ] as const
-                  ).map(([label, value]) => (
-                    <div key={label}>
-                      <dd>{value}</dd>
-                      <dt>{label}</dt>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              <span className="result-rounds">
-                {game.round} round{game.round === 1 ? "" : "s"} ·{" "}
                 {game.players
                   .map((p) => HEROES.find((h) => h.id === p.heroId)!.name)
                   .join(", ")}{" "}
-                · {game.difficulty}
-                {game.heroic ? ` · Heroic ${game.heroic}` : ""}
-                {game.startSeed ? ` · seed ${game.startSeed}` : ""}
-              </span>
+                <em>vs</em>{" "}
+                {VILLAINS.find((v) => v.id === game.villainId)?.name}
+              </h3>
+              <p>{game.result}</p>
+              {game.stats && <ReportTotals stats={game.stats} />}
+              <div className="result-journal">
+                {game.startSeed ? (
+                  <span className="result-rounds">
+                    Mission seed · {game.startSeed}
+                  </span>
+                ) : null}
+                <JournalButton entries={game.log} report />
+              </div>
               {game.campaign && (
                 <p>
                   {game.fneCampaign
@@ -4954,6 +5120,9 @@ function CardSelection({
   title,
   text,
   pieces,
+  handCount = pieces.length,
+  handLimit = pieces.length,
+  enraged = false,
   min,
   max,
   onConfirm,
@@ -4964,6 +5133,10 @@ function CardSelection({
   title: string;
   text: string;
   pieces: Piece[];
+  /** End-of-turn totals include cards excluded from voluntary discards. */
+  handCount?: number;
+  handLimit?: number;
+  enraged?: boolean;
   min: number;
   max: number;
   onConfirm: (ids: string[]) => void;
@@ -4973,60 +5146,150 @@ function CardSelection({
   handoff?: string;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
+  const opening = mode === "mulligan";
+  const locked = handCount - pieces.length;
+  const kept = enraged ? 0 : handCount - selected.length;
+  // Show room in the current hand, never forecast hidden cards or promise
+  // a draw count. Forced effects and hand-size changes can still intervene.
+  const slots = Math.max(0, handLimit - kept);
+  const remaining = Math.max(0, min - selected.length);
+  const action = opening ? "Replace" : "Discard";
+  const ActionIcon = opening ? ArrowsClockwise : Trash;
   return (
     <Modal
       title={title}
+      className="hand-selection"
+      initialFocus="dialog"
       wide
       onClose={onClose}
       eyebrow={
-        mode === "mulligan"
-          ? "YOUR ORIGIN STORY STARTS HERE"
+        opening
+          ? `MULLIGAN · ${plural(handCount, "card").toUpperCase()}`
           : handoff
             ? "THE OTHER TEAM PLAYS NEXT"
             : "THE VILLAIN STRIKES NEXT"
       }
     >
-      <p className="modal-intro">{text}</p>
-      {mode === "end" && !handoff && <VillainSteps />}
-      <div className="selection-cards">
-        {pieces.map((p) => (
-          <button
-            key={p.id}
-            className={`selection-card ${selected.includes(p.id) ? "selected" : ""}`}
-            aria-pressed={selected.includes(p.id)}
-            onClick={() =>
-              setSelected(
-                selected.includes(p.id)
-                  ? selected.filter((id) => id !== p.id)
-                  : selected.length < max
-                    ? [...selected, p.id]
-                    : selected,
-              )
-            }
+      <div
+        className="hand-selection-body"
+        role="region"
+        aria-label="Choose cards"
+        tabIndex={pieces.length ? undefined : 0}
+      >
+        <p className="modal-intro">{text}</p>
+        {!opening && !handoff && <VillainSteps />}
+        {enraged ? (
+          <p className="selection-note">
+            <Warning size={17} weight="fill" /> Hulk’s Enraged discards your
+            whole hand before you refill, regardless of your selections.
+          </p>
+        ) : locked > 0 ? (
+          <p className="selection-note">
+            <Lock size={17} weight="fill" />
+            {plural(locked, "protected card")} cannot be chosen for discard.
+          </p>
+        ) : null}
+        {pieces.length ? (
+          <div
+            className="selection-cards"
+            style={{ "--hand-count": pieces.length } as CSSProperties}
           >
-            <CardImage code={p.code} />
-            <span>
-              {selected.includes(p.id) ? (
-                <>
-                  <ArrowsClockwise size={14} />{" "}
-                  {mode === "mulligan" ? "Replace" : "Discard"}
-                </>
-              ) : (
-                card(p).name
-              )}
-            </span>
-          </button>
-        ))}
+            {pieces.map((p) => {
+              const checked = selected.includes(p.id);
+              const face = card(p);
+              const printed = resources(face);
+              return (
+                <button
+                  key={p.id}
+                  className={`selection-card ${checked ? "selected" : ""}`}
+                  aria-pressed={checked}
+                  aria-label={`${action} ${face.name}${printed.length ? ` · ${printed.join(", ")}` : ""}`}
+                  disabled={!checked && selected.length >= max}
+                  onClick={() =>
+                    setSelected((previous) =>
+                      previous.includes(p.id)
+                        ? previous.filter((id) => id !== p.id)
+                        : previous.length < max
+                          ? [...previous, p.id]
+                          : previous,
+                    )
+                  }
+                >
+                  <CardImage code={p.code} />
+                  <span className="selection-name">{face.name}</span>
+                  <span className="selection-state">
+                    <strong>
+                      {checked ? (
+                        <ActionIcon size={15} weight="bold" />
+                      ) : enraged ? (
+                        <Warning size={15} weight="fill" />
+                      ) : (
+                        <Check size={15} weight="bold" />
+                      )}
+                      {checked ? action : enraged ? "Enraged" : "Keep"}
+                    </strong>
+                    <ResourceIcons items={printed} />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="selection-empty">
+            {handCount
+              ? "No cards available to discard."
+              : "Your hand is empty."}
+          </p>
+        )}
       </div>
       <div className="selection-footer">
-        <span aria-live="polite">
-          {selected.length} selected
-          {min > 0 ? ` · discard at least ${min}` : ""}
-        </span>
+        <div className="selection-totals" aria-live="polite" aria-atomic="true">
+          <div>
+            <span>
+              <b>{kept}</b> kept
+            </span>
+            <span>
+              <b>{selected.length}</b> {opening ? "to replace" : "to discard"}
+            </span>
+            {!opening && (
+              <span>
+                <b>{slots}</b> {slots === 1 ? "open slot" : "open slots"}
+              </span>
+            )}
+          </div>
+          {min > 0 && (
+            <p className={remaining ? "selection-required" : ""}>
+              {remaining ? (
+                <>
+                  You must discard at least {min}. Choose {remaining} more.
+                </>
+              ) : (
+                <>
+                  Minimum met.
+                  {selected.length < max && " You can discard more."}
+                </>
+              )}
+            </p>
+          )}
+        </div>
+        {pieces.length > 0 && (
+          <button
+            className="selection-reset"
+            aria-label="Reset card selection"
+            aria-disabled={!selected.length}
+            onClick={() => setSelected([])}
+          >
+            <ArrowCounterClockwise size={16} weight="bold" /> Reset
+          </button>
+        )}
         <button
           className="primary-button"
           disabled={selected.length < min || selected.length > max}
-          onClick={() => onConfirm(selected)}
+          onClick={() => {
+            // A campaign can grant a second mulligan to this same seat.
+            setSelected([]);
+            onConfirm(selected);
+          }}
         >
           {mode === "mulligan"
             ? selected.length
@@ -5057,6 +5320,33 @@ function PaymentDecision({
   const edit = (next: PaymentDraft) =>
     setEdits((history) => [...history.slice(-31), next]);
   const [preview, setPreview] = useState<string | null>(null);
+  const [showHand, setShowHand] = useState(false);
+  const returnFocus = useRef<HTMLButtonElement | null>(null);
+  const undoButton = useRef<HTMLButtonElement | null>(null);
+  const readCard = (code: string, trigger: HTMLButtonElement) => {
+    returnFocus.current = trigger;
+    setPreview(code);
+  };
+  useEffect(() => {
+    if (preview) return;
+    returnFocus.current?.focus({ preventScroll: true });
+    returnFocus.current = null;
+    const undoEdit = (event: KeyboardEvent) => {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.shiftKey ||
+        event.altKey ||
+        event.key?.toLowerCase() !== "z" ||
+        !(event.target instanceof HTMLElement) ||
+        !event.target.closest(".payment-modal")
+      )
+        return;
+      event.preventDefault();
+      if (!event.repeat) setEdits((history) => history.slice(0, -1));
+    };
+    window.addEventListener("keydown", undoEdit);
+    return () => window.removeEventListener("keydown", undoEdit);
+  }, [preview]);
   const sources = useMemo(
     () =>
       paymentSources(s, p.card?.id, p.paymentTarget, p.handOnly, p.alliance),
@@ -5080,361 +5370,482 @@ function PaymentDecision({
       return (playable(open, piece) ? 2 : 3) + (c.cost || 0) / 100;
     });
   }, [s, p, sources, kept, wild]);
-  const discards = status.selected.filter((x) => x.kind === "card").length;
-  const abilities = status.selected.length - discards;
-  const available = new Set(
-    sources
-      .filter((x) => x.kind === "card" && !kept.includes(paymentGroup(x)))
+  const sharedHand = sources.some(
+    (x) => x.kind === "card" && x.playerId && x.playerId !== s.activePlayerId,
+  );
+  const discards = status.selected.filter((x) => x.kind === "card");
+  const abilities = status.selected.length - discards.length;
+  // An alternate mode spends one physical card. Alliance sources can come
+  // from other seats, and a played card need not have started in this hand.
+  const ownDiscards = new Set(
+    discards
+      .filter((x) => !x.playerId || x.playerId === s.activePlayerId)
       .map(paymentGroup),
-  ).size;
-  const blocked = !status.ready && !suggestion && kept.length > 0;
-  if (preview)
-    return (
-      <Modal
-        key="resource-inspection"
-        title={card(preview).name}
-        eyebrow="RESOURCE CARD · READ BEFORE SPENDING"
-        onClose={() => setPreview(null)}
-        className="resource-inspection"
-      >
-        <CardImage code={preview} />
-        <button className="primary-button" onClick={() => setPreview(null)}>
-          <ArrowLeft size={18} /> Back to payment
-        </button>
-      </Modal>
-    );
+  );
+  const teammates = discards.length - ownDiscards.size;
+  const unspent = s.player.hand.filter(
+    (piece) =>
+      (p.abilityCost || piece.id !== p.card?.id) && !ownDiscards.has(piece.id),
+  );
+  const blocked =
+    !status.ready &&
+    !suggestion &&
+    kept.length > 0 &&
+    !!planPayment(p, sources, [], wild, () => 0);
+  // Trimming can only remove selected sources. It is distinct from Suggest,
+  // which may propose different cards. Intentional overpayments stay legal.
+  const excess = status.ready && status.extra > 0;
+  const trimmed = excess
+    ? planPayment(p, status.selected, [], wild, () => 0)
+    : null;
+  const condition =
+    p.sourceRequirement?.label ||
+    (p.card?.code === "10002"
+      ? "Only physical resources count. Set any wilds to Physical."
+      : p.retainAlternatives?.length
+        ? "Keep an Avenger and a Guardian in hand"
+        : p.retainOneOfIds?.length
+          ? p.card?.code === "03006"
+            ? "Keep a card for the additional discard"
+            : "Keep an eligible ally in hand"
+          : p.handOnly
+            ? "Spend cards from hand only"
+            : null);
   return (
-    <Modal
-      key="payment"
-      title={`Pay for ${p.title}`}
-      className="payment-modal"
-      wide
-      eyebrow={`${HEROES.find((h) => h.id === s.heroId)!.name.toUpperCase()} · RESOURCE PAYMENT`}
-      onClose={p.cancelable ? () => send({ type: "CANCEL" }) : undefined}
-    >
-      <div className="payment-workspace">
-        <aside
-          className="payment-target"
-          // A payment without a card to read keeps its scrollable summary
-          // reachable from the keyboard.
-          {...(subject
-            ? {}
-            : { tabIndex: 0, "aria-label": `Paying for ${p.title}` })}
-        >
-          <span className="small-label">
-            {p.abilityCost
-              ? "YOU ARE USING AN ABILITY"
-              : p.card
-                ? "YOU ARE PLAYING"
-                : "YOU ARE PAYING FOR"}
-          </span>
-          {subject && (
-            <button
-              className="payment-target-card"
-              aria-label={`Read ${card(subject).name}`}
-              onClick={() => setPreview(subject)}
-            >
-              <CardImage code={subject} />
-              <span>
-                <ArrowsOut size={13} /> Read card
-              </span>
-            </button>
-          )}
-          <h3>{p.title}</h3>
-          <div className="payment-cost">
-            <span>
-              <Lightning size={19} weight="fill" /> RESOURCE COST
-            </span>
-            <b>{p.cost || 0}</b>
-          </div>
-          {magikPaymentTop && (
-            <div
-              className="magik-payment-top"
-              aria-label="Magik · revealed next top card"
-            >
-              <button
-                aria-label={`Read faceup ${card(magikPaymentTop).name}`}
-                onClick={() => setPreview(magikPaymentTop.code)}
-              >
-                <CardImage code={magikPaymentTop.code} />
-              </button>
-              <span>
-                <small>Top of your deck</small>
-                <b>{card(magikPaymentTop).name}</b>
-                <ResourceIcons items={resources(card(magikPaymentTop))} />
-              </span>
-            </div>
-          )}
-          {!!p.requirements?.length && (
-            <div className="payment-required">
-              <span>Must include</span>
-              <ResourceIcons items={p.requirements} />
-            </div>
-          )}
-        </aside>
-        <section
-          className="payment-pool"
-          aria-label="Available resource cards"
-          tabIndex={0}
-        >
-          <div className="payment-pool-heading">
-            <div>
-              <h3>Choose what to spend</h3>
-              <p>
-                Select a source to spend it. Keep protects it from suggestions.
-              </p>
-            </div>
-            <span>{plural(available, "CARD", "CARDS")} AVAILABLE</span>
-          </div>
-          {(["ability", "card"] as const).map((kind) => {
-            const group = sources.filter((x) => x.kind === kind);
-            if (!group.length) return null;
-            return (
-              <div
-                className={`payment-source-group ${kind}-sources`}
-                key={kind}
-              >
-                <div className="payment-group-heading">
-                  {kind === "card" ? (
-                    <Trash size={14} />
-                  ) : (
-                    <Lightning size={14} />
-                  )}
-                  <b>
-                    {kind === "card"
-                      ? p.alliance
-                        ? "FROM PLAYERS’ HANDS"
-                        : "FROM YOUR HAND"
-                      : "RESOURCE ABILITIES"}
-                  </b>
-                  <span>
-                    {kind === "card"
-                      ? p.alliance
-                        ? "Selected cards go to their owner’s discard pile"
-                        : "Selected cards go to your discard pile"
-                      : "Check each ability’s cost before you confirm"}
-                  </span>
-                </div>
-                <div className="payment-sources">
-                  {group.map((x) => {
-                    const locked = kept.includes(paymentGroup(x));
-                    return (
-                      <div
-                        className={`resource-option${locked ? " kept" : ""}`}
-                        key={x.id}
-                      >
-                        <button
-                          className={`payment-source ${selected.includes(x.id) ? "selected" : ""}`}
-                          aria-label={`${x.name} · ${x.resources.join(" + ")} · ${x.description}`}
-                          aria-pressed={selected.includes(x.id)}
-                          disabled={locked}
-                          onClick={() =>
-                            edit(editPayment(draft, sources, x, "select"))
-                          }
-                        >
-                          <span className="payment-art">
-                            <CardImage code={x.code} />
-                            <span className="resource-value">
-                              <ResourceIcons items={x.resources} />
-                            </span>
-                            <span className="payment-mark">
-                              {locked ? (
-                                <Lock size={17} weight="bold" />
-                              ) : (
-                                <Check size={17} weight="bold" />
-                              )}
-                            </span>
-                          </span>
-                          <span className="payment-source-caption">
-                            <b>
-                              {x.id === "scientist"
-                                ? "Peter Parker · Scientist"
-                                : x.name}
-                            </b>
-                            {(kind === "ability" || x.group) && (
-                              <small>{x.description}</small>
-                            )}
-                            <span className="payment-selection-label">
-                              {locked
-                                ? "PROTECTED"
-                                : selected.includes(x.id)
-                                  ? kind === "card"
-                                    ? "WILL BE DISCARDED"
-                                    : "ABILITY SELECTED"
-                                  : `${x.resources.length} RESOURCE${x.resources.length === 1 ? "" : "S"}`}
-                            </span>
-                          </span>
-                        </button>
-                        <button
-                          className="resource-zoom"
-                          aria-label={`Read resource card ${x.name}`}
-                          onClick={() => setPreview(x.code)}
-                        >
-                          <ArrowsOut size={16} weight="bold" />
-                        </button>
-                        <button
-                          className="resource-keep"
-                          aria-label={`Keep ${x.name} out of this payment`}
-                          aria-pressed={locked}
-                          onClick={() =>
-                            edit(editPayment(draft, sources, x, "keep"))
-                          }
-                        >
-                          {locked ? (
-                            <Lock size={14} weight="fill" />
-                          ) : (
-                            <LockOpen size={14} />
-                          )}
-                          {locked ? "Kept" : "Keep"}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-          {!sources.length && (
-            <p className="payment-empty">
-              No resources are available for this payment.
-            </p>
-          )}
-        </section>
-      </div>
-      <div className="payment-footer">
-        <div className="payment-plan">
-          <div
-            className="spend-tray"
-            role="group"
-            aria-label="Selected resources"
+    <>
+      <Modal
+        key="payment"
+        hidden={!!preview}
+        title={`Pay for ${p.title}`}
+        className="payment-modal"
+        wide
+        eyebrow={`${HEROES.find((h) => h.id === s.heroId)!.name.toUpperCase()} · RESOURCE PAYMENT`}
+        onClose={p.cancelable ? () => send({ type: "CANCEL" }) : undefined}
+      >
+        <div className="payment-workspace">
+          <aside
+            className="payment-target"
+            // A payment without a card to read keeps its scrollable summary
+            // reachable from the keyboard.
+            {...(subject
+              ? {}
+              : { tabIndex: 0, "aria-label": `Paying for ${p.title}` })}
           >
-            {status.selected.length ? (
-              status.selected.map((x) => (
-                <button
-                  key={x.id}
-                  aria-label={`Remove ${x.name} from payment`}
-                  title={`${x.name} · ${x.description}`}
-                  onClick={() => edit(editPayment(draft, sources, x, "select"))}
-                >
-                  <ResourceIcons items={x.resources} />
-                  {x.name}
-                  <X size={13} weight="bold" />
-                </button>
-              ))
-            ) : (
+            <span className="small-label">
+              {p.abilityCost
+                ? "YOU ARE USING AN ABILITY"
+                : p.card
+                  ? "YOU ARE PLAYING"
+                  : "YOU ARE PAYING FOR"}
+            </span>
+            {subject && (
+              <button
+                className="payment-target-card"
+                aria-label={`Read ${card(subject).name}`}
+                onClick={(event) => readCard(subject, event.currentTarget)}
+              >
+                <CardImage code={subject} />
+                <span>
+                  <ArrowsOut size={13} /> Read card
+                </span>
+              </button>
+            )}
+            <h3>{p.title}</h3>
+            <div className="payment-cost">
               <span>
-                {kept.length
-                  ? `${kept.length} kept · None selected`
-                  : "No resources selected"}
+                <Lightning size={19} weight="fill" /> RESOURCE COST
               </span>
+              <b>{p.cost || 0}</b>
+            </div>
+            {magikPaymentTop && (
+              <div
+                className="magik-payment-top"
+                aria-label="Magik · revealed next top card"
+              >
+                <button
+                  aria-label={`Read faceup ${card(magikPaymentTop).name}`}
+                  onClick={(event) =>
+                    readCard(magikPaymentTop.code, event.currentTarget)
+                  }
+                >
+                  <CardImage code={magikPaymentTop.code} />
+                </button>
+                <span>
+                  <small>Top of your deck</small>
+                  <b>{card(magikPaymentTop).name}</b>
+                  <ResourceIcons items={resources(card(magikPaymentTop))} />
+                </span>
+              </div>
+            )}
+            {!!p.requirements?.length && (
+              <div
+                className={`payment-required ${status.missing.length ? "pending" : "covered"}`}
+              >
+                <span>
+                  {status.missing.length ? "Still needed" : "Covered"}
+                </span>
+                <ResourceIcons
+                  items={
+                    status.missing.length ? status.missing : p.requirements
+                  }
+                />
+              </div>
+            )}
+          </aside>
+          <section
+            className="payment-pool"
+            aria-label="Available resource cards"
+            tabIndex={0}
+          >
+            <div className="payment-pool-heading">
+              <div>
+                <h3>Choose what to spend</h3>
+                <p>Select to spend. Keep protects a source from suggestions.</p>
+              </div>
+              <button
+                className="payment-hand-toggle"
+                aria-expanded={showHand}
+                onClick={() => setShowHand((open) => !open)}
+              >
+                <Cards size={18} weight="fill" />
+                {unspent.length} left in hand
+                <CaretDown size={14} weight="bold" />
+              </button>
+            </div>
+            {showHand && (
+              <section
+                className="payment-hand-preview"
+                aria-label="Unspent cards in your hand"
+              >
+                <p>
+                  {unspent.length
+                    ? "Your unspent cards"
+                    : "No cards left in hand"}{" "}
+                  before additional costs and effects.
+                </p>
+                {unspent.map((piece) => (
+                  <button
+                    key={piece.id}
+                    aria-label={`Read unspent ${card(piece).name}`}
+                    onClick={(event) =>
+                      readCard(piece.code, event.currentTarget)
+                    }
+                  >
+                    <CardImage code={piece.code} />
+                    <span>{card(piece).name}</span>
+                    {kept.includes(piece.id) && (
+                      <Lock size={14} weight="fill" />
+                    )}
+                  </button>
+                ))}
+              </section>
+            )}
+            {condition && (
+              <p className="payment-condition">
+                <Info size={16} weight="fill" /> {condition}
+              </p>
+            )}
+            {(["ability", "card"] as const).map((kind) => {
+              const group = sources.filter((x) => x.kind === kind);
+              if (!group.length) return null;
+              return (
+                <div
+                  className={`payment-source-group ${kind}-sources`}
+                  key={kind}
+                >
+                  <div className="payment-group-heading">
+                    {kind === "card" ? (
+                      <Trash size={14} />
+                    ) : (
+                      <Lightning size={14} />
+                    )}
+                    <b>
+                      {kind === "card"
+                        ? sharedHand
+                          ? "FROM PLAYERS’ HANDS"
+                          : "FROM YOUR HAND"
+                        : "RESOURCE ABILITIES"}
+                    </b>
+                    <span>
+                      {kind === "card"
+                        ? sharedHand
+                          ? "Selected cards go to their owner’s discard pile"
+                          : "Selected cards go to your discard pile"
+                        : "Check each ability’s cost before you confirm"}
+                    </span>
+                  </div>
+                  <div className="payment-sources">
+                    {group.map((x) => {
+                      const locked = kept.includes(paymentGroup(x));
+                      return (
+                        <div
+                          className={`resource-option${locked ? " kept" : ""}`}
+                          key={x.id}
+                        >
+                          <button
+                            className={`payment-source ${selected.includes(x.id) ? "selected" : ""}`}
+                            aria-label={`${x.name} · ${x.resources.join(" + ")} · ${x.description}`}
+                            aria-pressed={selected.includes(x.id)}
+                            disabled={locked}
+                            onClick={() =>
+                              edit(editPayment(draft, sources, x, "select"))
+                            }
+                          >
+                            <span className="payment-art">
+                              <CardImage code={x.code} />
+                              <span className="resource-value">
+                                <ResourceIcons items={x.resources} />
+                              </span>
+                              <span className="payment-mark">
+                                {locked ? (
+                                  <Lock size={17} weight="bold" />
+                                ) : (
+                                  <Check size={17} weight="bold" />
+                                )}
+                              </span>
+                            </span>
+                            <span className="payment-source-caption">
+                              <b>
+                                {x.id === "scientist"
+                                  ? "Peter Parker · Scientist"
+                                  : x.name}
+                              </b>
+                              {(kind === "ability" || x.group) && (
+                                <small>{x.description}</small>
+                              )}
+                              <span className="payment-selection-label">
+                                {locked
+                                  ? "PROTECTED"
+                                  : selected.includes(x.id)
+                                    ? kind === "card"
+                                      ? "WILL BE DISCARDED"
+                                      : "ABILITY SELECTED"
+                                    : x.overpayOnly
+                                      ? "OVERPAY ONLY"
+                                      : `${x.resources.length} RESOURCE${x.resources.length === 1 ? "" : "S"}`}
+                              </span>
+                            </span>
+                          </button>
+                          <button
+                            className="resource-zoom"
+                            aria-label={`Read resource card ${x.name}`}
+                            onClick={(event) =>
+                              readCard(x.code, event.currentTarget)
+                            }
+                          >
+                            <ArrowsOut size={16} weight="bold" />
+                          </button>
+                          <button
+                            className="resource-keep"
+                            aria-label={`Keep ${x.name} out of this payment`}
+                            aria-pressed={locked}
+                            onClick={() =>
+                              edit(editPayment(draft, sources, x, "keep"))
+                            }
+                          >
+                            {locked ? (
+                              <Lock size={14} weight="fill" />
+                            ) : (
+                              <LockOpen size={14} />
+                            )}
+                            {locked ? "Kept" : "Keep"}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+            {!sources.length && (
+              <p className="payment-empty">
+                No resources are available for this payment.
+              </p>
+            )}
+          </section>
+        </div>
+        <div className="payment-footer">
+          <div className="payment-plan">
+            <div
+              className="spend-tray"
+              role="group"
+              aria-label="Selected resources"
+            >
+              {status.selected.length ? (
+                status.selected.map((x) => (
+                  <button
+                    key={x.id}
+                    className={`spend-${x.kind}`}
+                    aria-label={`Remove ${x.name} from payment`}
+                    title={`${x.name} · ${x.description}`}
+                    onClick={() => {
+                      edit(editPayment(draft, sources, x, "select"));
+                      undoButton.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    {x.kind === "card" ? (
+                      <Trash size={15} />
+                    ) : (
+                      <Lightning size={15} weight="fill" />
+                    )}
+                    <ResourceIcons items={x.resources} />
+                    {x.name}
+                    <X size={13} weight="bold" />
+                  </button>
+                ))
+              ) : (
+                <span>
+                  {kept.length
+                    ? `${kept.length} kept · None selected`
+                    : "No resources selected"}
+                </span>
+              )}
+            </div>
+            <button
+              ref={undoButton}
+              aria-label="Undo payment edit"
+              title="Undo payment edit (Ctrl+Z or ⌘Z)"
+              aria-keyshortcuts="Control+z Meta+z"
+              disabled={!edits.length}
+              onClick={() => setEdits((history) => history.slice(0, -1))}
+            >
+              <ArrowCounterClockwise size={16} weight="bold" />
+              <span>Undo</span>
+            </button>
+            <button
+              aria-label="Reset payment selections"
+              title="Reset payment selections"
+              disabled={
+                !selected.length && !kept.length && wild === initial.wild
+              }
+              onClick={() => edit(initial)}
+            >
+              <ArrowsClockwise size={16} weight="bold" />
+              <span>Reset</span>
+            </button>
+          </div>
+          <div
+            className={`payment-summary ${status.ready ? "ready" : ""} ${excess ? "overpay" : ""}`}
+            role="status"
+          >
+            <span className="payment-meter">
+              <strong>{status.total}</strong>
+              <span>
+                / {p.cost || 0}
+                <small>RESOURCES</small>
+              </span>
+            </span>
+            <span>
+              <b>
+                {excess ? (
+                  <Warning size={17} weight="fill" />
+                ) : (
+                  status.ready && <CheckCircle size={17} weight="fill" />
+                )}
+                {blocked
+                  ? "Release a kept source to pay this cost"
+                  : excess
+                    ? `${plural(status.extra, "extra resource")} will be spent`
+                    : status.message}
+              </b>
+              <small>
+                {plural(discards.length, "card")} to discard
+                {teammates > 0 && ` · ${teammates} from teammates`}
+                {abilities > 0 &&
+                  ` · ${plural(abilities, "ability", "abilities")}`}
+                {" · "}
+                {unspent.length} left in hand
+              </small>
+            </span>
+            {trimmed && trimmed.length < selected.length && (
+              <button
+                className="payment-trim"
+                title="Remove unnecessary sources from this selection. Undo restores them."
+                onClick={() => {
+                  edit({ ...draft, selected: trimmed });
+                  undoButton.current?.focus({ preventScroll: true });
+                }}
+              >
+                Trim excess
+              </button>
+            )}
+            {status.selected.some((x) => x.resources.includes("wild")) && (
+              <label className="wild-label">
+                Optional wild type
+                <select
+                  value={wild}
+                  onChange={(e) =>
+                    edit({ ...draft, wild: e.target.value as Resource })
+                  }
+                >
+                  <option value="energy">Energy</option>
+                  <option value="mental">Mental</option>
+                  <option value="physical">Physical</option>
+                </select>
+              </label>
             )}
           </div>
-          <button
-            aria-label="Undo payment edit"
-            title="Undo payment edit"
-            disabled={!edits.length}
-            onClick={() => setEdits((history) => history.slice(0, -1))}
-          >
-            <ArrowCounterClockwise size={16} weight="bold" />
-            <span>Undo</span>
-          </button>
-          <button
-            aria-label="Reset payment selections"
-            title="Reset payment selections"
-            disabled={!selected.length && !kept.length && wild === initial.wild}
-            onClick={() => edit(initial)}
-          >
-            <ArrowsClockwise size={16} weight="bold" />
-            <span>Reset</span>
-          </button>
-        </div>
-        <div
-          className={`payment-summary ${status.ready ? "ready" : ""}`}
-          role="status"
-        >
-          <span className="payment-meter">
-            <strong>{status.total}</strong>
+          <div className="payment-confirm-row">
             <span>
-              / {p.cost || 0}
-              <small>RESOURCES</small>
+              <ShieldCheck size={16} /> Nothing is spent until you confirm.
             </span>
-          </span>
-          <span>
-            <b>
-              {blocked
-                ? "Release a kept source to pay this cost"
-                : status.message}
-            </b>
-            <small>
-              {selected.length
-                ? `${discards} card${discards === 1 ? "" : "s"} to discard${abilities ? ` · ${abilities} abilit${abilities === 1 ? "y" : "ies"} to use` : ""}`
-                : "Your hand is unchanged."}
-              {status.extra
-                ? ` · ${plural(status.extra, "extra resource")} will be spent.`
-                : ""}
-            </small>
-          </span>
-          {status.selected.some((x) => x.resources.includes("wild")) && (
-            <label className="wild-label">
-              Optional wild type
-              <select
-                value={wild}
-                onChange={(e) =>
-                  edit({ ...draft, wild: e.target.value as Resource })
-                }
-              >
-                <option value="energy">Energy</option>
-                <option value="mental">Mental</option>
-                <option value="physical">Physical</option>
-              </select>
-            </label>
-          )}
-        </div>
-        <div className="payment-confirm-row">
-          <span>
-            <ShieldCheck size={16} /> Nothing is spent until you confirm.
-          </span>
-          <div>
-            {p.cancelable && (
+            <div>
+              {p.cancelable && (
+                <button
+                  className="secondary-button"
+                  onClick={() => send({ type: "CANCEL" })}
+                >
+                  Cancel
+                </button>
+              )}
               <button
                 className="secondary-button"
-                onClick={() => send({ type: "CANCEL" })}
+                disabled={!suggestion}
+                title={
+                  suggestion
+                    ? "Replace your selection with a suggested payment. Kept sources stay protected."
+                    : blocked
+                      ? "Release a kept source to pay this cost."
+                      : "Your available resources cannot pay this cost."
+                }
+                onClick={() => {
+                  if (
+                    suggestion &&
+                    (suggestion.length !== selected.length ||
+                      suggestion.some((id, i) => id !== selected[i]))
+                  )
+                    edit({ ...draft, selected: suggestion });
+                }}
               >
-                Cancel
+                <Sparkle size={15} /> Suggest resources
               </button>
-            )}
-            <button
-              className="secondary-button"
-              disabled={!suggestion}
-              title={
-                suggestion
-                  ? "Replace your selection with a suggested payment. Kept sources stay protected."
-                  : blocked
-                    ? "Release a kept source to pay this cost."
-                    : "Your available resources cannot pay this cost."
-              }
-              onClick={() => {
-                if (
-                  suggestion &&
-                  (suggestion.length !== selected.length ||
-                    suggestion.some((id, i) => id !== selected[i]))
-                )
-                  edit({ ...draft, selected: suggestion });
-              }}
-            >
-              <Sparkle size={15} /> Suggest resources
-            </button>
-            <button
-              className="primary-button"
-              disabled={!status.ready}
-              onClick={() => send({ type: "PAY", ids: selected, wildAs: wild })}
-            >
-              Confirm payment <ArrowRight size={18} />
-            </button>
+              <button
+                className="primary-button"
+                disabled={!status.ready}
+                onClick={() =>
+                  send({ type: "PAY", ids: selected, wildAs: wild })
+                }
+              >
+                Confirm payment <ArrowRight size={18} />
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </Modal>
+      </Modal>
+      {preview && (
+        <Modal
+          title={card(preview).name}
+          eyebrow="CARD INSPECTION · PAYMENT PAUSED"
+          onClose={() => setPreview(null)}
+          className="resource-inspection"
+        >
+          <CardImage code={preview} />
+          <button className="primary-button" onClick={() => setPreview(null)}>
+            <ArrowLeft size={18} /> Back to payment
+          </button>
+        </Modal>
+      )}
+    </>
   );
 }
 function Decision({
@@ -5765,7 +6176,11 @@ function AttackParticipants({
 }) {
   if (!attack) return null;
   return (
-    <div className="attack-participants" aria-label="Current attack">
+    <div
+      className="attack-participants"
+      role="group"
+      aria-label="Current attack"
+    >
       {[attack.attacker, attack.target].map((participant, i) => (
         <div
           className={`attack-participant ${i ? "attack-target" : "attack-enemy"}`}
@@ -5784,13 +6199,22 @@ function AttackParticipants({
           ) : (
             <CardImage code={participant.code} />
           )}
-          <b>{participant.name}</b>
+          <b>
+            {participant.code === "back:hero"
+              ? "Face-down card"
+              : participant.name}
+          </b>
           {i === 1 && attack.target.code !== attack.identity.code && (
             <span>Protecting {attack.identity.name}</span>
           )}
         </div>
       ))}
-      <ArrowRight className="attack-direction" size={22} aria-hidden="true" />
+      <ArrowRight
+        className="attack-direction"
+        size={24}
+        weight="bold"
+        aria-hidden="true"
+      />
     </div>
   );
 }
@@ -5810,17 +6234,18 @@ function ReviewDetails({
     );
   // The headline belongs to the card shown beside it: a merged step may open with
   // another card's line (the hero readying before the villain places threat).
-  const headline = participantSource
-    ? -1
-    : Math.max(
+  const sourceName =
+    review.source && !participantSource ? card(review.source).name : undefined;
+  const headline = sourceName
+    ? Math.max(
         0,
-        review.source
-          ? review.messages.findIndex((m) =>
-              m.includes(card(review.source!).name),
-            )
-          : -1,
-      );
+        review.messages.findIndex((m) => m.includes(sourceName)),
+      )
+    : -1;
   const messages = review.messages.filter((_, i) => i !== headline);
+  const calculation = review.calculation;
+  const incoming = calculation?.label.startsWith("Incoming");
+  const resolvedAttack = calculation?.label === "Attack resolved";
   return (
     <div
       className={`review-details ${review.cards?.length ? "has-cards" : ""} ${review.cards?.length === 1 ? "one-card" : ""} ${review.attack ? "attack-review" : ""}`}
@@ -5841,9 +6266,7 @@ function ReviewDetails({
         {!decision && (
           <div className="resolution-paused" role="status">
             <CheckCircle size={14} />{" "}
-            {review.calculation?.label.startsWith("Incoming")
-              ? "Review before resolving"
-              : "Action summary"}
+            {incoming ? "Review before resolving" : "Action summary"}
           </div>
         )}
         {review.source && !participantSource && (
@@ -5888,29 +6311,43 @@ function ReviewDetails({
             </span>
           </div>
         )}
-        {review.calculation && (
-          <div className="review-calculation">
+        {calculation && (
+          <div
+            className="review-calculation"
+            role="group"
+            aria-label={`${calculation.unit === "threat" ? "Threat" : "Damage"} calculation`}
+          >
             <div className="calculation-heading">
-              <span>{review.calculation.label}</span>
+              <span>{calculation.label}</span>
               <b>
-                {review.calculation.total}
+                {calculation.total}
                 <small>
-                  {(review.calculation.unit || "damage").toUpperCase()}
+                  {resolvedAttack
+                    ? "CALCULATED DAMAGE"
+                    : (calculation.unit || "damage").toUpperCase()}
                 </small>
               </b>
             </div>
             <div className="calculation-parts">
-              {review.calculation.parts.map((part, i) => (
-                <span key={part.label}>
+              {calculation.parts.map((part, i) => (
+                <span
+                  key={part.label}
+                  className={part.value < 0 ? "reduction" : undefined}
+                >
                   <b>
-                    {i === 1 ? "+" : ""}
+                    {i > 0 && part.value > 0 ? "+" : ""}
                     {part.value}
                   </b>
                   <small>{part.label}</small>
                 </span>
               ))}
             </div>
-            <p>{review.calculation.note}</p>
+            <p>
+              {resolvedAttack &&
+              !review.changes.some((c) => c.kind === "health")
+                ? "This total is before Tough and other final effects. No HP or damage counter change was recorded in this step."
+                : calculation.note}
+            </p>
           </div>
         )}
         {review.changes.length > 0 && (
@@ -5920,6 +6357,10 @@ function ReviewDetails({
               <span>BEFORE → AFTER</span>
             </div>
             {review.changes.map((c, i) => {
+              const delta =
+                typeof c.before === "number" && typeof c.after === "number"
+                  ? c.after - c.before
+                  : 0;
               const Icon =
                 c.kind === "health"
                   ? Heart
@@ -5934,8 +6375,15 @@ function ReviewDetails({
                   <span>{c.label}</span>
                   <div>
                     <del>{c.before}</del>
-                    <ArrowRight size={12} />
+                    <ArrowRight size={14} aria-hidden="true" />
+                    <span className="sr-only">to</span>
                     <b>{c.after}</b>
+                    {delta !== 0 && (
+                      <span className="change-delta">
+                        {delta > 0 ? "+" : ""}
+                        {delta}
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -6003,6 +6451,14 @@ function ActionDirector({
   const review = s.review;
   const button = useRef<HTMLButtonElement>(null);
   const focusButton = useRef<HTMLButtonElement>(null);
+  // Focus stays on Proceed across consecutive reviews. Holding Enter must
+  // not acknowledge the next review until the player presses it again.
+  const ignoreRepeat = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.repeat && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
   const director = useRef<HTMLElement>(null);
   const [collapsedId, setCollapsedId] = useState<number | null>(null);
   const [timelineOpen, setTimelineOpen] = useState<ActionReview | null>(null);
@@ -6199,6 +6655,7 @@ function ActionDirector({
                 ref={button}
                 data-proceed
                 className="primary-button proceed-button"
+                onKeyDown={ignoreRepeat}
                 onClick={() => send({ type: "PROCEED" })}
               >
                 Proceed <ArrowRight size={21} />
@@ -6352,7 +6809,7 @@ function ActionDirector({
           </div>
           <div className="review-focus-footer">
             <div className="next-step">
-              <small>ON YOUR NEXT CLICK</small>
+              <small>UP NEXT</small>
               <span>{next}</span>
             </div>
             <div>
@@ -6360,15 +6817,17 @@ function ActionDirector({
                 className="secondary-button"
                 onClick={() => setCollapsedId(review.id)}
               >
-                View table
+                View table <kbd aria-hidden="true">Esc</kbd>
               </button>
               <button
                 ref={focusButton}
                 data-proceed
                 className="primary-button"
+                onKeyDown={ignoreRepeat}
                 onClick={() => send({ type: "PROCEED" })}
               >
-                Proceed <ArrowRight size={20} />
+                Proceed <kbd aria-hidden="true">Enter</kbd>
+                <ArrowRight size={20} />
               </button>
             </div>
           </div>
@@ -7891,6 +8350,41 @@ function AttachedCards({
     </div>
   );
 }
+function JournalButton({
+  entries,
+  report = false,
+}: {
+  entries: GameState["log"];
+  report?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const label = report ? "Review mission journal" : "Open mission journal";
+  return (
+    <>
+      <button
+        className="journal-button"
+        title={label}
+        aria-label={label}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <BookOpen size={17} weight="bold" />
+        <span>{report ? "Mission journal" : "Journal"}</span>
+      </button>
+      {open && (
+        <Modal
+          title="Mission journal"
+          eyebrow="MISSION COMMS"
+          className="journal-modal"
+          onClose={() => setOpen(false)}
+        >
+          <MissionJournal entries={entries} />
+        </Modal>
+      )}
+    </>
+  );
+}
+
 function Tabletop({
   game,
   saveLabel,
@@ -7988,7 +8482,20 @@ function Tabletop({
   const [handFilter, setHandFilter] = useState<"all" | "playable">("all");
   const [resourceHelp, setResourceHelp] = useState(false);
   const combat = attackContext(game);
-  const hand = handOptions(s);
+  // Count the same symbols shown on the cards, even when the hand is
+  // filtered. The payment window still evaluates target-specific resources.
+  const hand = handOptions(s).map((entry) => ({
+    ...entry,
+    symbols: resourcesFor(s, entry.piece),
+  }));
+  const symbolCounts: Record<Resource, number> = {
+    energy: 0,
+    mental: 0,
+    physical: 0,
+    wild: 0,
+  };
+  for (const { symbols } of hand)
+    for (const symbol of symbols) symbolCounts[symbol]++;
   const playableHand = hand.filter((entry) => !entry.reason);
   const visibleHand = handFilter === "playable" ? playableHand : hand;
   const scientistPlays = playableHand.filter((entry) => entry.cost > 0);
@@ -8006,9 +8513,22 @@ function Tabletop({
     null,
   );
   const logRef = useRef<HTMLDivElement>(null);
+  // The engine caps history at 350 entries, so its length eventually stops
+  // changing even as new actions arrive. Reopening the log also needs a sync.
+  const latestEntry = s.log.at(-1)?.id;
   useEffect(() => {
-    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [s.log.length]);
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [latestEntry, logOpen]);
+  useEffect(() => {
+    const log = logRef.current;
+    if (!log) return;
+    const resize = new ResizeObserver(() => {
+      log.scrollTop = log.scrollHeight;
+    });
+    resize.observe(log);
+    return () => resize.disconnect();
+  }, [logOpen]);
   useEffect(() => {
     // Warm the browser cache for the cards this hero is about to look at.
     const codes = new Set([
@@ -11514,10 +12034,22 @@ function Tabletop({
                     disabled={!acting || !!recoverReason}
                     onClick={() => send({ type: "BASIC", action: "recover" })}
                   >
-                    <Heart size={20} />
-                    <span>
-                      Recover <b>{stats.recover}</b>
+                    <span className="action-emblem">
+                      <Heart size={20} weight="fill" />
                     </span>
+                    <span className="action-copy">
+                      Recover
+                      <small>
+                        {s.player.exhausted
+                          ? "Exhausted"
+                          : recoverReason && s.player.hp >= maxHP(s)
+                            ? "Full health"
+                            : recoverReason
+                              ? "Unavailable"
+                              : "Heal damage"}
+                      </small>
+                    </span>
+                    <b className="action-value">{stats.recover}</b>
                   </button>
                 )}
               </div>
@@ -11559,21 +12091,45 @@ function Tabletop({
             <section className="hand-section">
               <div className="zone-label">
                 <span>
-                  YOUR HAND <b>{s.player.hand.length}</b>
+                  <Cards size={17} weight="fill" /> YOUR HAND
                 </span>
-                <span>
-                  Select a card to read or play{" "}
-                  <button
-                    className="icon-button"
-                    aria-label="Open rules"
-                    onClick={onHelp}
-                  >
-                    <Info size={14} />
-                  </button>
-                </span>
+                <button
+                  className="icon-button"
+                  aria-label="Open rules"
+                  title="How to play"
+                  onClick={onHelp}
+                >
+                  <Info size={16} />
+                </button>
+              </div>
+              <div
+                className="hand-symbols"
+                role="group"
+                aria-label="Resource symbols on all cards in hand"
+                title="Symbols on all cards in hand. A card cannot pay for itself. Some resources depend on the card you play."
+              >
+                {(Object.keys(symbolCounts) as Resource[]).map((type) => {
+                  const Icon = resIcon[type];
+                  return (
+                    <span
+                      key={type}
+                      role="img"
+                      aria-label={`${symbolCounts[type]} ${type}`}
+                    >
+                      <span className={`resource ${type}`}>
+                        <Icon size={12} weight="fill" />
+                      </span>
+                      {symbolCounts[type]}
+                    </span>
+                  );
+                })}
               </div>
               <div className="hand-tools">
-                <div className="hand-filter" aria-label="Filter hand">
+                <div
+                  className="hand-filter"
+                  role="group"
+                  aria-label="Filter hand"
+                >
                   <button
                     className={handFilter === "all" ? "selected" : ""}
                     aria-pressed={handFilter === "all"}
@@ -11589,15 +12145,11 @@ function Tabletop({
                     Ready to play <b>{playableHand.length}</b>
                   </button>
                 </div>
-                <span>
-                  <Lightning size={15} /> Other cards in hand can pay resource
-                  costs.
-                </span>
               </div>
               <div className="hand-layout">
                 <div className="hand-cards">
                   {visibleHand.map(
-                    ({ piece: p, reason: disabled, cost }, i) => {
+                    ({ piece: p, reason: disabled, cost, symbols }, i) => {
                       return (
                         <div
                           className={`hand-slot ${!disabled ? "playable" : ""}`}
@@ -11610,12 +12162,39 @@ function Tabletop({
                         >
                           <button
                             className={`hand-card ${!disabled ? "playable" : ""}`}
+                            aria-keyshortcuts="ArrowLeft ArrowRight Home End"
+                            onKeyDown={(event) => {
+                              if (
+                                event.altKey ||
+                                event.ctrlKey ||
+                                event.metaKey ||
+                                event.shiftKey
+                              )
+                                return;
+                              const next = {
+                                ArrowRight: i + 1,
+                                ArrowLeft: i - 1,
+                                Home: 0,
+                                End: visibleHand.length - 1,
+                              }[event.key];
+                              if (next === undefined) return;
+                              event.preventDefault();
+                              event.currentTarget
+                                .closest(".hand-cards")
+                                ?.querySelectorAll<HTMLButtonElement>(
+                                  ".hand-card",
+                                )
+                                [next]?.focus();
+                            }}
                             onClick={() =>
                               inspect({
                                 code: p.code,
                                 piece: p,
                                 hand: true,
                                 playerId: s.activePlayerId,
+                                visibleIds: visibleHand.map(
+                                  ({ piece }) => piece.id,
+                                ),
                               })
                             }
                             aria-label={`Inspect ${card(p).name}`}
@@ -11626,7 +12205,7 @@ function Tabletop({
                               {card(p).name}
                             </span>
                             <span className="hand-card-footer">
-                              <ResourceIcons items={resourcesFor(s, p)} />
+                              <ResourceIcons items={symbols} />
                               {!disabled ? (
                                 <span className="hand-card-cost">
                                   COST {cost}
@@ -11702,7 +12281,7 @@ function Tabletop({
                 <span>
                   <ListBullets size={17} /> MISSION COMMS
                 </span>
-                <span className="live-dot" />
+                <JournalButton entries={s.log} />
               </div>
               <div
                 className="log-entries"
@@ -11726,25 +12305,46 @@ function Tabletop({
                   </div>
                 ))}
               </div>
-              <div className="log-footer">
-                <ShieldCheck size={14} /> {saveLabel}
-              </div>
+              {game.review && (
+                <div className="log-footer">
+                  <ShieldCheck size={14} /> {saveLabel}
+                </div>
+              )}
             </section>
           )}
         </aside>
       </div>
       <nav className="table-jumps" aria-label="Table shortcuts">
         <button onClick={() => jumpToRegion("table-villain")}>
-          <Skull weight="fill" /> Villain
+          <span>
+            <Skull weight="fill" />
+            {!s.towerDefense &&
+              !s.sinisterSix &&
+              !s.horsemen &&
+              !s.wreckingCrew &&
+              !s.kang?.areas && <b>{helaWounded(s) ? "∞" : s.villain.hp} HP</b>}
+          </span>
+          Villain
         </button>
         <button onClick={() => jumpToRegion("table-hero")}>
-          <Shield weight="fill" /> Hero
+          <span>
+            <Shield weight="fill" /> <b>{s.player.hp} HP</b>
+          </span>
+          Hero
         </button>
         <button onClick={() => jumpToRegion("table-hand")}>
-          <Cards weight="fill" /> Hand ({s.player.hand.length})
+          <span>
+            <Cards weight="fill" />
+            {canUseAction && <b>{playableHand.length} ready</b>}
+          </span>
+          Hand ({s.player.hand.length})
         </button>
         <button onClick={() => jumpToRegion("table-director")}>
-          <Lightning weight="fill" /> {game.review ? "Review" : "Actions"}
+          <span>
+            <Lightning weight="fill" />
+            <b>R{String(s.round).padStart(2, "0")}</b>
+          </span>
+          {game.review ? "Review" : "Actions"}
         </button>
       </nav>
       {tableStyleOpen && (
