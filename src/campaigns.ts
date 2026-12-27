@@ -96,6 +96,21 @@ import { COMBINATIONS } from "./game/baron-zemo";
 import { upgradeSave } from "./game/team";
 import type { ActionReview, Aspect, GameState, Pacing } from "./game/types";
 import { readStorage, writeStorage } from "./browser-storage";
+import {
+  applyMojoResult,
+  mojoCampaignSetup,
+  validateMojoLog,
+  type MojoOfficialCampaign,
+  type MojoLaunchChoices,
+} from "./mojo-journal";
+export {
+  mojoCampaignStages,
+  chooseMojoRewards,
+  mojoSources,
+  mojoHealing,
+  type MojoLaunchChoices,
+  type MojoOfficialCampaign,
+} from "./mojo-journal";
 
 export const CAMPAIGNS_KEY = "champions.campaigns.v1";
 export const CAMPAIGN_LIMIT = 10;
@@ -567,6 +582,7 @@ export interface AosLaunchChoices {
   heal?: (string | undefined)[];
 }
 export type OfficialCampaign =
+  | MojoOfficialCampaign
   | RorsOfficialCampaign
   | GmwOfficialCampaign
   | MtsOfficialCampaign
@@ -833,19 +849,9 @@ export function createCampaign(input: {
   stages: CampaignStage[];
   difficulty: "standard" | "expert";
   heroic?: number;
-  /** Play The Rise of Red Skull's, The Galaxy's Most Wanted's or The Mad
-   * Titan's Shadow's official campaign rules. */
+  /** Apply the selected campaign log and setup rules. */
   official?: {
-    id:
-      | "rors"
-      | "gmw"
-      | "mts"
-      | "sm"
-      | "next_evol"
-      | "mut_gen"
-      | "aoa"
-      | "fne"
-      | "aos";
+    id: OfficialCampaign["id"];
     expert: boolean;
   };
   /** Fear No Evil: the first campaign setup's random draw; Agents of
@@ -971,24 +977,32 @@ export function createCampaign(input: {
                           },
                         },
                       }
-                    : input.official
+                    : input.official?.id === "mojo"
                       ? {
                           official: {
-                            id: "rors" as const,
+                            id: "mojo" as const,
                             expert: !!input.official.expert,
-                            log: {
-                              players: input.heroes.map(() => ({
-                                obligations: [],
-                                rescued: [],
-                              })),
-                              experimental: [],
-                              engaged: [],
-                              removedAllies: [],
-                              removed: [],
-                            },
+                            log: { results: [] },
                           },
                         }
-                      : {}),
+                      : input.official
+                        ? {
+                            official: {
+                              id: "rors" as const,
+                              expert: !!input.official.expert,
+                              log: {
+                                players: input.heroes.map(() => ({
+                                  obligations: [],
+                                  rescued: [],
+                                })),
+                                experimental: [],
+                                engaged: [],
+                                removedAllies: [],
+                                removed: [],
+                              },
+                            },
+                          }
+                        : {}),
   };
   validateCampaign(result);
   return result;
@@ -1187,6 +1201,7 @@ export function launchCampaign(
     /** Agents of S.H.I.E.L.D.: the expert campaign's healing secret
      * counters. */
     aos?: AosLaunchChoices;
+    mojo?: MojoLaunchChoices;
     random?: () => number;
   } = {},
 ): Campaign {
@@ -1313,14 +1328,20 @@ export function launchCampaign(
                         options.heal || [],
                         !!options.kreeSupremacy,
                       )
-                    : c.official
-                      ? rorsCampaignSetup(
+                    : c.official?.id === "mojo"
+                      ? mojoCampaignSetup(
                           c,
-                          stage,
                           options.heal || [],
-                          options.random || Math.random,
+                          options.mojo || {},
                         )
-                      : undefined;
+                      : c.official
+                        ? rorsCampaignSetup(
+                            c,
+                            stage,
+                            options.heal || [],
+                            options.random || Math.random,
+                          )
+                        : undefined;
   const game = newGame({
     ...c.heroes[0],
     heroes: structuredClone(c.heroes),
@@ -1393,7 +1414,9 @@ export function recordCampaignGame(
                     ? applyMtsResult(next, game)
                     : next.official.id === "gmw"
                       ? applyGmwResult(next, game)
-                      : applyRorsResult(next, game)
+                      : next.official.id === "mojo"
+                        ? applyMojoResult(next, game)
+                        : applyRorsResult(next, game)
       : next;
   validateCampaign(result);
   return result;
@@ -1939,6 +1962,14 @@ export function chooseRorsRewards(
 function validateOfficialCampaign(c: Campaign) {
   const o = c.official;
   if (o === undefined) return;
+  if (o?.id === "mojo") {
+    requireValue(
+      typeof o.expert === "boolean" && Array.isArray(c.attempts),
+      "Invalid MojoMania journal.",
+    );
+    validateMojoLog(c, o);
+    return;
+  }
   requireValue(
     o &&
       (o.id === "rors" ||

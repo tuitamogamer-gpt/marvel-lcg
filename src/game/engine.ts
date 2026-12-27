@@ -71,6 +71,7 @@ import * as mgc from "./mutgen-campaign.js";
 import * as aoa from "./aoa-campaign.js";
 import * as fnec from "./fne-campaign.js";
 import * as aosc from "./aos-campaign.js";
+import * as mojoc from "./mojo-campaign.js";
 import * as pvp from "./competitive.js";
 import * as techno from "./techno.js";
 import * as fnePack from "./fne-player-pack.js";
@@ -10342,6 +10343,7 @@ export function newGame(config: {
     | mgc.MgcCampaignSetup
     | aoa.AoaCampaignSetup
     | fnec.FneCampaignSetup
+    | mojoc.MojoCampaignSetup
     | aosc.AosCampaignSetup;
 }): GameState {
   const team = config.heroes || [
@@ -11855,6 +11857,13 @@ export function newGame(config: {
     config.campaign?.campaign === "aos" ? config.campaign : undefined,
     zemoPorts,
   );
+  if (config.campaign?.campaign === "mojo")
+    mojoc.prepareMojoCampaign(s, config.campaign, {
+      makePiece,
+      shuffle,
+      dealEncounter,
+      log,
+    });
   log(
     s,
     `${team.length} hero${team.length > 1 ? "es" : ""} vs. ${v.name} · ${difficulty}. Confirm each opening hand.`,
@@ -12021,6 +12030,7 @@ function initialSetup(s: GameState) {
     s,
     ...setup,
     E("stageSetup"),
+    ...mojoc.mojoSetupEffects(s),
     // The Fear No Evil campaign: the chosen scenario's campaign setup.
     ...fnec.fneCampaignScenarioEffects(s),
     // Competitive mode: the resistance team's first hero phase follows the
@@ -37683,6 +37693,19 @@ function resolve(s: GameState, e: Effect) {
           ]),
         ),
       );
+      break;
+    }
+    case "mojoReward":
+      mojoc.putMojoReward(s, e, {
+        canPut: nativeCanPutIntoPlay,
+        put: nativePutIntoPlay,
+        log,
+      });
+      break;
+    case "mojoRewardThreat": {
+      const amount = s.mojoCampaign?.threat;
+      delete s.mojoCampaign;
+      if (amount) add(s, E("threat", { target: "main", amount }));
       break;
     }
     case "openingHands":

@@ -1,3 +1,5 @@
+import { searchText } from "./search.js";
+
 export type PrivateFace = {
   code: string;
   name: string;
@@ -25,20 +27,110 @@ export function listenForCards(callback: () => void) {
   };
 }
 
+export type MissingImage = {
+  code: string;
+  name: string;
+  subname?: string;
+  pack: string;
+};
+
+export function missingImageCsv(missing: MissingImage[]) {
+  const rows = [
+    ["Code", "Name", "Subtitle", "Pack", "Suggested filename"],
+    ...missing.map(({ code, name, subname, pack }) => [
+      code,
+      name,
+      subname || "",
+      pack,
+      code + ".jpg",
+    ]),
+  ];
+  const csv = rows
+    .map((row) =>
+      row.map((cell) => '"' + cell.replaceAll('"', '""') + '"').join(","),
+    )
+    .join("\r\n");
+  return new Blob(["\uFEFF", csv, "\r\n"], { type: "text/csv;charset=utf-8" });
+}
+
+// Only offer exact matches from the current gaps. If two files would fill
+// the same gap, neither wins by file-picker order.
+export function planImageBatch(files: File[], missing: MissingImage[]) {
+  const names = new Map<string, Set<MissingImage>>();
+  for (const card of missing) {
+    const full = [card.name, card.subname].filter(Boolean).join(" ");
+    for (const title of [card.name, full]) {
+      const key = searchText(title);
+      if (!key) continue;
+      if (!names.has(key)) names.set(key, new Set());
+      names.get(key)!.add(card);
+    }
+  }
+  const pending = new Map<MissingImage, File[]>();
+  const skipped: { file: File; reason: string }[] = [];
+  for (const file of files) {
+    const base = /^(.+)\.(webp|png|jpe?g)$/i.exec(file.name)?.[1];
+    if (!base || !file.size || file.size > maxImageBytes) {
+      skipped.push({ file, reason: "Use a JPEG, PNG or WebP up to 5 MB." });
+      continue;
+    }
+    const byCode = missing.find((c) => c.code === base.toLowerCase());
+    const byName = names.get(searchText(base));
+    const card = byCode || (byName?.size === 1 && [...byName][0]);
+    if (!card) {
+      skipped.push({
+        file,
+        reason: byName
+          ? "Ambiguous name. Use the card code."
+          : "No matching missing image.",
+      });
+      continue;
+    }
+    if (!pending.has(card)) pending.set(card, []);
+    pending.get(card)!.push(file);
+  }
+  const matches: { file: File; card: MissingImage }[] = [];
+  for (const [card, candidates] of pending) {
+    if (candidates.length === 1) matches.push({ file: candidates[0], card });
+    else
+      for (const file of candidates)
+        skipped.push({
+          file,
+          reason: "Multiple files for " + card.code + ". Choose one.",
+        });
+  }
+  return { matches, skipped };
+}
+
 export function parseLocalPack(
   data: unknown,
   known: Set<string>,
 ): PrivateFace[] {
-  const obj = data as { cards?: unknown; name?: unknown };
-  const cards = Array.isArray(data) ? data : obj?.cards;
+  const obj = data as {
+    cards?: unknown;
+    name?: unknown;
+    Cards?: unknown;
+    Name?: unknown;
+  };
+  const cards = Array.isArray(data) ? data : (obj?.cards ?? obj?.Cards);
   if (!Array.isArray(cards) || !cards.length || cards.length > 500)
     throw Error("Choose a JSON array of 1 to 500 card faces.");
   const seen = new Set<string>();
   const str = (v: unknown, limit = 170) =>
     typeof v === "string" ? v.trim().slice(0, limit) : "";
   return cards.map((c, i) => {
-    const code = str(c?.code).toLowerCase();
-    const name = str(c?.name);
+    // A single-pack export can store the face code on its printing.
+    // Never guess which printing the owner meant to import.
+    const printings = c?.Printings;
+    const nested = !c?.code && Array.isArray(printings);
+    if (nested && printings.length !== 1)
+      throw Error(
+        "Row " + (i + 1) + " needs one printing or an explicit code.",
+      );
+    const code = str(
+      nested ? printings[0]?.ArtificialId : c?.code,
+    ).toLowerCase();
+    const name = str(c?.name) || str(c?.Name);
     if (!codePattern.test(code) || !name)
       throw Error("Row " + (i + 1) + " needs a valid code and name.");
     if (known.has(code) || seen.has(code))
@@ -47,9 +139,15 @@ export function parseLocalPack(
     return {
       code,
       name,
-      pack: str(c.pack_code) || str(obj?.name) || "My pack",
-      type: str(c.type_code) || "Card",
-      text: str(c.text, 10000)
+      pack: str(c.pack_code) || str(obj?.name) || str(obj?.Name) || "My pack",
+      type: str(c.type_code) || str(c.Type) || "Card",
+      text: (
+        str(c.text, 10000) ||
+        [str(c.Rules, 10000), str(c.Special, 10000)]
+          .filter(Boolean)
+          .join("\n")
+          .slice(0, 10000)
+      )
         .replace(/<br\s*\/?>/gi, "\n")
         .replace(/<[^>]*>/g, ""),
     };
@@ -208,7 +306,16 @@ export async function importLocalFiles(
       throw Error("No missing artwork or private card matches " + f.name + ".");
     if (rows.get(code)?.image)
       throw Error("An image already exists for " + code + ".");
-    await checkImage(f);
+    try {
+      await checkImage(f);
+    } catch (error) {
+      throw Error(
+        f.name +
+          " — " +
+          (error instanceof Error ? error.message : "Invalid image.") +
+          " No files were saved.",
+      );
+    }
     rows.set(code, { ...rows.get(code), code, image: f });
   }
   // All files must validate before the single atomic write.

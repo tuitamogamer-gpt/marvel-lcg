@@ -492,6 +492,7 @@ describe("complete expansion rules inventory", () => {
       "aos",
       "fne",
       "gmw",
+      "mojo",
       "mts",
       "mut_gen",
       "next_evol",
@@ -1765,6 +1766,7 @@ describe("complete expansion rules inventory", () => {
       "aos",
       "fne",
       "gmw",
+      "mojo",
       "mts",
       "mut_gen",
       "next_evol",
@@ -2075,6 +2077,7 @@ describe("complete expansion rules inventory", () => {
       "aos",
       "fne",
       "gmw",
+      "mojo",
       "mts",
       "mut_gen",
       "next_evol",
@@ -2241,6 +2244,7 @@ describe("complete expansion rules inventory", () => {
       "aos",
       "fne",
       "gmw",
+      "mojo",
       "mts",
       "mut_gen",
       "next_evol",
@@ -2330,6 +2334,7 @@ describe("complete expansion rules inventory", () => {
       "aos",
       "fne",
       "gmw",
+      "mojo",
       "mts",
       "mut_gen",
       "next_evol",
@@ -2382,7 +2387,7 @@ describe("complete expansion rules inventory", () => {
   });
 
   it("pins data and runtime hashes so the checked inventory cannot silently drift", () => {
-    expect(Object.keys(inventory.sourceHashes)).toHaveLength(209);
+    expect(Object.keys(inventory.sourceHashes)).toHaveLength(211);
     for (const [file, expected] of Object.entries(inventory.sourceHashes)) {
       const actual = createHash("sha256")
         .update(
@@ -2631,8 +2636,8 @@ describe("complete expansion rules inventory", () => {
     expect(inventory.summary.types.environment).toBe(108);
     expect(inventory.summary.types.player_side_scheme).toBe(40);
     expect(inventory.summary.types.leader).toBe(24);
-    expect(inventory.campaignProducts).toHaveLength(9);
-    // Every story product's official campaign rules are implemented: The
+    expect(inventory.campaignProducts).toHaveLength(10);
+    // The nine story campaigns and MojoMania are implemented: The
     // Rise of Red Skull, The Galaxy's Most Wanted, The Mad Titan's Shadow,
     // Sinister Motives, NeXt Evolution, Mutant Genesis, Age of Apocalypse,
     // Agents of S.H.I.E.L.D. and Fear No Evil.

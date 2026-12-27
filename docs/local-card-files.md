@@ -32,7 +32,13 @@ Use an array of cards, or a JSON object with a pack name and a cards array. This
 
 Every entry needs a unique code and name. Codes use 1–40 letters, numbers, underscores or hyphens, starting with a letter or number. Uppercase and lowercase versions count as one code. Optional fields include `type_code`, `pack_code` and `text`. Rules are displayed as plain text. Give each side of a double-sided card its own code. The browser ignores remote images, HTML formatting and scripts. These entries are for reading and cannot change the rules, deck validation or online games.
 
+Single-pack JSON exports may also have a top-level `Name` and `Cards` array. Each face can use `Name`, `Type`, `Rules` and `Special`. A face without a `code` needs exactly one entry in `Printings` with an `ArtificialId`. Select one printing or provide an explicit code for an ambiguous row. The same limits, duplicate checks and plain-text treatment apply.
+
 ## Images
+
+**Download list (CSV)** exports all remaining gaps on this device with codes, titles, subtitles, packs and suggested filenames. The initial list has 13 Elektra and 10 Iron Fist faces. It shrinks as you save images.
+
+In **Missing images**, use **Choose images** to match a batch by code, name or name with subtitle. Check each match before choosing **Save**. A filename that could match several entries needs a code. If two files match the same card, select just one. A corrupt image stops the save so you can correct the batch and try again.
 
 Use a matching filename such as `demo01.png`. For built-in cards with missing art, expand **Missing images** and search by card name, pack or code. Select the code to copy it for batch filenames, or use **Add image** beside a card to choose a picture with any filename. On small screens this button shows a picture icon. A successful import fills the placeholder wherever that card appears in this browser. Use a file you own or have permission to use.
 

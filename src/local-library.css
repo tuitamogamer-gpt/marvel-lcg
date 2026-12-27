@@ -120,6 +120,30 @@
 .missing-images > p {
   margin: 0;
 }
+.local-batch-actions {
+  padding: 10px 0 4px;
+}
+.local-batch {
+  background: #edf4f6;
+  border-left: 3px solid #215369;
+  padding: 5px 12px;
+  margin: 10px 0;
+}
+.local-batch ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  max-height: min(32vh, 270px);
+  font-size: 14px;
+}
+.local-batch li {
+  padding: 5px 0;
+  border-top: 1px solid #bcc1c5;
+}
+.local-skipped {
+  color: #911823;
+}
 .local-gaps,
 .private-faces {
   max-height: min(45vh, 400px);
@@ -189,6 +213,9 @@
   }
   .local-actions button:first-child {
     grid-column: 1 / -1;
+  }
+  .local-batch-actions {
+    grid-template-columns: 1fr;
   }
   .local-actions button {
     padding: 5px 6px;

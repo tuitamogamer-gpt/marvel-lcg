@@ -1,5 +1,13 @@
 Original prompt: I want to create fully playable and scripted Marvel Champions LCG. Check if there is API for cards and start building it. It need to be very beautiful designed and functional. Start with core set.
 
+## MojoMania, source starters and personal card files — 2026-12-27
+
+- Connected the three existing MojoMania scenarios with genre selection, Longshot, support and upgrade rewards, setup threat, optional expert health and a saved journal. The inventory includes ten campaign modes. Card and product totals are unchanged.
+- Fixed source deck setup for Wonder Man and Jessica Jones. All 71 original starter lists pass the launch checks.
+- Added a CSV checklist, per-pack totals and a batch review for personal artwork. Single-pack JSON files can also use a printing code per face. The private library displays reference material only.
+- Ran the TypeScript and production build, native API entry, 668 targeted tests across 24 files, and browser checks covering the campaign, mobile layout and local file handling. The campaign browser check uses a simulated final decision for each victory. The full mission matrix was not run.
+- Outstanding content requires supplied materials for Shadowland and the 13 Elektra and 10 Iron Fist scans. No deployment was made.
+
 ## Card comparison, opening hands and co-op controls — 2026-12-26
 
 - Card library keeps two selected cards across searches, filters and pages. Compare printed values and rules, hide matching rows and open either card for a closer look. The 23 unscanned faces now show text and printed values. Use the Text only filter to find them. The hero catalog correctly loads the original Elektra and Hercules starters with their separate sets.

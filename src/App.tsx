@@ -20,6 +20,7 @@ import {
   CAMPAIGN_LIMIT,
   addCampaignDeckCard,
   campaignStage,
+  chooseMojoRewards,
   chooseRorsRewards,
   chooseSmReward,
   createCampaign,
@@ -34,6 +35,8 @@ import {
   type Campaign,
   type CampaignStage,
   type CampaignLibrary,
+  type OfficialCampaign,
+  type MojoLaunchChoices,
   type MgcLaunchChoices,
   type AoaLaunchChoices,
   type FneLaunchChoices,
@@ -2294,19 +2297,7 @@ export default function App() {
   function addCampaign(
     name: string,
     stages: CampaignStage[],
-    official?: {
-      id:
-        | "rors"
-        | "gmw"
-        | "mts"
-        | "sm"
-        | "next_evol"
-        | "mut_gen"
-        | "aoa"
-        | "fne"
-        | "aos";
-      expert: boolean;
-    },
+    official?: Pick<OfficialCampaign, "id" | "expert">,
   ) {
     if (campaignLibrary.warning) throw Error(campaignLibrary.warning);
     if (campaignsRef.current.length >= CAMPAIGN_LIMIT)
@@ -2365,6 +2356,7 @@ export default function App() {
     aoa?: AoaLaunchChoices,
     fne?: FneLaunchChoices,
     aos?: AosLaunchChoices,
+    mojo?: MojoLaunchChoices,
   ) {
     const c = campaignsRef.current.find((c) => c.id === id);
     if (!c || campaignLibrary.warning) return;
@@ -2420,6 +2412,7 @@ export default function App() {
               aoa,
               fne,
               aos,
+              mojo,
             });
       saveCampaignLibrary(
         campaignsRef.current.map((entry) => (entry.id === id ? next : entry)),
@@ -2718,6 +2711,16 @@ export default function App() {
           onCreate={addCampaign}
           onImport={importCampaigns}
           onOpen={openCampaign}
+          onMojoRewards={(id, choices) => {
+            const c = campaignsRef.current.find((entry) => entry.id === id);
+            if (!c) return;
+            const next = chooseMojoRewards(c, choices);
+            saveCampaignLibrary(
+              campaignsRef.current.map((entry) =>
+                entry.id === id ? next : entry,
+              ),
+            );
+          }}
           onRewards={(id, choices) => {
             const c = campaignsRef.current.find((entry) => entry.id === id);
             if (!c) return;

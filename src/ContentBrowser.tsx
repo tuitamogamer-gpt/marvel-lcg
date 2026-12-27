@@ -25,6 +25,7 @@ import {
   heroStarterAspects,
   heroSetupCards,
   heroSupplementaryCards,
+  isPermanent,
 } from "./game/hero-runtime";
 import {
   CATALOG_HEROES,
@@ -412,19 +413,11 @@ export function ContentBrowser({
         ([code, count]) => deck?.supplementaryCards?.[code] === count,
       ));
   const deckSize = deck?.deckSize ?? codes.length - setupCount;
-  const deckAspect =
-    ASPECTS.find((aspect) => aspect.id === deck?.aspect)?.id ||
-    ([
-      "spider_woman",
-      "gam",
-      "warlock",
-      "cyclops",
-      "cable",
-      "maria_hill",
-    ].includes(hero.id) && deck?.aspect === "multi"
-      ? ASPECTS.find((aspect) => aspect.id === heroStarterAspects(hero.id)[0])
-          ?.id
-      : undefined);
+  // Mixed lists can include off-aspect exceptions. Use the same primary
+  // aspect as mission setup, then validate the entire printed list.
+  const primaryAspect =
+    deck?.aspect === "multi" ? heroStarterAspects(hero.id)[0] : deck?.aspect;
+  const deckAspect = ASPECTS.find((aspect) => aspect.id === primaryAspect)?.id;
   const validationErrors =
     hero.automated && deck && deckAspect
       ? deckErrors(hero.id, deckAspect, codes)
@@ -433,19 +426,12 @@ export function ContentBrowser({
   const nativeSetup = heroSetupCards(hero.id);
   const setupReady =
     !setupCount ||
-    ([
-      "spectrum",
-      "vision",
-      "shadowcat",
-      "phoenix",
-      "wolverine",
-      "psylocke",
-      "x23",
-      "nick_fury",
-    ].includes(hero.id) &&
-      Object.entries(deck?.setupCards || {}).every(
-        ([code, count]) => nativeSetup[code] === count,
-      ) &&
+    (Object.entries(deck?.setupCards || {}).every(
+      ([code, count]) =>
+        nativeSetup[code] === count &&
+        deck.cards[code] === count &&
+        isPermanent(card(code)),
+    ) &&
       Object.entries(nativeSetup).every(
         ([code, count]) => deck?.setupCards?.[code] === count,
       ));

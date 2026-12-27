@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { CityScene } from "./CityScene";
-import { HEROES, VILLAINS, card, scenarioModules } from "./game/cards";
+import { HEROES, MODULES, VILLAINS, card, scenarioModules } from "./game/cards";
 import {
   AOA_CAMPAIGN_VILLAINS,
   AOS_CAMPAIGN_VILLAINS,
@@ -38,6 +38,9 @@ import {
   mgcRemainingUpgrades,
   mgcRoleCardOptions,
   mgcUpgradesEarned,
+  mojoCampaignStages,
+  mojoHealing,
+  mojoSources,
   mtsHealing,
   necForcedScheme,
   necHealing,
@@ -78,8 +81,10 @@ import type {
   GmwOfficialCampaign,
   MgcLaunchChoices,
   MgcOfficialCampaign,
+  MojoLaunchChoices,
   MtsOfficialCampaign,
   NecOfficialCampaign,
+  OfficialCampaign,
   RorsOfficialCampaign,
   SmOfficialCampaign,
 } from "./campaigns";
@@ -97,6 +102,7 @@ import {
 } from "./game/fne-campaign";
 import { UNDERLINGS } from "./game/fear-no-evil";
 import { AOS_BOARD_MEMBERS } from "./game/aos-campaign";
+import { MOJO_GENRE_SETS } from "./game/mojo-genres";
 import { COMBINATIONS, MEANS, MOTIVES } from "./game/baron-zemo";
 import { readStorage } from "./browser-storage";
 import "./campaigns.css";
@@ -121,17 +127,7 @@ const CONDITION_HINTS: Record<string, string> = {
   "04162a": "+4 hit points, +1 REC",
 };
 type RewardChoices = Record<number, string | boolean | null>;
-type CampaignRules =
-  | "custom"
-  | "rors"
-  | "gmw"
-  | "mts"
-  | "sm"
-  | "next_evol"
-  | "mut_gen"
-  | "aoa"
-  | "fne"
-  | "aos";
+type CampaignRules = "custom" | OfficialCampaign["id"];
 const OFFICIAL_NAMES = {
   rors: "The Rise of Red Skull",
   gmw: "The Galaxy's Most Wanted",
@@ -142,6 +138,7 @@ const OFFICIAL_NAMES = {
   aoa: "Age of Apocalypse",
   fne: "Fear No Evil",
   aos: "Agents of S.H.I.E.L.D.",
+  mojo: "MojoMania",
 } as const;
 const scenarioName = (id: string) =>
   VILLAINS.find((v) => v.id === id)?.name || id;
@@ -1522,6 +1519,318 @@ function RorsDeckCard({
   );
 }
 
+// The first six slots use all six genres. Only the extra slots for Mojo
+// can repeat genres that appeared in the first two scenarios.
+function fitMojoRoute(stages: CampaignStage[], teamSize: number) {
+  const [magog, spiral, mojo] = stages;
+  const modules = [
+    ...new Set([...mojo.modules, ...magog.modules, ...spiral.modules]),
+  ];
+  return [magog, spiral, { ...mojo, modules: modules.slice(0, teamSize + 1) }];
+}
+
+function swapMojoGenre(
+  stages: CampaignStage[],
+  index: number,
+  slot: number,
+  next: string,
+) {
+  const previous = stages[index].modules[slot];
+  const repeat = index === 2 && slot >= 2;
+  return stages.map((stage, i) => ({
+    ...stage,
+    modules: stage.modules.map((id) => {
+      if (repeat && i !== 2) return id;
+      return id === next ? previous : id === previous ? next : id;
+    }),
+  }));
+}
+
+function MojoCampaignLog({ c }: { c: Campaign }) {
+  const o = c.official;
+  if (o?.id !== "mojo") return null;
+  const wins = campaignStage(c);
+  return (
+    <details className="campaign-log" open>
+      <summary>Campaign log</summary>
+      {!wins && (
+        <p>
+          Longshot starts in the encounter deck. Win to record used genres and
+          rewards.
+        </p>
+      )}
+      {c.stages.slice(0, wins).map((s, i) => {
+        const result = o.log.results[i];
+        return (
+          <dl key={s.villainId} className="campaign-log-facts">
+            <dt>
+              <strong>{scenarioName(s.villainId)}</strong>
+            </dt>
+            <dd>
+              {s.modules
+                .map((id) => MODULES.find((m) => m.id === id)?.name)
+                .join(", ")}
+            </dd>
+            {result && (
+              <>
+                <dt>Longshot</dt>
+                <dd>
+                  {result.longshot
+                    ? "Available at next setup"
+                    : "Returns to the encounter deck"}
+                </dd>
+                {result.players.map((p, seat) => (
+                  <Fragment key={seat}>
+                    <dt>{heroName(c.heroes[seat].heroId)}</dt>
+                    <dd>
+                      {p.reward
+                        ? cardName(p.reward)
+                        : o.pending &&
+                            i === o.log.results.length - 1 &&
+                            p.eligible.length
+                          ? "Choose a reward"
+                          : "No reward"}
+                      {o.expert && p.hp !== undefined && ` · ${p.hp} HP`}
+                    </dd>
+                  </Fragment>
+                ))}
+              </>
+            )}
+          </dl>
+        );
+      })}
+    </details>
+  );
+}
+
+function MojoRewards({
+  c,
+  onRewards,
+}: {
+  c: Campaign;
+  onRewards: (id: string, choices: (string | null)[]) => void;
+}) {
+  const [choices, setChoices] = useState<(string | null)[]>(() =>
+    c.heroes.map(() => null),
+  );
+  const [error, setError] = useState("");
+  const o = c.official;
+  if (o?.id !== "mojo" || !o.pending) return null;
+  const result = o.log.results.at(-1)!;
+  return (
+    <form
+      className="campaign-rewards"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setError("");
+        try {
+          onRewards(c.id, choices);
+        } catch (e) {
+          setError(
+            e instanceof Error ? e.message : "Unable to record these rewards.",
+          );
+        }
+      }}
+    >
+      <h4>
+        Victory over{" "}
+        {scenarioName(c.stages[o.log.results.length - 1].villainId)}
+      </h4>
+      <p>
+        Each hero may record one support or upgrade costing up to {result.limit}
+        . At a later setup, put it into play by adding threat equal to its cost.
+      </p>
+      {result.players.map((p, i) => {
+        if (!p.eligible.length) return null;
+        const hero = heroName(c.heroes[i].heroId);
+        return (
+          <label key={i} className="campaign-field">
+            {hero}
+            <select
+              aria-label={`${hero} reward`}
+              value={choices[i] || ""}
+              onChange={(e) =>
+                setChoices(
+                  choices.map((code, seat) =>
+                    seat === i ? e.target.value || null : code,
+                  ),
+                )
+              }
+            >
+              <option value="">No reward</option>
+              {p.eligible.map((code) => (
+                <option key={code} value={code}>
+                  {cardName(code)} · cost {card(code).cost ?? 0}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      })}
+      <button className="primary-button">Record in the campaign log</button>
+      {error && (
+        <p className="campaign-error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+/** A deck update can remove a copy already selected for a reward. */
+function fitMojoChoices(
+  c: Campaign,
+  previous?: MojoLaunchChoices,
+): MojoLaunchChoices {
+  if (!previous || c.official?.id !== "mojo") return {};
+  const cards: NonNullable<MojoLaunchChoices["cards"]> = [];
+  for (const row of previous.cards || []) {
+    if (mojoSources(c, row.seat, row.result, cards).includes(row.from))
+      cards.push(row);
+  }
+  const longshot = c.official.log.results.at(-1)?.longshot
+    ? previous.longshot
+    : undefined;
+  return { cards, longshot };
+}
+
+function MojoSetup({
+  c,
+  choices,
+  onChange,
+  heal,
+  onHeal,
+}: {
+  c: Campaign;
+  choices: MojoLaunchChoices;
+  onChange: (choices: MojoLaunchChoices) => void;
+  heal: boolean[];
+  onHeal: (heal: boolean[]) => void;
+}) {
+  const o = c.official;
+  if (o?.id !== "mojo") return null;
+  const results = o.log.results;
+  const last = results.at(-1);
+  const cards = choices.cards || [];
+  const healing = c.heroes.map((_, seat) => mojoHealing(c, seat));
+  const rewards = results.flatMap((r, result) =>
+    r.players.flatMap(({ reward }, seat) =>
+      reward ? [{ reward, seat, result }] : [],
+    ),
+  );
+  if (
+    !last ||
+    (!last.longshot && !rewards.length && healing.every((h) => h === "none"))
+  )
+    return null;
+  const threat = cards.reduce(
+    (sum, { seat, result }) =>
+      sum + (card(results[result].players[seat].reward!).cost ?? 0),
+    0,
+  );
+  return (
+    <fieldset className="campaign-heal">
+      <legend>Before the next scenario</legend>
+      {last.longshot && (
+        <label className="campaign-field">
+          Longshot controller
+          <select
+            value={choices.longshot ?? ""}
+            aria-label="Longshot controller"
+            onChange={(e) =>
+              onChange({
+                ...choices,
+                longshot:
+                  e.target.value === "" ? undefined : Number(e.target.value),
+              })
+            }
+          >
+            <option value="">Shuffle into the encounter deck</option>
+            {c.heroes.map((h, i) => (
+              <option key={i} value={i}>
+                {heroName(h.heroId)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {rewards.length > 0 && (
+        <p>
+          Choose a deck for each reward. After mulligans, only cards still in
+          that deck with a legal target enter play and add threat.
+        </p>
+      )}
+      {rewards.map(({ reward, seat, result }) => {
+        const hero = heroName(c.heroes[seat].heroId);
+        const scenario = scenarioName(c.stages[result].villainId);
+        const otherCards = cards.filter(
+          (row) => row.seat !== seat || row.result !== result,
+        );
+        const sources = mojoSources(c, seat, result, otherCards);
+        const source = cards.find(
+          (row) => row.seat === seat && row.result === result,
+        );
+        return (
+          <label className="campaign-field" key={`${seat}-${result}`}>
+            {hero} · {scenario} · {cardName(reward)} (+{card(reward).cost ?? 0}{" "}
+            threat)
+            <select
+              aria-label={`${hero} · ${scenario} reward deck`}
+              value={source?.from ?? ""}
+              disabled={!sources.length}
+              onChange={(e) =>
+                onChange({
+                  ...choices,
+                  cards:
+                    e.target.value === ""
+                      ? otherCards
+                      : [
+                          ...otherCards,
+                          { seat, result, from: Number(e.target.value) },
+                        ],
+                })
+              }
+            >
+              <option value="">
+                {sources.length
+                  ? "Skip this reward"
+                  : "No available copy in the current decks"}
+              </option>
+              {sources.map((from) => (
+                <option key={from} value={from}>
+                  {heroName(c.heroes[from].heroId)} deck
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      })}
+      {rewards.length > 0 && (
+        <p role="status">Maximum extra threat on the main scheme · {threat}</p>
+      )}
+      {healing.map((mode, seat) =>
+        mode === "none" ? null : (
+          <label key={seat} className="campaign-import-choice">
+            <input
+              type="checkbox"
+              checked={mode === "required" || !!heal[seat]}
+              disabled={mode === "required"}
+              onChange={(e) => {
+                const next = [...heal];
+                next[seat] = e.target.checked;
+                onHeal(next);
+              }}
+            />
+            {heroName(c.heroes[seat].heroId)} · Take one facedown encounter card
+            to heal to full
+            {mode === "required" ? " (defeated in the last scenario)" : ""}
+          </label>
+        ),
+      )}
+    </fieldset>
+  );
+}
+
 export function Campaigns({
   campaigns,
   teamLabel,
@@ -1535,6 +1844,7 @@ export function Campaigns({
   onBack,
   onImport,
   onRewards,
+  onMojoRewards,
   onDeckCard,
   onUpdateDecks,
   onBuyMarket,
@@ -1550,19 +1860,7 @@ export function Campaigns({
   onCreate: (
     name: string,
     stages: CampaignStage[],
-    official?: {
-      id:
-        | "rors"
-        | "gmw"
-        | "mts"
-        | "sm"
-        | "next_evol"
-        | "mut_gen"
-        | "aoa"
-        | "fne"
-        | "aos";
-      expert: boolean;
-    },
+    official?: Pick<OfficialCampaign, "id" | "expert">,
   ) => boolean;
   onOpen: (
     id: string,
@@ -1573,10 +1871,12 @@ export function Campaigns({
     aoa?: AoaLaunchChoices,
     fne?: FneLaunchChoices,
     aos?: AosLaunchChoices,
+    mojo?: MojoLaunchChoices,
   ) => Promise<void>;
   onBuyMarket: (id: string, seat: number, code: string) => void;
   onSmReward: (id: string, choice: string | null) => void;
   onRewards: (id: string, choices: RewardChoices) => void;
+  onMojoRewards: (id: string, choices: (string | null)[]) => void;
   onDeckCard: (id: string, seat: number, code: string) => void;
   onUpdateDecks: (id: string) => void;
   onDelete: (id: string) => void;
@@ -1593,6 +1893,7 @@ export function Campaigns({
     ["rhino", "klaw", "ultron"].map(defaultCampaignStage),
   );
   const [rules, setRules] = useState<CampaignRules>("custom");
+  const route = rules === "mojo" ? fitMojoRoute(stages, teamSize) : stages;
   const [expertCampaign, setExpertCampaign] = useState(false);
   const [heal, setHeal] = useState<Record<string, boolean[]>>({});
   const [kree, setKree] = useState<Record<string, boolean>>({});
@@ -1608,6 +1909,9 @@ export function Campaigns({
   >({});
   const [aosChoices, setAosChoices] = useState<
     Record<string, AosLaunchChoices>
+  >({});
+  const [mojoChoices, setMojoChoices] = useState<
+    Record<string, MojoLaunchChoices>
   >({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1684,7 +1988,7 @@ export function Campaigns({
                 if (
                   onCreate(
                     name,
-                    stages,
+                    route,
                     rules !== "custom"
                       ? { id: rules, expert: expertCampaign }
                       : undefined,
@@ -1716,6 +2020,7 @@ export function Campaigns({
                 onChange={(e) => {
                   const value = e.target.value as CampaignRules;
                   setRules(value);
+                  if (value === "mojo") setStages(mojoCampaignStages(teamSize));
                   if (value === "rors")
                     setStages(RORS_CAMPAIGN_VILLAINS.map(defaultCampaignStage));
                   if (value === "gmw")
@@ -1768,8 +2073,28 @@ export function Campaigns({
                 <option value="aos">
                   Agents of S.H.I.E.L.D. · official campaign
                 </option>
+                <option value="mojo">MojoMania · official campaign</option>
               </select>
             </label>
+            {rules === "mojo" && (
+              <>
+                <p>
+                  Choose the order of all six genres. Changing a genre swaps it
+                  with its previous slot.
+                  {teamSize > 1 &&
+                    " Choose a returning genre for each extra hero in the finale."}
+                </p>
+                <label className="campaign-import-choice">
+                  <input
+                    type="checkbox"
+                    checked={expertCampaign}
+                    onChange={(e) => setExpertCampaign(e.target.checked)}
+                  />
+                  Expert campaign · Keep your remaining hit points between
+                  missions or take one facedown encounter card to heal to full.
+                </label>
+              </>
+            )}
             {rules === "rors" && (
               <label className="campaign-import-choice">
                 <input
@@ -1913,7 +2238,7 @@ export function Campaigns({
               </select>
             </label>
             <ol className="campaign-stage-editor">
-              {stages.map((stage, i) => (
+              {route.map((stage, i) => (
                 <li key={i}>
                   <label className="campaign-field">
                     Mission {i + 1}
@@ -1940,6 +2265,12 @@ export function Campaigns({
                           aria-label={`Mission ${i + 1} modular set ${slot + 1}`}
                           value={id}
                           onChange={(e) => {
+                            if (rules === "mojo") {
+                              setStages(
+                                swapMojoGenre(route, i, slot, e.target.value),
+                              );
+                              return;
+                            }
                             const modules = [...shown];
                             const other = modules.indexOf(e.target.value);
                             if (other >= 0) modules[other] = modules[slot];
@@ -1948,6 +2279,18 @@ export function Campaigns({
                           }}
                         >
                           {scenarioModules(stage.villainId)
+                            .filter(
+                              (m) =>
+                                rules !== "mojo" ||
+                                (i === 2 && slot >= 2
+                                  ? [
+                                      ...route[0].modules,
+                                      ...route[1].modules,
+                                    ].includes(m.id)
+                                  : MOJO_GENRE_SETS.some(
+                                      (genre) => genre === m.id,
+                                    )),
+                            )
                             .filter(
                               (m) =>
                                 rules !== "sm" ||
@@ -2188,6 +2531,10 @@ export function Campaigns({
             const aoac = official?.id === "aoa";
             const fnec = official?.id === "fne";
             const aosc = official?.id === "aos";
+            const mojo = official?.id === "mojo";
+            const mojoPending = mojo && !!official.pending;
+            const mojoKey = `${c.id}:${c.attempts.length}`;
+            const mojoChoice = fitMojoChoices(c, mojoChoices[mojoKey]);
             const aosChoice = aosChoices[c.id] || {};
             const aosMissing =
               aosc &&
@@ -2232,13 +2579,14 @@ export function Campaigns({
             const healing = c.heroes.map((_, i) => rorsHealing(c, i));
             const gmwHeal = c.heroes.map((_, i) => gmwHealing(c, i));
             const mtsHeal = c.heroes.map((_, i) => mtsHealing(c, i));
-            const chosen = heal[c.id] || [];
+            const chosen = heal[mojo ? mojoKey : c.id] || [];
             const deckCards = c.heroes
               .map((_, i) => i)
               .filter((i) => campaignDeckNeedsCard(c, i));
             const pending = official?.id === "rors" && !!official.pending;
             const waiting =
-              !active && (pending || smPending || deckCards.length > 0);
+              !active &&
+              (pending || smPending || mojoPending || deckCards.length > 0);
             return (
               <article key={c.id} className="campaign-panel">
                 <span className="small-label">
@@ -2261,23 +2609,25 @@ export function Campaigns({
                 )}
                 {official?.status === "won" && (
                   <p role="status">
-                    {aosc
-                      ? "Baron Zemo is defeated and the mole is exposed: the heroes are exonerated and win the campaign!"
-                      : fnec
-                        ? "Kingpin is defeated: his empire crumbles, and the heroes win the campaign!"
-                        : aoac
-                          ? "Protect the Professor is defeated: the heroes save Professor X and win the campaign!"
-                          : mgcc
-                            ? "Magneto is defeated: the heroes win the campaign!"
-                            : nec
-                              ? "Stryfe is defeated: the heroes win the campaign!"
-                              : sm
-                                ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
-                                : mts
-                                  ? "Loki is defeated: the heroes win the campaign!"
-                                  : gmw
-                                    ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
-                                    : "Hydra is defeated: the heroes win the campaign!"}
+                    {mojo
+                      ? "The heroes defeated Mojo and won all three scenarios!"
+                      : aosc
+                        ? "Baron Zemo is defeated and the mole is exposed: the heroes are exonerated and win the campaign!"
+                        : fnec
+                          ? "Kingpin is defeated: his empire crumbles, and the heroes win the campaign!"
+                          : aoac
+                            ? "Protect the Professor is defeated: the heroes save Professor X and win the campaign!"
+                            : mgcc
+                              ? "Magneto is defeated: the heroes win the campaign!"
+                              : nec
+                                ? "Stryfe is defeated: the heroes win the campaign!"
+                                : sm
+                                  ? "Venom Goblin is defeated: the heroes save New York and win the campaign!"
+                                  : mts
+                                    ? "Loki is defeated: the heroes win the campaign!"
+                                    : gmw
+                                      ? "Ronan the Accuser is defeated: the Guardians win the campaign!"
+                                      : "Hydra is defeated: the heroes win the campaign!"}
                   </p>
                 )}
                 {lost && (
@@ -2404,6 +2754,7 @@ export function Campaigns({
                 {aoac && <AoaCampaignLog c={c} />}
                 {fnec && <FneCampaignLog c={c} />}
                 {aosc && <AosCampaignLog c={c} />}
+                {mojo && <MojoCampaignLog c={c} />}
                 {gmw && !active && !complete && (
                   <GmwMarket
                     key={`${c.id}:market:${c.attempts.length}`}
@@ -2414,6 +2765,7 @@ export function Campaigns({
                 {official &&
                   !active &&
                   !complete &&
+                  !mojoPending &&
                   !(gmw && official.expert) && (
                     <DeckUpdate
                       c={c}
@@ -2434,6 +2786,9 @@ export function Campaigns({
                     c={c}
                     onRewards={onRewards}
                   />
+                )}
+                {mojoPending && !active && (
+                  <MojoRewards key={mojoKey} c={c} onRewards={onMojoRewards} />
                 )}
                 {!active &&
                   deckCards.map((seat) => (
@@ -2704,6 +3059,19 @@ export function Campaigns({
                     }
                   />
                 )}
+                {mojo && !active && !complete && !waiting && (
+                  <MojoSetup
+                    c={c}
+                    choices={mojoChoice}
+                    onChange={(next) =>
+                      setMojoChoices((all) => ({ ...all, [mojoKey]: next }))
+                    }
+                    heal={chosen}
+                    onHeal={(next) =>
+                      setHeal((all) => ({ ...all, [mojoKey]: next }))
+                    }
+                  />
+                )}
                 {fnec && !active && !complete && (
                   <FneSetup
                     c={c}
@@ -2823,6 +3191,7 @@ export function Campaigns({
                                 }
                               : undefined,
                             aosc ? aosChoice : undefined,
+                            mojo ? mojoChoice : undefined,
                           );
                         } finally {
                           setBusy(false);

@@ -368,6 +368,8 @@ export interface GameState {
   fneCampaign?: import("./fne-campaign.js").FneCampaignState;
   /** The Agents of S.H.I.E.L.D. campaign's setup for this game. */
   aosCampaign?: import("./aos-campaign.js").AosCampaignState;
+  /** MojoMania choices waiting for the post-mulligan setup step. */
+  mojoCampaign?: import("./mojo-campaign.js").MojoCampaignState;
   /** Civil War's competitive mode: this team's game area. */
   competitive?: import("./competitive.js").CompetitiveAreaState;
   redSkull?: import("./red-skull.js").RedSkullState;

@@ -17,6 +17,8 @@ import {
   localCards,
   privateArt,
   importLocalFiles,
+  missingImageCsv,
+  planImageBatch,
   removeLocalFile,
   restoreLocalFiles,
 } from "./local-library";
@@ -70,8 +72,10 @@ function FilePicker({
 function download(file: Blob, part = "") {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(file);
-  link.download =
-    "my-card-files-" + new Date().toISOString().slice(0, 10) + part + ".json";
+  const date = new Date().toISOString().slice(0, 10);
+  link.download = file.type.startsWith("text/csv")
+    ? "missing-card-images-" + date + ".csv"
+    : "my-card-files-" + date + part + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }
@@ -80,21 +84,50 @@ function MissingImages({
   gaps,
   busy,
   load,
+  clearMessage,
 }: {
   gaps: typeof CATALOG_CARDS;
   busy: boolean;
-  load: (files: File[]) => void;
+  load: (files: File[]) => Promise<boolean>;
+  clearMessage: () => void;
 }) {
   const [query, search] = useState("");
   const [copied, setCopied] = useState("");
   const [manual, setManual] = useState(false);
-  const missing = gaps.filter((c) => !privateArt(c.code));
+  const [batch, setBatch] = useState<File[]>([]);
+  const missing = gaps
+    .filter((c) => !privateArt(c.code))
+    .map(({ code, name, subname }) => ({
+      code,
+      name,
+      subname,
+      pack: productForCard(code)?.name || "Other",
+    }));
+  const counts = new Map<string, number>();
+  for (const c of missing) counts.set(c.pack, (counts.get(c.pack) || 0) + 1);
+  const { matches, skipped } = planImageBatch(batch, missing);
+  function selectBatch(files: File[]) {
+    setCopied("");
+    clearMessage();
+    setBatch(files);
+  }
+  async function saveBatch() {
+    const images = matches.map(
+      ({ file, card }) =>
+        new File(
+          [file],
+          card.code + file.name.slice(file.name.lastIndexOf(".")),
+          {
+            type: file.type,
+          },
+        ),
+    );
+    if (await load(images)) setBatch([]);
+  }
   const terms = searchTerms(query);
   const results = missing.filter((c) =>
     matchesSearch(
-      searchText(
-        [c.code, c.name, c.subname, productForCard(c.code)?.name].join(" "),
-      ),
+      searchText([c.code, c.name, c.subname, c.pack].join(" ")),
       terms,
     ),
   );
@@ -113,15 +146,81 @@ function MissingImages({
   }
   if (!gaps.length) return null;
   if (!missing.length)
-    return <p>All missing catalog images have been added on this device.</p>;
+    return (
+      <p role="status">
+        All missing catalog images have been added on this device.
+      </p>
+    );
   return (
     <details className="missing-images">
       <summary>
         {missing.length} missing {missing.length === 1 ? "image" : "images"}
       </summary>
+      <span role="status">
+        {[...counts].map(([name, n]) => name + " (" + n + ")").join(" · ")}
+      </span>
       <p>
-        Copy a code for batch imports or choose an image here with any filename.
+        Name each image by card code or title, such as{" "}
+        <code>{missing[0].code}.jpg</code> or <code>{missing[0].name}.png</code>
+        . JPEG, PNG or WebP up to 5 MB each, 100 MB per batch. Add individual
+        images below with any filename.
       </p>
+      <div className="local-actions local-batch-actions">
+        <FilePicker
+          label="Choose missing card images"
+          accept={imageTypes}
+          multiple
+          disabled={busy}
+          onChoose={selectBatch}
+        >
+          <FileImage size={18} />{" "}
+          {batch.length ? "Choose again" : "Choose images"}
+        </FilePicker>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => download(missingImageCsv(missing))}
+        >
+          <DownloadSimple size={18} /> Download list (CSV)
+        </button>
+      </div>
+      {!!batch.length && (
+        <div className="local-batch">
+          <span role="status">
+            {matches.length} matched · {skipped.length} skipped
+          </span>
+          <ul aria-label="Image matches" tabIndex={0}>
+            {skipped.map(({ file, reason }, i) => (
+              <li key={"skip-" + i} className="local-skipped">
+                <b>{file.name}</b> — {reason}
+              </li>
+            ))}
+            {matches.map(({ file, card }) => (
+              <li key={card.code}>
+                <b>{file.name}</b> → {card.code} · {card.name}
+                {card.subname && " (" + card.subname + ")"}
+              </li>
+            ))}
+          </ul>
+          <div className="local-actions local-batch-actions">
+            <button
+              type="button"
+              disabled={!matches.length || busy}
+              onClick={saveBatch}
+            >
+              <Check size={18} /> Save {matches.length}{" "}
+              {matches.length === 1 ? "image" : "images"}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => selectBatch([])}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
       <div className="local-search">
         <input
           type="search"
@@ -149,11 +248,7 @@ function MissingImages({
           <li key={c.code}>
             <span>
               <b>{c.name}</b>
-              <small>
-                {[c.subname, productForCard(c.code)?.name]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
+              <small>{[c.subname, c.pack].filter(Boolean).join(" · ")}</small>
             </span>
             <button
               type="button"
@@ -227,13 +322,17 @@ export function LocalLibrary() {
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
-  async function run(label: string, work: () => Promise<string>) {
-    setBusy(label);
+  function clearMessage() {
     setError("");
     say("");
+  }
+  async function run(label: string, work: () => Promise<string>) {
+    setBusy(label);
+    clearMessage();
     setParts([]);
     try {
       say(await work());
+      return true;
     } catch (e) {
       setError(
         e instanceof SyntaxError
@@ -242,6 +341,7 @@ export function LocalLibrary() {
             ? e.message
             : "Could not read files.",
       );
+      return false;
     } finally {
       setBusy("");
     }
@@ -355,6 +455,11 @@ export function LocalLibrary() {
             </p>
             <code>[{JSON.stringify({ code: "demo01", name: "Lookout" })}]</code>
             <p>
+              Single-pack exports can also use <code>Name</code> and one
+              <code> Printings</code> entry with an <code>ArtificialId</code>{" "}
+              per face. Each side needs a different code.
+            </p>
+            <p>
               Add your own PNG, JPEG or WebP images up to 5 MB each. Match the
               code, for example <code>demo01.png</code>. You can import cards
               and images together.
@@ -365,7 +470,12 @@ export function LocalLibrary() {
               Export before clearing site data.
             </p>
           </details>
-          <MissingImages gaps={gaps} busy={!!busy} load={load} />
+          <MissingImages
+            gaps={gaps}
+            busy={!!busy}
+            load={load}
+            clearMessage={clearMessage}
+          />
           {!!rows.length && (
             <div className="local-saved">
               <div className="local-search">

@@ -1,6 +1,9 @@
 .campaigns-page {
   padding-block: 24px 64px;
 }
+.campaigns-page [hidden] {
+  display: none;
+}
 .campaign-cover {
   position: relative;
   overflow: hidden;
