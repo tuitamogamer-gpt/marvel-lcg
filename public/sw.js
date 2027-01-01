@@ -33,6 +33,7 @@ const TABLE_ART = [
   "/art/tabletop/premium-tokens.webp",
   "/art/tabletop/damage-counter.png",
   "/art/tabletop/midnight-city.webp",
+  "/art/tabletop/three-realms.webp",
   "/art/tabletop/helicarrier.webp",
   "/art/tabletop/cosmic-rift.webp",
   "/art/tabletop/wakanda.webp",

@@ -9,6 +9,15 @@ export const PLAYMATS = [
     hero: "Shared table",
   },
   {
+    id: "three-realms",
+    name: "Three Realms",
+    detail: "Desert mines, a twilight citadel and a sunken temple.",
+    image: "/art/tabletop/three-realms.webp",
+    accent: "#84e9ef",
+    heroId: "",
+    hero: "Shared table",
+  },
+  {
     id: "night-train",
     name: "Night Train",
     detail: "A storm rolls in over the elevated tracks.",

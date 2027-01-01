@@ -1,5 +1,13 @@
 # Collector tabletop artwork
 
+## Three Realms
+
+Choose **Customize table → Three Realms** during a mission. The desert, citadel and sunken temple follow the identity, allies and upgrades as the table changes width. Occupied areas darken behind card names and controls.
+
+The built-in ImageGen tool produced the empty board from a reference illustration. The local source is `output/grafika/Prazna-ploca-v2.png` and its edit prompts are in `output/grafika/ImageGen-v2.txt`. The picker and the play area share [the same 1672 × 941 WebP](../public/art/tabletop/three-realms.webp). If the paintings move within the source, adjust the background positions in `src/premium-tabletop.css`. The service worker caches this image for offline use.
+
+## Original collector set
+
 Update, 2026-09-24: the three generated playmats remain active. The original-game visual direction now uses CSS blue/orange comic backs and flat icon tokens instead of the generated foil backs and metal atlas below. Those assets and their provenance are retained. See [visual direction](visual-direction.md).
 
 Generated on 2026-09-24 using the built-in `image_gen` tool (not the API/CLI fallback). These are original decorative assets; existing card scans and their attribution remain in `src/data/provenance.json`.

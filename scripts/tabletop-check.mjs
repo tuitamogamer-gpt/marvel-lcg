@@ -128,6 +128,7 @@ try {
   );
   for (const [id, name] of [
     ["midnight-city", "Midnight Manhattan"],
+    ["three-realms", "Three Realms"],
     ["helicarrier", "Helicarrier"],
     ["cosmic-rift", "Cosmic Rift"],
   ]) {
@@ -145,6 +146,29 @@ try {
     );
     await capture(`playmat-${id}`);
     await audit(`playmat-${id}`);
+    if (id === "three-realms") {
+      for (const [width, height] of [
+        [1280, 720],
+        [1920, 1080],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const visible = await page
+          .locator(".table-play-area")
+          .evaluate((area) => {
+            const { left, right } = area.getBoundingClientRect();
+            const counters = [...area.querySelectorAll(".pile-count")];
+            return (
+              counters.length >= 4 &&
+              counters.every((counter) => {
+                const rect = counter.getBoundingClientRect();
+                return rect.left >= left && rect.right <= right;
+              })
+            );
+          });
+        assert.ok(visible, `Pile counters clipped at ${width}px`);
+      }
+      await page.setViewportSize({ width: 1440, height: 1000 });
+    }
   }
   assert.equal(
     await page.evaluate(() => localStorage.getItem("champions.save.v1")),

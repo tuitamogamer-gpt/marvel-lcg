@@ -114,6 +114,152 @@
   background: linear-gradient(90deg, #09142144, transparent 80%);
 }
 
+/* The 1672 × 941 Three Realms print doubles as a texture atlas. Take the
+   landscape interiors only. The frames should follow the actual card groups. */
+.playmat-option-art img[src$="/three-realms.webp"] {
+  object-position: 20% center;
+}
+.physical-table .illustrated-playmat[data-playmat="three-realms"] {
+  background-image: linear-gradient(#07112788, #07112720), var(--playmat-art);
+}
+.illustrated-playmat[data-playmat="three-realms"] .opposition {
+  background:
+    linear-gradient(95deg, #0c1228ec, #131a36b3 35%, #0e173044 70%, #0c1228e0),
+    var(--playmat-art) center top / 100% 565%;
+}
+.illustrated-playmat[data-playmat="three-realms"] .player-area {
+  background: radial-gradient(ellipse at top, #334675, #172544 85%);
+}
+.illustrated-playmat[data-playmat="three-realms"]
+  :is(.in-play-area, .tableau-group) {
+  display: flex;
+  flex-direction: column;
+}
+.illustrated-playmat[data-playmat="three-realms"] .tableau-groups {
+  flex: 1;
+}
+.illustrated-playmat[data-playmat="three-realms"]
+  :is(.identity-area, .tableau-group) {
+  position: relative;
+  isolation: isolate;
+  --realm-x: 10.3%;
+  --realm-edge: #c9d1e8;
+  padding-block: 5px;
+}
+.illustrated-playmat[data-playmat="three-realms"] .tableau-group.allies {
+  --realm-x: 31.3%;
+  --realm-edge: #61f7f2;
+}
+.illustrated-playmat[data-playmat="three-realms"] .tableau-group.setup {
+  --realm-x: 53.1%;
+  --realm-edge: #ff8b83;
+}
+.illustrated-playmat[data-playmat="three-realms"]
+  :is(.identity-area, .tableau-group)::before {
+  content: "";
+  position: absolute;
+  inset: 0 -2px;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px solid var(--realm-edge);
+  border-radius: 7px;
+  background:
+    linear-gradient(180deg, #091127eb, #09112735 35%, #09112745 68%, #091127a6),
+    var(--playmat-art) var(--realm-x) 42.4% / 670% 475%;
+  box-shadow:
+    inset 0 0 0 2px #ffffff20,
+    inset 0 0 12px #081121aa,
+    0 2px 3px #080e1d;
+}
+.illustrated-playmat[data-playmat="three-realms"] .identity-area::before {
+  background-image:
+    linear-gradient(105deg, #1113264d, #0a1128df 65%), var(--playmat-art);
+}
+.illustrated-playmat[data-playmat="three-realms"]
+  .tableau-group:has(.in-play-card)::before {
+  background-image:
+    linear-gradient(#091127d9, #09112765 35%, #091127df 75%), var(--playmat-art);
+}
+.physical-table
+  .illustrated-playmat[data-playmat="three-realms"]
+  .tableau-group
+  > .table-group-label {
+  display: block;
+  padding-inline: 4px;
+  text-align: center;
+  color: white;
+  text-shadow: 0 1px 3px #030c1d;
+}
+.illustrated-playmat[data-playmat="three-realms"] .table-group-label b {
+  margin-left: 5px;
+  white-space: nowrap;
+}
+.physical-table
+  .illustrated-playmat[data-playmat="three-realms"]
+  .identity-stats {
+  flex-wrap: wrap;
+  gap: 5px;
+  justify-content: space-evenly;
+}
+.physical-table
+  .illustrated-playmat[data-playmat="three-realms"]
+  .identity-stats
+  .stat-token.compact {
+  display: flex;
+  align-items: center;
+}
+.physical-table
+  .illustrated-playmat[data-playmat="three-realms"]
+  .in-play-cards:has(.table-empty-slot) {
+  flex: 1;
+  min-height: 80px;
+  align-items: end;
+  justify-content: center;
+  padding: 2px 4px 6px;
+}
+.physical-table
+  .illustrated-playmat[data-playmat="three-realms"]
+  .table-empty-slot {
+  flex: 0 1 auto;
+  width: fit-content;
+  min-height: 0;
+  padding: 4px 8px;
+  flex-direction: row;
+  border: 1px solid #eef5ff44;
+  gap: 6px;
+  background: #080e1de6;
+}
+.illustrated-playmat[data-playmat="three-realms"] .table-empty-slot svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+/* Leave room for the counter overhanging the rightmost discard pile. */
+@media (min-width: 1000px) and (min-height: 640px) {
+  .illustrated-playmat[data-playmat="three-realms"] .table-piles {
+    gap: 9px;
+  }
+}
+/* Use the standard five-pixel label gap for the top inset on short screens. */
+@media (min-width: 1000px) and (max-height: 800px) {
+  .illustrated-playmat[data-playmat="three-realms"] .tableau-group {
+    padding-block: 4px 0;
+  }
+  .physical-table
+    .illustrated-playmat[data-playmat="three-realms"]
+    .tableau-group
+    > .table-group-label {
+    margin-bottom: 1px;
+  }
+}
+@media (max-width: 999px) {
+  .illustrated-playmat[data-playmat="three-realms"] .opposition {
+    background:
+      linear-gradient(165deg, #07162a9c, #101e37ed 65%),
+      var(--playmat-art) right center / 400% auto;
+  }
+}
+
 /* Blue and copper backs are shared by decks, pending encounters and reviews. */
 .premium-card-back {
   display: block;
